@@ -19,21 +19,21 @@ reported: 2026-11-14
 
 ## Where it lives
 
-- `src/core/posting/links.ts`: `splitLines`, `readLinks` (the links in order, each with its line number and text, blank lines dropped, a second link to the same job dropped, or every refused line with its number, text and reason) and `refusedMessage`.
-- `src/core/posting/start.ts`: `readLinkStarts`, what `POST /api/applications` accepts as `urls`: the list's links with their lines.
-- `src/core/posting/known-links.ts`: `skipKnownLinks`, `savedLinks`, `addedMessage`, `uncheckedMessage` ([link-handling-changes](link-handling-changes.md)).
+- `src/domain/posting/links.ts`: `splitLines`, `readLinks` (the links in order, each with its line number and text, blank lines dropped, a second link to the same job dropped, or every refused line with its number, text and reason) and `refusedMessage`.
+- `src/domain/posting/start.ts`: `readLinkStarts`, what `POST /api/applications` accepts as `urls`: the list's links with their lines.
+- `src/domain/posting/known-links.ts`: `skipKnownLinks`, `savedLinks`, `addedMessage`, `uncheckedMessage` ([link-handling-changes](link-handling-changes.md)).
 - `src/app/api/applications/route.ts`: `{ urls: string[] }` queues one run per link that isn't skipped and answers `{ runIds, skipped, problems }` with 202, or 400 with the message and nothing queued. `{ posting, url, … }` answers `{ runId }`; a lone `{ url }` is refused.
-- `src/app/run.ts`: `enqueueLinks`, which reads the selected profile's runs and saved `job.md` files (`ProfileStore.listApplications`), skips, and calls `enqueue` once per remaining link.
+- `src/use-cases/runs/operations.ts`: `enqueueLinks`, which reads the selected profile's runs and saved `job.md` files (`ProfileRepository.listApplications`), skips, and calls `enqueue` once per remaining link.
 - `src/components/use-run.tsx`: `enqueueRuns`, which `enqueueRun` now goes through, and which returns the skipped lines; every queued run is watched for its end ([notify-when-run-ends](notify-when-run-ends.md)).
 - `src/components/add-links-dialog.tsx` (the modal: the text area, the check before sending, the count and the skipped lines), `src/components/home-table.tsx` (the link of a row whose title isn't known); they replaced `new-application-form.tsx` and `runs-list.tsx` ([home-applications-table](home-applications-table.md)).
-- The queues themselves are unchanged: `src/core/runs/queue.ts` and `src/app/runs.ts` already fetched links in order and kept a failed run's link for "Try again".
+- The queues themselves are unchanged: `src/domain/run/queue.ts` and `src/use-cases/runs/registry.ts` already fetched links in order and kept a failed run's link for "Try again".
 
 ## Tests
 
-- `src/core/posting/links.test.ts`: the order and the lines; blank lines and spaces; a link given twice, also written differently, and LinkedIn forms of one job; a text of blank lines only; a refused line named by its number in the text as given; private addresses; Indeed accepted; the message.
-- `src/core/posting/start.test.ts` ("readLinkStarts"): one start per link with its line; nothing when a line is refused; an Indeed link started like any other; an empty list; something that isn't a list of text.
-- `src/core/posting/known-links.test.ts`, `src/app/run.test.ts` and `src/app/api/applications/route.test.ts`: the skip rule and its messages ([link-handling-changes](link-handling-changes.md)).
-- `src/app/runs.test.ts` ("a list of links"), with a fake fetcher and a fake model: three links are fetched in order and run one after another by themselves, each with its own posting; with the second link failing to fetch, the first and third still run, the second never reaches the model and is listed as failed with its reason, `retryable` and `fetchFailed`, and "Try again" fetches it again.
+- `src/domain/posting/links.test.ts`: the order and the lines; blank lines and spaces; a link given twice, also written differently, and LinkedIn forms of one job; a text of blank lines only; a refused line named by its number in the text as given; private addresses; Indeed accepted; the message.
+- `src/domain/posting/start.test.ts` ("readLinkStarts"): one start per link with its line; nothing when a line is refused; an Indeed link started like any other; an empty list; something that isn't a list of text.
+- `src/domain/posting/known-links.test.ts`, `src/app/run.test.ts` and `src/app/api/applications/route.test.ts`: the skip rule and its messages ([link-handling-changes](link-handling-changes.md)).
+- `src/use-cases/runs/registry.test.ts` ("a list of links"), with a fake fetcher and a fake model: three links are fetched in order and run one after another by themselves, each with its own posting; with the second link failing to fetch, the first and third still run, the second never reaches the model and is listed as failed with its reason, `retryable` and `fetchFailed`, and "Try again" fetches it again.
 - Checked by hand on 2026-11-17 against the dev server with `example-profiles` and no model configured or reachable: a list with a line that is not a link and an Indeed link answered 400 naming lines 3 and 4, and queued nothing; a list of blank lines answered 400; a list of `https://example.com/`, a name that doesn't exist and `https://example.org/`, with blank lines and the first link repeated, answered three `runIds`; all three were listed as `fetching` with their link and the language, the first and third finished their fetch and went on to the run queue (where they failed for lack of a model), the second was listed as a failed fetch with its reason, and `POST /api/runs/[runId]` queued it again. No page text was in the server log.
 - Not seen with a real model: three runs each producing an application folder. That order is covered by the tests with the fake model only.
 - Not looked at in a browser: the text area, the message naming the lines, the count, and the link in the Runs list.

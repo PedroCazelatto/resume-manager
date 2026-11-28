@@ -13,16 +13,16 @@ version: implemented
 
 ## Where it lives
 
-- `src/core/profile/schemas.ts`: one Zod schema per file kind.
-- `src/core/profile/validate.ts`: maps a path to its kind and parses one file.
-- `src/core/profile/profile.ts`: `assembleProfile` validates a whole profile; `listProfileFiles` returns its files in path order.
-- `src/core/markdown/frontmatter.ts`, `src/core/markdown/validate.ts`: frontmatter parsing and readable problem messages.
-- `src/adapters/profile-store.ts`: `loadProfile` reads the folder.
+- `src/domain/profile/schemas.ts`: one Zod schema per file kind.
+- `src/domain/profile/validate.ts`: maps a path to its kind and parses one file.
+- `src/domain/profile/profile.ts`: `assembleProfile` validates a whole profile; `listProfileFiles` returns its files in path order.
+- `src/domain/shared/markdown/frontmatter.ts`, `src/domain/shared/markdown/validate.ts`: frontmatter parsing and readable problem messages.
+- `src/adapters/fs/profile-repository.ts`: `loadProfile` reads the folder.
 - `src/components/file-problems.tsx`: the problems box.
 
 ## Tests
 
-- `src/core/profile/profile.test.ts`, `src/core/profile/validate.test.ts`, `src/core/markdown/frontmatter.test.ts`, `src/adapters/profile-store.test.ts`.
+- `src/domain/profile/profile.test.ts`, `src/domain/profile/validate.test.ts`, `src/domain/shared/markdown/frontmatter.test.ts`, `src/adapters/fs/profile-repository.test.ts`.
 
 ## Rules it follows
 

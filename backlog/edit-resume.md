@@ -13,13 +13,13 @@ version: implemented
 
 ## Where it lives
 
-- `src/core/resume/edit.ts`: `contentYaml`, `parseContentYaml`.
+- `src/domain/resume/edit.ts`: `contentYaml`, `parseContentYaml`.
 - `src/app/applications/[id]/actions.ts`: `previewResume`, `saveResume`.
 - `src/components/resume-editor.tsx`.
 
 ## Tests
 
-- `src/core/resume/edit.test.ts`, `src/app/applications/[id]/actions.test.ts`.
+- `src/domain/resume/edit.test.ts`, `src/app/applications/[id]/actions.test.ts`.
 
 ## Rules it follows
 

@@ -16,20 +16,20 @@ reported: 2026-11-15
 
 ## Where it lives
 
-- `src/core/llm.ts`: `contextTokens` on `LlmClient`; `estimatePromptTokens`, `contextWarning` (the threshold and the message) and `generateWithWarning`, which the three step functions call instead of `llm.generate`.
-- `src/adapters/ollama-client.ts`: `contextTokens` comes from `OLLAMA_NUM_CTX`.
-- `src/core/pipeline/analyse-posting.ts`, `tailor-resume.ts`, `review-resume.ts`: accept `onWarning`.
-- `src/core/pipeline/run.ts`, `verify.ts`: the event `{ type: "warning"; step; message }`.
+- `src/ports/llm-client.ts`: `contextTokens` on `LlmClient`; `src/use-cases/pipeline/llm.ts`: `estimatePromptTokens`, `contextWarning` (the threshold and the message) and `generateWithWarning`, which the three step functions call instead of `llm.generate`.
+- `src/adapters/ollama/ollama-client.ts`: `contextTokens` comes from `OLLAMA_NUM_CTX`.
+- `src/use-cases/pipeline/analyse-posting.ts`, `tailor-resume.ts`, `review-resume.ts`: accept `onWarning`.
+- `src/use-cases/pipeline/run.ts`, `verify.ts`: the event `{ type: "warning"; step; message }`.
 - `src/components/use-run.tsx`: `useRun().warnings`, one message per step; `RunSteps` shows it under the step.
-- `src/core/runs/queue.ts` (`runSteps`) and `src/app/runs.ts` (`RunSummary.warnings`): the warnings of a listed run, for the Runs list.
+- `src/domain/run/queue.ts` (`runSteps`) and `src/use-cases/runs/registry.ts` (`RunSummary.warnings`): the warnings of a listed run, for the Runs list.
 
 ## Tests
 
-- `src/core/llm.test.ts`: the estimate (the three parts, rounding up, the schema counts); the threshold (nothing at exactly half, the message above it and above the whole window, with plain digits); `generateWithWarning` warns before the call, still makes it, and says nothing below the threshold.
-- `src/core/pipeline/run.test.ts`: with a small window every model step sends its warning before the model's progress and the run still finishes; no warning event below the threshold; "Verify again" warns in its review step.
-- `src/core/runs/queue.test.ts`: the warning stays in the run's event history, so a replay carries it; `runSteps` reads it back per step.
-- `src/app/runs.test.ts`: a run that finished or failed is still listed with its warning.
-- `src/adapters/ollama-client.test.ts`: `contextTokens` is the configured context size.
+- `src/use-cases/pipeline/llm.test.ts`: the estimate (the three parts, rounding up, the schema counts); the threshold (nothing at exactly half, the message above it and above the whole window, with plain digits); `generateWithWarning` warns before the call, still makes it, and says nothing below the threshold.
+- `src/use-cases/pipeline/run.test.ts`: with a small window every model step sends its warning before the model's progress and the run still finishes; no warning event below the threshold; "Verify again" warns in its review step.
+- `src/domain/run/queue.test.ts`: the warning stays in the run's event history, so a replay carries it; `runSteps` reads it back per step.
+- `src/use-cases/runs/registry.test.ts`: a run that finished or failed is still listed with its warning.
+- `src/adapters/ollama/ollama-client.test.ts`: `contextTokens` is the configured context size.
 - Not looked at in a browser: no run was made with the real model for this task.
 
 ## Rules it follows

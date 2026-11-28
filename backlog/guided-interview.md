@@ -26,7 +26,7 @@ Writing a complete profile is a lot of work, and people forget what they did.
 
 ## Technical notes
 
-- Two prompts under `src/core/prompts/`: one that returns the next question (or says it has enough), one that returns the file draft. Both use structured output.
+- Two prompts under `src/use-cases/prompts/`: one that returns the next question (or says it has enough), one that returns the file draft. Both use structured output.
 - The conversation lives in the page's state only.
 - Model calls go through the queue ([run-queue](run-queue.md)).
 - Saving uses `writeProfileFile` and the validation of [profile-editor](profile-editor.md).

@@ -15,11 +15,11 @@ version: implemented
 
 - `src/app/page.tsx`, `src/components/app-sidebar.tsx`, `src/components/profile-picker.tsx`.
 - `src/app/profiles.ts`: the cookie and the store factory. `src/app/actions.ts`: `selectProfile`.
-- `src/adapters/profile-store.ts`: `listProfiles`.
+- `src/adapters/fs/profile-repository.ts`: `listProfiles`.
 
 ## Tests
 
-- `src/adapters/profile-store.test.ts`.
+- `src/adapters/fs/profile-repository.test.ts`.
 
 ## Rules it follows
 

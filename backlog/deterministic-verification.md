@@ -14,14 +14,14 @@ version: implemented
 
 ## Where it lives
 
-- `src/core/verification/checks.ts`: `checkResume`, `numbersIn`.
-- `src/core/verification/schema.ts`: `verificationSchema`.
-- `src/core/verification/update.ts`: `withChecks` (keeps dismissals on a re-check).
+- `src/domain/verification/checks.ts`: `checkResume`, `numbersIn`.
+- `src/domain/verification/schema.ts`: `verificationSchema`.
+- `src/domain/verification/update.ts`: `withChecks` (keeps dismissals on a re-check).
 - `src/components/verification-view.tsx`.
 
 ## Tests
 
-- `src/core/verification/checks.test.ts`, `src/core/verification/update.test.ts`.
+- `src/domain/verification/checks.test.ts`, `src/domain/verification/update.test.ts`.
 
 ## Rules it follows
 

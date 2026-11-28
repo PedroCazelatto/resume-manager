@@ -13,13 +13,13 @@ version: implemented
 
 ## Where it lives
 
-- `src/core/llm.ts`: the `LlmClient` interface, `LlmError`, `parseLlmReply`.
-- `src/adapters/ollama-client.ts`, `src/adapters/config.ts`.
-- `src/app/llm.ts`.
+- `src/ports/llm-client.ts`: the `LlmClient` interface, `LlmError`, `parseLlmReply`.
+- `src/adapters/ollama/ollama-client.ts`, `src/adapters/config.ts`.
+- `src/composition/llm.ts`.
 
 ## Tests
 
-- `src/adapters/ollama-client.test.ts`, `src/adapters/config.test.ts`, `src/core/llm.test.ts`.
+- `src/adapters/ollama/ollama-client.test.ts`, `src/adapters/config.test.ts`, `src/ports/llm-client.test.ts`.
 
 ## Rules it follows
 

@@ -13,12 +13,12 @@ reported: 2026-11-14
 
 ## Where it lives
 
-- `src/adapters/ollama-client.ts`.
-- `src/core/llm.ts`: `LlmProgress`, `onProgress`.
+- `src/adapters/ollama/ollama-client.ts`.
+- `src/ports/llm-client.ts`: `LlmProgress`, `onProgress`.
 
 ## Tests
 
-- `src/adapters/ollama-client.test.ts` (idle timeout, stalled stream, progress).
+- `src/adapters/ollama/ollama-client.test.ts` (idle timeout, stalled stream, progress).
 
 ## Rules it follows
 

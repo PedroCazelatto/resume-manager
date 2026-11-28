@@ -19,21 +19,21 @@ reported: 2026-11-14
 
 ## Where it lives
 
-- `src/core/llm.ts`: `signal` on `LlmRequest`, the `cancelled` kind of `LlmError`, and `stopIfCancelled`, which the pipeline calls before each step.
-- `src/adapters/ollama-client.ts`: the request's signal is combined with the idle-timeout signal (`AbortSignal.any`) and handed to fetch; an abort from the request's signal becomes `LlmError("cancelled")`, an idle timeout stays `timeout`.
-- `src/core/pipeline/run.ts`, `verify.ts`, `analyse-posting.ts`, `tailor-resume.ts`, `review-resume.ts`: accept the signal and pass it on to the model call.
-- `src/core/runs/queue.ts`: `cancelRun` (status `cancelled`, no error; for the running run and, since [runs-list-changes](runs-list-changes.md), a waiting one) and the stream's `cancelled` event; `stopAction` says what a row's X does.
-- `src/app/runs.ts`: the registry keeps the running run's `AbortController` and hands its signal to the executor; `remove` aborts it for a running run. The run becomes `cancelled` only when its work has stopped, so two runs never use the model at once. A waiting run becomes `cancelled` at once.
-- `src/app/run.ts`: the executor passes the signal to `runApplication` and `verifyApplication`.
+- `src/ports/llm-client.ts`: `signal` on `LlmRequest` and the `cancelled` kind of `LlmError`; `src/use-cases/pipeline/llm.ts`: `stopIfCancelled`, which the pipeline calls before each step.
+- `src/adapters/ollama/ollama-client.ts`: the request's signal is combined with the idle-timeout signal (`AbortSignal.any`) and handed to fetch; an abort from the request's signal becomes `LlmError("cancelled")`, an idle timeout stays `timeout`.
+- `src/use-cases/pipeline/run.ts`, `verify.ts`, `analyse-posting.ts`, `tailor-resume.ts`, `review-resume.ts`: accept the signal and pass it on to the model call.
+- `src/domain/run/queue.ts`: `cancelRun` (status `cancelled`, no error; for the running run and, since [runs-list-changes](runs-list-changes.md), a waiting one) and the stream's `cancelled` event; `stopAction` says what a row's X does.
+- `src/use-cases/runs/registry.ts`: the registry keeps the running run's `AbortController` and hands its signal to the executor; `remove` aborts it for a running run. The run becomes `cancelled` only when its work has stopped, so two runs never use the model at once. A waiting run becomes `cancelled` at once.
+- `src/use-cases/runs/operations.ts`: the executor passes the signal to `runApplication` and `verifyApplication`.
 - `DELETE /api/runs/[runId]`: 204 for a waiting run (cancelled at once; its stream ends with `cancelled`) and for a link in the fetch queue (removed), 202 for the running run (cancelling; its stream ends with `cancelled`), 409 for a run that has already ended, 404 for an unknown or another profile's run.
 - `src/components/use-run.tsx`: `useRun().cancel`, `.cancelling` and `.cancelled`; `RunProgress` shows the X and the cancelled line. `cancel` is also what the X on the waiting line calls; the X is disabled while cancelling.
 
 ## Tests
 
-- `src/adapters/ollama-client.test.ts`: the signal reaches the client's fetch; an abort before or in the middle of the stream becomes `cancelled`; an idle timeout is still `timeout`.
-- `src/core/pipeline/run.test.ts` ("cancelling a run"): the signal reaches every model call; no call when already cancelled; the run stops before the next step and keeps the saved files; a cancelled run continues with "Try again" without analysing again; "Verify again" stops before the review.
-- `src/core/runs/queue.test.ts`: a cancelled run has no error, ends with the `cancelled` event, lets the next one start and counts as finished; a cancelled waiting run stays listed with "Try again"; failed rows have no X.
-- `src/app/runs.test.ts` ("cancelling the running run"): the signal is aborted, the run ends as `cancelled` and the next one starts; the next one waits until the cancelled one has really stopped; the application ID is kept; a run that still got to its end is `done`; another profile can't cancel it. In "trying a run without an application again": a run cancelled in its first step can be tried again.
+- `src/adapters/ollama/ollama-client.test.ts`: the signal reaches the client's fetch; an abort before or in the middle of the stream becomes `cancelled`; an idle timeout is still `timeout`.
+- `src/use-cases/pipeline/run.test.ts` ("cancelling a run"): the signal reaches every model call; no call when already cancelled; the run stops before the next step and keeps the saved files; a cancelled run continues with "Try again" without analysing again; "Verify again" stops before the review.
+- `src/domain/run/queue.test.ts`: a cancelled run has no error, ends with the `cancelled` event, lets the next one start and counts as finished; a cancelled waiting run stays listed with "Try again"; failed rows have no X.
+- `src/use-cases/runs/registry.test.ts` ("cancelling the running run"): the signal is aborted, the run ends as `cancelled` and the next one starts; the next one waits until the cancelled one has really stopped; the application ID is kept; a run that still got to its end is `done`; another profile can't cancel it. In "trying a run without an application again": a run cancelled in its first step can be tried again.
 - Checked by hand on 2026-11-15 with the real model: two runs queued, the running one cancelled after 30 seconds. Its status was `cancelled` within the same second, Ollama's log showed the chat call ending at that moment, the second run started by itself, and Ollama answered a new call at once.
 
 ## Rules it follows

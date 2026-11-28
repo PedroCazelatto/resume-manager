@@ -16,7 +16,7 @@ version: implemented
 
 ## Tests
 
-- `src/adapters/profile-store.test.ts` loads it and expects no problems.
+- `src/adapters/fs/profile-repository.test.ts` loads it and expects no problems.
 
 ## Rules it follows
 

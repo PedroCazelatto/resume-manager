@@ -13,16 +13,16 @@ version: implemented
 
 ## Where it lives
 
-- `src/core/verification/claims.ts`: splits the resume into claims.
-- `src/core/prompts/review-resume.ts`, `src/core/pipeline/review-resume.ts`.
-- `src/core/verification/update.ts`: `withFullVerification`.
+- `src/domain/verification/claims.ts`: splits the resume into claims.
+- `src/use-cases/prompts/review-resume.ts`, `src/use-cases/pipeline/review-resume.ts`.
+- `src/domain/verification/update.ts`: `withFullVerification`.
 - `src/app/applications/[id]/actions.ts`: `setFailureDismissed`.
-- `src/core/pipeline/verify.ts`: `verifyApplication`, queued as a run (see [run-queue](run-queue.md)).
+- `src/use-cases/pipeline/verify.ts`: `verifyApplication`, queued as a run (see [run-queue](run-queue.md)).
 - `src/components/verification-view.tsx`.
 
 ## Tests
 
-- `src/core/pipeline/review-resume.test.ts`, `src/core/verification/update.test.ts`, `src/app/applications/[id]/actions.test.ts`.
+- `src/use-cases/pipeline/review-resume.test.ts`, `src/domain/verification/update.test.ts`, `src/app/applications/[id]/actions.test.ts`.
 
 ## Rules it follows
 

@@ -28,7 +28,7 @@ Saving the PDF goes through the browser's print dialog, and the file isn't kept 
 
 - New adapter `src/adapters/pdf-renderer.ts` behind `PdfRenderer { renderPdf(html): Promise<Uint8Array> }`, using `puppeteer` with its bundled Chromium (approved 2026-11-15).
 - Render with JavaScript disabled and every network request blocked; `preferCSSPageSize` so the template's `@page` rule decides size and margins.
-- `ProfileStore` gains a binary write for `resume.pdf`; add it to `APPLICATION_FILES` in `src/core/application/folder.ts`.
+- `ProfileRepository` gains a binary write for `resume.pdf`; add it to `APPLICATION_FILES` in `src/domain/job-application/folder.ts`.
 - Route `GET /applications/[id]/resume.pdf` serves the saved file.
 - Art. V.9 (same HTML; `resume.pdf`), Art. VI.7 (blocked while not ready), Art. III.2 (no outbound requests at run time).
 

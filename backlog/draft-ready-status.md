@@ -12,13 +12,13 @@ version: implemented
 
 ## Where it lives
 
-- `src/core/verification/schema.ts`: `resumeStatus`.
+- `src/domain/verification/schema.ts`: `resumeStatus`.
 - `src/app/applications/[id]/page.tsx`: `printBlockers`.
-- `src/app/applications/[id]/actions.ts`, `src/core/pipeline/run.ts`: where the status is written.
+- `src/app/applications/[id]/actions.ts`, `src/use-cases/pipeline/run.ts`: where the status is written.
 
 ## Tests
 
-- `src/core/verification/schema.test.ts`, `src/app/applications/[id]/actions.test.ts`, `src/core/pipeline/run.test.ts`.
+- `src/domain/verification/schema.test.ts`, `src/app/applications/[id]/actions.test.ts`, `src/use-cases/pipeline/run.test.ts`.
 
 ## Rules it follows
 

@@ -14,17 +14,17 @@ version: implemented
 
 ## Where it lives
 
-- `src/core/pipeline/tailor-resume.ts`: collects inferences as `pending`, and adds an implied skill the skills list lacks (`placeImpliedSkills`, F54).
-- `src/core/resume/render.ts`: hides skills that are pending or rejected.
+- `src/use-cases/pipeline/tailor-resume.ts`: collects inferences as `pending`, and adds an implied skill the skills list lacks (`placeImpliedSkills`, F54).
+- `src/domain/resume/render.ts`: hides skills that are pending or rejected.
 - `src/components/resume-view.tsx`: `InferenceList`.
 - `src/components/source-list.tsx`: `SourceFiles`, the file names and the dialog, shared with the Sources list.
-- `src/app/applications/[id]/page.tsx`: sends the text of the files the implied skills cite, with `citedFileTexts` from `src/core/resume/sources.ts`.
+- `src/app/applications/[id]/page.tsx`: sends the text of the files the implied skills cite, with `citedFileTexts` from `src/domain/resume/sources.ts`.
 - `src/app/applications/[id]/actions.ts`: `decideInference`.
 
 ## Tests
 
-- `src/core/pipeline/tailor-resume.test.ts`, `src/core/resume/render.test.ts`, `src/app/applications/[id]/actions.test.ts`.
-- `src/core/resume/sources.test.ts`: the files only implied skills cite are returned, a missing one as `null`.
+- `src/use-cases/pipeline/tailor-resume.test.ts`, `src/domain/resume/render.test.ts`, `src/app/applications/[id]/actions.test.ts`.
+- `src/domain/resume/sources.test.ts`: the files only implied skills cite are returned, a missing one as `null`.
 
 ## Rules it follows
 

@@ -29,8 +29,8 @@ The first resume for a posting may not be what the user wants, and the only way 
 
 ## Technical notes
 
-- New prompt `src/core/prompts/revise-resume.ts` and step `src/core/pipeline/revise-resume.ts`, with the same reply schema as `tailorResume` (`src/core/pipeline/tailor-resume.ts`).
-- `ProfileStore` gains a method that moves the two files into the next `archive/<NN>/` (two digits, starting at `01`) and one that reads an archived file.
+- New prompt `src/use-cases/prompts/revise-resume.ts` and step `src/use-cases/pipeline/revise-resume.ts`, with the same reply schema as `tailorResume` (`src/use-cases/pipeline/tailor-resume.ts`).
+- `ProfileRepository` gains a method that moves the two files into the next `archive/<NN>/` (two digits, starting at `01`) and one that reads an archived file.
 - Runs through the queue as a new run kind ([run-queue](run-queue.md)); keep the change request with the run so "Try again" can reuse it.
 - New route `src/app/applications/[id]/versions/[n]/page.tsx` for the read-only view.
 - Art. IV.3 and IV.5 (the `archive/` folder and `change_request`), Art. VI (regeneration archives first; Article II applies to the request), Art. II.1, II.7 (the change request is delimited in the prompt).

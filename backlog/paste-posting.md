@@ -14,12 +14,12 @@ version: implemented
 ## Where it lives
 
 - `src/components/new-application-form.tsx`.
-- `src/app/api/applications/route.ts`, with the validation in `src/core/posting/start.ts` (`readNewRunStart`, which requires the link).
-- `src/core/pipeline/run.ts`: writes `job.md`.
+- `src/app/api/applications/route.ts`, with the validation in `src/domain/posting/start.ts` (`readNewRunStart`, which requires the link).
+- `src/use-cases/pipeline/run.ts`: writes `job.md`.
 
 ## Tests
 
-- `src/core/pipeline/run.test.ts`, `src/core/pipeline/analyse-posting.test.ts`, `src/core/posting/start.test.ts` (a long posting goes on whole; a posting without its link is refused), `src/app/api/applications/route.test.ts` (the 400).
+- `src/use-cases/pipeline/run.test.ts`, `src/use-cases/pipeline/analyse-posting.test.ts`, `src/domain/posting/start.test.ts` (a long posting goes on whole; a posting without its link is refused), `src/app/api/applications/route.test.ts` (the 400).
 
 ## Rules it follows
 

@@ -14,14 +14,14 @@ reported: 2026-11-28
 
 ## Where it lives
 
-- `src/core/pipeline/tailor-resume.ts`: `tailorReplySchema` (each inference's `category`), `placeImpliedSkills` (the placing, pure), and `tailorResume` (places the skills and drops `category` before the inferences are saved).
-- `src/core/prompts/tailor-resume.ts`: the implied-skills rule also asks for the group in `category`.
-- Unchanged: `src/core/resume/render.ts` hides pending and rejected inferences by name, and `src/core/verification/claims.ts` (`resumeClaims`) reviews every skill that isn't implied.
+- `src/use-cases/pipeline/tailor-resume.ts`: `tailorReplySchema` (each inference's `category`), `placeImpliedSkills` (the placing, pure), and `tailorResume` (places the skills and drops `category` before the inferences are saved).
+- `src/use-cases/prompts/tailor-resume.ts`: the implied-skills rule also asks for the group in `category`.
+- Unchanged: `src/domain/resume/render.ts` hides pending and rejected inferences by name, and `src/domain/verification/claims.ts` (`resumeClaims`) reviews every skill that isn't implied.
 
 ## Tests
 
-- `src/core/pipeline/tailor-resume.test.ts`: the prompt and the reply schema ask for `category`; a skill written under another name is kept and the implied one added in a new group, pending; a missing skill added at the end of the matching group; nothing added when the list already holds the skill in any case; no `category` in the saved inferences; the added skill rendered only once approved; the other spelling among the review's claims and the implied skill not; `placeImpliedSkills` on its own (matching group, new group, already listed in another group, two skills sharing a new group, the given list unchanged).
-- `src/core/pipeline/run.test.ts`: its tailoring reply carries `category`.
+- `src/use-cases/pipeline/tailor-resume.test.ts`: the prompt and the reply schema ask for `category`; a skill written under another name is kept and the implied one added in a new group, pending; a missing skill added at the end of the matching group; nothing added when the list already holds the skill in any case; no `category` in the saved inferences; the added skill rendered only once approved; the other spelling among the review's claims and the implied skill not; `placeImpliedSkills` on its own (matching group, new group, already listed in another group, two skills sharing a new group, the given list unchanged).
+- `src/use-cases/pipeline/run.test.ts`: its tailoring reply carries `category`.
 
 ## Rules it follows
 

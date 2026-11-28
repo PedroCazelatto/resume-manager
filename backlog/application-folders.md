@@ -14,16 +14,16 @@ version: implemented
 
 ## Where it lives
 
-- `src/core/application/folder.ts`: names, IDs and the file list.
-- `src/core/application/schemas.ts`: `jobSchema`, `job.md`'s fields. `src/core/application/job.ts`: reading them, an older file's included ([job-posting-details](job-posting-details.md)).
-- `src/adapters/profile-store.ts`: `createApplication`, `listApplications`, `readApplicationFile`, `addApplicationFile`, `replaceApplicationFile`, `deleteApplication`, `renameApplication`.
-- `src/app/folders.ts`: makes a new application's folder and writes its `job.md` before the model runs.
+- `src/domain/job-application/folder.ts`: names, IDs and the file list.
+- `src/domain/job-application/schemas.ts`: `jobSchema`, `job.md`'s fields. `src/domain/job-application/job.ts`: reading them, an older file's included ([job-posting-details](job-posting-details.md)).
+- `src/adapters/fs/profile-repository.ts`: `createApplication`, `listApplications`, `readApplicationFile`, `addApplicationFile`, `replaceApplicationFile`, `deleteApplication`, `renameApplication`.
+- `src/use-cases/runs/folders.ts`: makes a new application's folder and writes its `job.md` before the model runs.
 - `src/app/applications/[id]/page.tsx`.
 
 ## Tests
 
-- `src/core/application/folder.test.ts`, `src/adapters/profile-store.test.ts`.
-- `src/core/application/schemas.test.ts`, `src/core/application/job.test.ts`: `job.md`'s fields, old and new.
+- `src/domain/job-application/folder.test.ts`, `src/adapters/fs/profile-repository.test.ts`.
+- `src/domain/job-application/schemas.test.ts`, `src/domain/job-application/job.test.ts`: `job.md`'s fields, old and new.
 
 ## Rules it follows
 

@@ -34,9 +34,9 @@ The user cancels a generation so it "can be restarted with something edited" ([r
 
 ## Technical notes
 
-- "Try again" on a run without an application: `POST /api/runs/[runId]` and `retry` in `src/app/runs.ts`; on an application: `POST /api/applications/[id]`. They start with what "Save" stored: the edited text and the notes waiting for their step. Saving needs its own route or answer, documented in the implemented file.
-- `analysisSchema` and `resumeSchema` in `src/core/application/schemas.ts`: `analysis.md` gains an optional `note`; `resume.md` already has `change_request` ([regenerate-application](regenerate-application.md) uses it the same way).
-- The steps and what each saves: `src/core/pipeline/run.ts`; prompts in `src/core/prompts/` (`analyse-posting.ts`, `tailor-resume.ts`), one per step (Art. V.7).
+- "Try again" on a run without an application: `POST /api/runs/[runId]` and `retry` in `src/use-cases/runs/registry.ts`; on an application: `POST /api/applications/[id]`. They start with what "Save" stored: the edited text and the notes waiting for their step. Saving needs its own route or answer, documented in the implemented file.
+- `analysisSchema` and `resumeSchema` in `src/domain/job-application/schemas.ts`: `analysis.md` gains an optional `note`; `resume.md` already has `change_request` ([regenerate-application](regenerate-application.md) uses it the same way).
+- The steps and what each saves: `src/use-cases/pipeline/run.ts`; prompts in `src/use-cases/prompts/` (`analyse-posting.ts`, `tailor-resume.ts`), one per step (Art. V.7).
 - The posting's text is never logged, listed or streamed (Art. III.4); the notes follow the same rule.
 - The dialog is `src/components/ui/dialog.tsx`; icons come through the app's icon component ([runs-list-changes](runs-list-changes.md)).
 

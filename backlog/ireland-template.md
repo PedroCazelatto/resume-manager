@@ -13,13 +13,13 @@ version: implemented
 ## Where it lives
 
 - `templates/ireland.html` (owned by the user).
-- `src/core/template/template.ts`: `parseTemplate`.
-- `src/adapters/template-store.ts`: `loadTemplate`.
-- `src/app/templates.ts`: `DEFAULT_TEMPLATE = "ireland"`.
+- `src/domain/template/template.ts`: `parseTemplate`.
+- `src/adapters/fs/template-repository.ts`: `loadTemplate`.
+- `src/composition/templates.ts`: `DEFAULT_TEMPLATE = "ireland"`.
 
 ## Tests
 
-- `src/core/template/template.test.ts`, `src/adapters/template-store.test.ts`.
+- `src/domain/template/template.test.ts`, `src/adapters/fs/template-repository.test.ts`.
 
 ## Rules it follows
 

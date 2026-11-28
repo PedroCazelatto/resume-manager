@@ -13,13 +13,13 @@ version: implemented
 
 ## Where it lives
 
-- `src/core/prompts/tailor-resume.ts`, `src/core/pipeline/tailor-resume.ts`.
-- `src/core/resume/schema.ts`: the resume content schema.
-- `src/core/resume/render.ts`: fills the template.
+- `src/use-cases/prompts/tailor-resume.ts`, `src/use-cases/pipeline/tailor-resume.ts`.
+- `src/domain/resume/schema.ts`: the resume content schema.
+- `src/domain/resume/render.ts`: fills the template.
 
 ## Tests
 
-- `src/core/pipeline/tailor-resume.test.ts`, `src/core/resume/render.test.ts`.
+- `src/use-cases/pipeline/tailor-resume.test.ts`, `src/domain/resume/render.test.ts`.
 
 ## Rules it follows
 

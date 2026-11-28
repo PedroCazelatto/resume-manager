@@ -8,16 +8,15 @@ How the next task is chosen: use the app for real applications, write down what 
 
 ## Next version
 
-Build order, decided 2026-11-21: the quickest tasks first, as far as what each depends on allows, and one task at a time, because almost every task touches the same files (`src/app/runs.ts`, `src/core/runs/queue.ts`, `src/components/runs-list.tsx`). The order is runs-list-changes, job-posting-details, application-uuids, and home-applications-table last. A task still waiting for the user's answer to a question moves down, and the next one goes first.
+Build order, decided 2026-11-21: the quickest tasks first, as far as what each depends on allows, and one task at a time, because almost every task touches the same files (`src/use-cases/runs/registry.ts`, `src/domain/run/queue.ts`, `src/components/runs-list.tsx`). The order is runs-list-changes, job-posting-details, application-uuids, and home-applications-table last. A task still waiting for the user's answer to a question moves down, and the next one goes first.
 
 Also decided 2026-11-21 (the user): the next version keeps only link-handling-changes (since implemented), runs-list-changes (since implemented), job-posting-details (since implemented), application-uuids (since implemented) and home-applications-table (since implemented). Browser-extension, edit-before-restart and runs-list-push move to the future version.
 
 Every task decided on 2026-11-21 is implemented.
 
-Decided 2026-11-28 (the user): the next version simplifies the app and its code. It carries five tasks, built one at a time in this order: "Fix, UI, then restructure", then the profile view in the new structure. implied-skill-other-name (F54), sidebar-resume-list (F55) and disable-archive-and-update (F56) are since implemented; the two below remain.
+Decided 2026-11-28 (the user): the next version simplifies the app and its code. It carries five tasks, built one at a time in this order: "Fix, UI, then restructure", then the profile view in the new structure. implied-skill-other-name (F54), sidebar-resume-list (F55), disable-archive-and-update (F56) and layered-structure (F57) are since implemented; the one below remains.
 
-1. [layered-structure.md](layered-structure.md) — Reorganize the code into domain, use cases, ports and adapters (F57); the constitution's amendment to 13.0.0 it needs is committed
-2. [view-profile.md](view-profile.md) — View the selected profile in the app (F58)
+1. [view-profile.md](view-profile.md) — View the selected profile in the app (F58)
 
 ## Future version
 
@@ -79,6 +78,7 @@ Decided 2026-11-28 (the user): the next version simplifies the app and its code.
 - [home-applications-table.md](home-applications-table.md) — Home page as one table of all applications, with the queue in tabs (F26)
 - [sidebar-resume-list.md](sidebar-resume-list.md) — The sidebar lists the resumes as cards, and the main screen shows the selected one (F55)
 - [disable-archive-and-update.md](disable-archive-and-update.md) — Disable archiving and the one-time update of old applications (F56)
+- [layered-structure.md](layered-structure.md) — Reorganize the code into domain, use cases, ports and adapters (F57)
 - [implied-skill-other-name.md](implied-skill-other-name.md) — Keep a run going when an implied skill is named differently in the skills list (F54)
 
 ## Out of scope

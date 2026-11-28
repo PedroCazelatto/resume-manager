@@ -16,18 +16,18 @@ version: implemented
 
 ## Where it lives
 
-- `src/core/pipeline/run.ts`: `runApplication` with `start: { id }`.
-- `src/core/runs/queue.ts`: `canTryAgain` (a new run that failed or was cancelled, has no application and isn't archived).
-- `src/app/runs.ts`: the registry keeps each run's request (`RunRequest`: the posting, link or application ID); `retry` queues it again as a new run; `RunSummary` carries `retryable`.
-- `src/app/run.ts`: `retryRun`. `POST /api/runs/[runId]` answers `{ runId }` with 202, 404 for an unknown or another profile's run, 409 for a run that can't be tried again this way.
+- `src/use-cases/pipeline/run.ts`: `runApplication` with `start: { id }`.
+- `src/domain/run/queue.ts`: `canTryAgain` (a new run that failed or was cancelled, has no application and isn't archived).
+- `src/use-cases/runs/registry.ts`: the registry keeps each run's request (`RunRequest`: the posting, link or application ID); `retry` queues it again as a new run; `RunSummary` carries `retryable`.
+- `src/use-cases/runs/operations.ts`: `retryRun`. `POST /api/runs/[runId]` answers `{ runId }` with 202, 404 for an unknown or another profile's run, 409 for a run that can't be tried again this way.
 - `src/app/api/applications/[id]/route.ts`: "Try again" on a saved application.
 - `src/components/runs-list.tsx` (the list's "Try again"), `src/components/retry-run.tsx` (the application page's).
 
 ## Tests
 
-- `src/core/pipeline/run.test.ts` ("trying again").
-- `src/core/runs/queue.test.ts`: which runs can be tried again from the list.
-- `src/app/runs.test.ts` ("trying a run without an application again"): the new run gets the same posting; a run cancelled in its first step can be tried again; a run with an application, or one that is waiting, running or finished, is refused; another profile's run is unknown; the posting is not in the list and nothing is logged.
+- `src/use-cases/pipeline/run.test.ts` ("trying again").
+- `src/domain/run/queue.test.ts`: which runs can be tried again from the list.
+- `src/use-cases/runs/registry.test.ts` ("trying a run without an application again"): the new run gets the same posting; a run cancelled in its first step can be tried again; a run with an application, or one that is waiting, running or finished, is refused; another profile's run is unknown; the posting is not in the list and nothing is logged.
 - Checked by hand on 2026-11-16 against the built app with `example-profiles` and an Ollama address nothing listens on (no model call): a failed new run was listed as `retryable` without its posting, `POST /api/runs/[runId]` answered 202 and queued a run with the same language, an unknown run answered 404, and the server log held no posting text.
 - Not looked at in a browser: the button in the Runs list, and the prefilled language field while it existed.
 
@@ -42,7 +42,7 @@ version: implemented
 ## Notes
 
 - Decided 2026-11-16: a run with no application can be tried again from the Runs list, with the posting and language the server kept in memory; losing them on restart is accepted.
-- Decided 2026-11-17: "Try again" in the Runs list works once per run, so a posting isn't queued several times; the button reappears if the new run fails (on that run). The server refuses a second use (`offersTryAgain`, `triedAgain` in `src/core/runs/queue.ts`).
+- Decided 2026-11-17: "Try again" in the Runs list works once per run, so a posting isn't queued several times; the button reappears if the new run fails (on that run). The server refuses a second use (`offersTryAgain`, `triedAgain` in `src/domain/run/queue.ts`).
 - Decided 2026-11-16: the chosen language is kept with the run on the server and is what "Try again" starts from; the browser's local-storage copy stays as the fallback after a restart. Removed on 2026-11-21 with the language choice ([english-only-resumes](english-only-resumes.md)): runs carry no language, the browser remembers none, and `latestGeneration` is gone.
 - The run that was tried again stays in the list; its button comes back only when the run it queued is no longer listed.
 - Decided 2026-11-17: a failed fetch offers both "Try again" (the link is fetched again) and "Paste the text instead"; "Try again" on a link run that failed after its fetch reuses the fetched text. Both as built.

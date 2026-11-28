@@ -14,15 +14,15 @@ version: implemented
 
 ## Where it lives
 
-- `src/core/pipeline/run.ts`: `RunEvent`, `RunStep`.
+- `src/use-cases/pipeline/run.ts`: `RunEvent`, `RunStep`.
 - `src/app/api/runs/[runId]/events/route.ts`: the run's event stream (see [run-queue](run-queue.md)).
 - `src/components/use-run.tsx`: `useRun`, `RunProgress`, and `RunSteps`, the list of steps that the Runs list also uses for an ended run.
-- `src/core/runs/queue.ts`: `runSteps`, the steps of a listed run read from its events.
+- `src/domain/run/queue.ts`: `runSteps`, the steps of a listed run read from its events.
 - `src/lib/utils.ts`: `formatElapsed`.
 
 ## Tests
 
-- `src/core/pipeline/run.test.ts`, `src/lib/utils.test.ts`, `src/adapters/ollama-client.test.ts` (progress reports), `src/core/runs/queue.test.ts` (`runSteps`).
+- `src/use-cases/pipeline/run.test.ts`, `src/lib/utils.test.ts`, `src/adapters/ollama/ollama-client.test.ts` (progress reports), `src/domain/run/queue.test.ts` (`runSteps`).
 
 ## Rules it follows
 

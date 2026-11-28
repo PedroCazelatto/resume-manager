@@ -18,9 +18,9 @@ reported: 2026-11-15
 
 ## Where it lives
 
-- `src/core/runs/queue.ts`: `startRun` takes the start time and keeps it as the run's `startedAt`; the stream's `started` event carries it as `at` (both in milliseconds since the epoch).
-- `src/core/runs/reconnect.ts`: `elapsedSeconds` (the timer's value from `startedAt`) and `activeRun` (the run that is working on an application or waiting for it: the running one first, then the waiting one that starts first; "Verify again" runs are kept apart from the ones that write the resume).
-- `src/app/runs.ts`: `createRunRegistry` takes the clock (`Date.now` by default); `RunSummary.startedAt` is in the answer of `GET /api/runs`.
+- `src/domain/run/queue.ts`: `startRun` takes the start time and keeps it as the run's `startedAt`; the stream's `started` event carries it as `at` (both in milliseconds since the epoch).
+- `src/domain/run/reconnect.ts`: `elapsedSeconds` (the timer's value from `startedAt`) and `activeRun` (the run that is working on an application or waiting for it: the running one first, then the waiting one that starts first; "Verify again" runs are kept apart from the ones that write the resume).
+- `src/use-cases/runs/registry.ts`: `createRunRegistry` takes the clock (`Date.now` by default); `RunSummary.startedAt` is in the answer of `GET /api/runs`.
 - `src/app/applications/[id]/page.tsx`: looks up the selected profile's active runs for the application on the server and hands `runId` and `kind` to `RetryRun` and `ResumeEditor` as `active` (no `language` since [english-only-resumes](english-only-resumes.md)).
 - `src/components/use-active-run.ts`: `useActiveRun` follows that run through its replaying event stream and calls `router.refresh()` when it ends. It skips a run the page already follows. A run the page starts itself: `useRun().start` resolves with true once the run has ended, however it ended, and `RetryRun` and `ResumeEditor` refresh then ([runs-list-changes](runs-list-changes.md)).
 - `src/components/use-run.tsx`: the timer counts from the `started` event's time; `runId` says which run is followed; a `follow` that was replaced by a newer one no longer resets the newer one's state.
@@ -29,9 +29,9 @@ reported: 2026-11-15
 
 ## Tests
 
-- `src/core/runs/reconnect.test.ts`: elapsed time from the start, never negative; the active run of an application (running before waiting, first waiting first, ended runs and other applications ignored, "Verify again" kept apart).
-- `src/core/runs/queue.test.ts`: the `started` event carries the start time.
-- `src/app/runs.test.ts`: a run's `startedAt` is in the list and in a stream opened later, together with the steps and the latest progress; a waiting run has none and gets its own when its turn comes; an ended run keeps it.
+- `src/domain/run/reconnect.test.ts`: elapsed time from the start, never negative; the active run of an application (running before waiting, first waiting first, ended runs and other applications ignored, "Verify again" kept apart).
+- `src/domain/run/queue.test.ts`: the `started` event carries the start time.
+- `src/use-cases/runs/registry.test.ts`: a run's `startedAt` is in the list and in a stream opened later, together with the steps and the latest progress; a waiting run has none and gets its own when its turn comes; an ended run keeps it.
 - Checked on 2026-11-17 with the real model and headless Chrome (example profile, `npm run dev`): the home page opened and reloaded in the middle of a run showed the running step with a timer that matched the server's `startedAt` (`01m25s` before the reload, `01m29s` after) and the token count; the application page opened and reloaded while its resume was being written showed "This run is in progress", the two finished steps and the running one with `04m54s` and the token count; "Cancel" pressed there ended the run and the page went back to "This run didn't finish" with "Try again" without a reload.
 - Not looked at in a browser: a waiting run on the application page, "Verify again" picked up again, and a run that finishes while the application page follows it.
 

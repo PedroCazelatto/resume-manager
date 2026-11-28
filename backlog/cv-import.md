@@ -31,7 +31,7 @@ A new profile has to be typed from scratch.
 ## Technical notes
 
 - New adapter `src/adapters/cv-text-extractor.ts` behind the `CvTextExtractor` interface, using the `unpdf` library (approved 2026-11-15).
-- New prompt `src/core/prompts/import-cv.ts` and step `src/core/pipeline/import-cv.ts`; the reply schema mirrors the profile schemas (`src/core/profile/schemas.ts`), and code turns it into file sources and names.
+- New prompt `src/use-cases/prompts/import-cv.ts` and step `src/use-cases/pipeline/import-cv.ts`; the reply schema mirrors the profile schemas (`src/domain/profile/schemas.ts`), and code turns it into file sources and names.
 - The model call runs as a run in the queue ([run-queue](run-queue.md)) so it never overlaps a generation.
 - Creating the new profile uses `createProfile` from [create-and-rename-profiles](create-and-rename-profiles.md); writing files uses `writeProfileFile` from [profile-editor](profile-editor.md).
 - Art. II.1 (no invention), Art. II.7 (the CV text is untrusted input), Art. IV.8 (no overwrite without confirmation), Art. III.3–III.4 (the CV never leaves the machine or reaches logs).

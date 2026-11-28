@@ -1,125 +1,63 @@
 ---
 title: Reorganize the code into domain, use cases, ports and adapters
 id: F57
-version: next version
+version: implemented
 reported: 2026-11-28
 ---
 
-## Problem
+## What it does
 
-The user, on 2026-11-28: "We must also review the structure of the folders and files, as it must be something more clean code oriented, combining the positive sides of Domain Driven Design and Hexagonal Architecture."
-
-Today the layers are blurred:
-
-- `src/core/` mixes the domain model (schemas, rules) with orchestration (the pipeline) and with the interfaces of the outside world (`LlmClient` in `src/core/llm.ts`, `JobFetcher` in `src/core/posting/job-fetcher.ts`).
-- The interfaces `ProfileStore` and `TemplateStore` are declared inside their own adapters (`src/adapters/profile-store.ts`, `src/adapters/template-store.ts`), so the code that uses them imports from `src/adapters/`.
-- `src/app/` holds, next to the Next.js routes, the operations the UI starts (`run.ts`, `runs.ts`, `archive.ts`, `folders.ts`, `update.ts`, `home.ts`), which build their adapters themselves and answer HTTP `Response`s, and the wiring of the adapters (`profiles.ts`, `llm.ts`, `templates.ts`).
-
-## Behaviour
-
-Nothing the user sees changes. The code moves into this structure, chosen by the user ("Layers first"):
+Nothing the user sees changes. The code is in the layers of constitution 13.0.0 (Art. V.3), chosen by the user ("Layers first"):
 
 ```
 src/
-├── domain/            pure model, per context
-│   ├── profile/
-│   ├── posting/
-│   ├── job-application/
-│   ├── resume/
-│   ├── verification/
-│   ├── template/
-│   ├── run/
-│   └── shared/markdown/
-├── use-cases/         orchestration through ports
-│   ├── pipeline/      analyse, tailor, review, verify
-│   ├── prompts/       one file per step (Art. V.7)
-│   └── runs/          start, retry, paste, cancel
-├── ports/             ProfileRepository, TemplateRepository, LlmClient, JobFetcher
-├── adapters/          fs/, ollama/, http/, config.ts
-├── composition/       wires adapters into use cases
-├── app/               Next.js routes (driving side, thin)
-└── components/        React UI
+├── domain/            pure model, per context: profile, posting, job-application, resume,
+│                      verification, template, run, shared/markdown
+├── use-cases/         pipeline/ (steps and llm.ts), prompts/, runs/ (registry, folders,
+│                      execute, operations), job-application/ (archive, update,
+│                      resume-list, resume-review), outcome.ts
+├── ports/             profile-repository, template-repository, llm-client, job-fetcher
+├── adapters/          fs/ (profile and template repositories), ollama/, http/, config.ts
+├── composition/       profiles, templates, llm, runs (registry and use cases), resume
+├── app/               Next.js pages, route handlers, server actions, http.ts
+└── components/, lib/  React UI
 ```
 
-### What each layer holds, and what it may import
+- **The domain** holds the model with no I/O, clock or random IDs. The run's steps and events (`RunStep`, `RunEvent`, `ModelProgress`) moved from the pipeline into `src/domain/run/events.ts`, `FetchedPosting` from the fetcher's interface into `src/domain/posting/fetched-posting.ts`, and `ShownUpdate`/`shownUpdate` into `src/domain/job-application/update.ts`, so nothing in the domain imports another layer.
+- **The ports** are the interfaces and the types of their contracts. `ProfileStore` and `TemplateStore`, declared inside their adapters before, are `ProfileRepository` and `TemplateRepository` in `src/ports/`. `LlmProgress` is the domain's `ModelProgress`. `LlmError` and `parseLlmReply` stay with the `LlmClient` port; the pipeline's helpers (`stopIfCancelled`, `estimatePromptTokens`, `contextWarning`, `generateWithWarning`) moved to `src/use-cases/pipeline/llm.ts`.
+- **The use cases** get their ports, clock and random IDs passed in by factories (`createRunOperations`, `createExecuteRun`, `createArchiveOperations`, `createUpdateOperations`, `createReadHome`, `createResumeReview`, `createApplicationFolders`, `createRunRegistry`) and answer plain results: an `Outcome` (`src/use-cases/outcome.ts`), its value or a problem (`invalid`, `unknown`, `conflict`) with its message, never an HTTP response.
+- **The composition** builds the adapters from the configuration and the use cases with them, the clock (`new Date`) and random IDs (`randomUUID`), and keeps the one run registry of the process on `globalThis`.
+- **The app** stays thin: `src/app/http.ts` reads the selected profile from its cookie and turns an `Outcome` into the same HTTP answers as before (400, 404, 409, or 202/204 with the value); `src/app/run.ts` and `src/app/archive.ts` are the routes' side of the run and archive use cases; the resume page's server actions read the cookie, call the review use case and refresh the page. The sidebar's profile part, which reads the profiles, moved into `src/app/sidebar-profile.tsx`, and `SidebarContent` takes it as a prop.
+- **A lint rule** (`eslint.config.mjs`, one `layer(...)` block per layer) keeps every import pointing inward: `src/domain`, `src/ports` and `src/use-cases` do no I/O and import neither Next.js, React, nor an outer layer; `src/adapters` imports only the domain and ports; only `src/app` and `src/composition` import `src/composition`; `src/components` and `src/lib` import neither adapters, composition nor use cases (the answer types they need are re-exported by `src/app/home.ts`). The app's integration tests may build adapters on scratch copies of the example profiles. Every block keeps the icon rule (F48).
 
-| Layer | Holds | May import |
-|---|---|---|
-| `src/domain/<context>/` | Schemas, value objects and rules of one context: no I/O, no clock, no random IDs, no Next.js or React | `src/domain/` only (and pure libraries: zod, yaml, handlebars) |
-| `src/use-cases/` | The pipeline steps, the prompts, the run queue's registry and the operations the UI starts (start, retry, paste, cancel, read the list of resumes, select a profile). They receive their ports as arguments, and answer plain results, never HTTP `Response`s | `src/domain/`, `src/ports/` |
-| `src/ports/` | The interfaces of the outside world and the types of their contracts (requests, replies, errors), with the small pure helpers that are part of a contract (e.g. `parseLlmReply`, `LlmError`) | `src/domain/` |
-| `src/adapters/` | The implementations of the ports: `fs/` (profiles, templates), `ollama/`, `http/` (the job fetcher), and `config.ts` (environment variables) | `src/domain/`, `src/ports/` |
-| `src/composition/` | Builds each adapter from the configuration and hands the use cases their ports; the clock, random IDs and the one run registry of the process are made here. The only place that picks an implementation | everything above |
-| `src/app/` | Next.js pages, route handlers and server actions: read the request (and the profile cookie), call a use case through `src/composition/`, shape the answer (HTTP status, JSON, redirect) | `src/composition/`, `src/use-cases/` (types), `src/domain/` (types and pure helpers), `src/components/` |
-| `src/components/`, `src/lib/` | React UI and UI helpers | `src/domain/` (types and pure helpers), `src/lib/`, the server actions and answer types of `src/app/`, the API over HTTP; never `src/adapters/` or `src/composition/` |
+## Where it lives
 
-A lint rule (`eslint.config.mjs`, `no-restricted-imports`) enforces the "May import" column for `src/domain/`, `src/use-cases/`, `src/ports/` and `src/adapters/`, and keeps the I/O modules (`fs`, `http`, `net`, `dns`, `child_process`, …) out of everything but `src/adapters/`, as the current rule does for `src/core/`.
+- Moves, with `git mv`: `src/core/*` into `src/domain/`, `src/use-cases/` and `src/ports/` as the task's table said; the adapters into `src/adapters/fs/`, `ollama/` and `http/`; `src/app/runs.ts` → `src/use-cases/runs/registry.ts`, `src/app/folders.ts` → `src/use-cases/runs/folders.ts`, `src/app/llm.ts` and `templates.ts` → `src/composition/`.
+- New: `src/domain/run/events.ts`, `src/domain/posting/fetched-posting.ts`, `src/ports/profile-repository.ts`, `src/ports/template-repository.ts`, `src/use-cases/outcome.ts`, `src/use-cases/pipeline/llm.ts`, `src/use-cases/runs/execute.ts`, `src/use-cases/runs/operations.ts`, `src/use-cases/job-application/{archive,update,resume-list,resume-review}.ts`, `src/composition/{profiles,runs,resume}.ts`, `src/app/http.ts`, `src/app/sidebar-profile.tsx`.
+- Gone: `src/app/update.ts` (its server action calls the use case directly).
+- Commits: `8d12247` (core into domain, use cases and ports), `81a9cca` (adapters, ports of the repositories, composition), `0c6d1e0` (use cases with outcomes), `883de9b` (the lint rule).
 
-### Where today's files go
+## Tests
 
-| Today | Moves to |
-|---|---|
-| `src/core/profile/*` | `src/domain/profile/` |
-| `src/core/posting/*` except `job-fetcher.ts` | `src/domain/posting/` |
-| `src/core/posting/job-fetcher.ts` (`JobFetcher`, `FetchedPosting`) | `src/ports/job-fetcher.ts` |
-| `src/core/application/*` | `src/domain/job-application/` |
-| `src/core/resume/*` | `src/domain/resume/` |
-| `src/core/verification/*` | `src/domain/verification/` |
-| `src/core/template/*` | `src/domain/template/` |
-| `src/core/runs/*` | `src/domain/run/` |
-| `src/core/markdown/*` | `src/domain/shared/markdown/` |
-| `src/core/home/resume-list.ts` (the table's derivation, reworked by [sidebar-resume-list](sidebar-resume-list.md)) | `src/domain/job-application/` (the list of resumes is derived from applications and runs) |
-| `src/core/llm.ts`: `LlmClient`, `LlmRequest`, `LlmProgress`, `LlmError`, `LlmErrorKind`, `parseLlmReply` | `src/ports/llm-client.ts` |
-| `src/core/llm.ts`: `stopIfCancelled`, `estimatePromptTokens`, `contextWarning`, `generateWithWarning` | `src/use-cases/pipeline/llm.ts` |
-| `src/core/pipeline/*` | `src/use-cases/pipeline/` |
-| `src/core/prompts/*` | `src/use-cases/prompts/` |
-| `ProfileStore`, `ProfileList` (declared in `src/adapters/profile-store.ts`) | `src/ports/profile-repository.ts`, renamed `ProfileRepository` |
-| `TemplateStore` (declared in `src/adapters/template-store.ts`) | `src/ports/template-repository.ts`, renamed `TemplateRepository` |
-| `src/adapters/profile-store.ts`, `template-store.ts` | `src/adapters/fs/profile-repository.ts`, `template-repository.ts` |
-| `src/adapters/ollama-client.ts` | `src/adapters/ollama/ollama-client.ts` |
-| `src/adapters/job-fetcher.ts` | `src/adapters/http/job-fetcher.ts` |
-| `src/adapters/config.ts` | stays |
-| `src/app/runs.ts`, `run.ts`, `folders.ts`, `archive.ts`, `update.ts`, `home.ts` | `src/use-cases/runs/` (and `src/use-cases/` folders by subject where they aren't about runs), with their adapters passed in and plain results instead of `Response`s; the route handlers in `src/app/api/` shape the HTTP answers |
-| `src/app/profiles.ts` (`profileStore`), `llm.ts`, `templates.ts` (`templateStore`, `DEFAULT_TEMPLATE`) | `src/composition/` |
-| `src/app/profiles.ts` (the profile cookie: `readSelectedProfile`, `writeSelectedProfile`) | stays in `src/app/` (it reads the request; Next.js's `cookies()` is driving-side code) |
-| `*.test.ts` | next to the file they test, wherever it goes |
-| `src/components/`, `src/lib/` | stay |
-
-The names in this table are the intent; a file that doesn't fit it (for example code shared by two layers, or a module that does I/O and logic together) is a question for the user, not a guess.
-
-## Acceptance criteria
-
-- [ ] `src/core/` no longer exists; every file is in the layer the table gives it, with its tests next to it.
-- [ ] `src/use-cases/` imports no adapter and builds none: every port is passed in, and the clock and random IDs come from `src/composition/`.
-- [ ] No use case answers an HTTP `Response`; the route handlers shape the answers. Every route answers the same status codes and bodies as before.
-- [ ] `ProfileStore` and `TemplateStore` are `ProfileRepository` and `TemplateRepository`, declared in `src/ports/`.
-- [ ] The lint rule enforces the import table; a test import that breaks it fails `npm run lint`.
-- [ ] The prompts are in `src/use-cases/prompts/`, one per step (Art. V.7).
-- [ ] No behaviour changes: the same tests pass (moved, with only their imports changed, plus tests for any code split out of a mixed file), and the app is checked in a browser against `npm run dev` with `PROFILES_DIR=./example-profiles OLLAMA_THINK=false` (Art. III.5): the home page, the list of resumes, a resume's page, the printable page, adding a link (with the fetcher answering from a local listener, no request leaving the machine).
-- [ ] `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` pass.
-- [ ] Every backlog file's "Where it lives" and "Technical notes", `decisions.md`, `CLAUDE.md`'s "Where things live" and the README name the new paths. `CLAUDE.md` and the README are committed only after the user has reviewed them (Art. XI.5).
-- [ ] This file says `version: implemented` in the implemented format, and `backlog/index.md` lists it under Implemented.
-
-## Technical notes
-
-- **Needs the constitution amended first** (Art. X.4): Art. V.3, V.4, V.7 and IX.2 name `src/core/` and `src/adapters/`. The amendment (version 13.0.0) was approved by the user and committed on 2026-11-28 (`96dfd1f`).
-- Move files with `git mv`, so the history follows them, one layer per commit where it keeps the checks green (e.g. domain, then ports, then use cases, then adapters and composition, then the lint rule), each commit passing typecheck, lint and tests.
-- Imports use the `@/` alias (`tsconfig.json`), e.g. `@/domain/profile/schemas`.
-- Tests that copy `example-profiles/` to a scratch folder keep doing so; the example applications they rely on are not in git (open questions 14 and 26), so they stay where they are.
-- `next.config.ts`, `vitest.config.mts` and `tsconfig.json` change only if a path in them does.
-- No new dependency (Art. IX.4), no speculative abstraction (Art. IX.5): `CvTextExtractor` and `PdfRenderer` get their ports only with the first feature that needs them (Art. V.3).
-
-## Depends on
-
-- The amendment of the constitution to 13.0.0 (committed 2026-11-28).
-- Built after [implied-skill-other-name](implied-skill-other-name.md), [sidebar-resume-list](sidebar-resume-list.md) and [disable-archive-and-update](disable-archive-and-update.md) (the user, 2026-11-28: "Fix, UI, then restructure"), so the table's code is gone before the move.
+- Every test moved with its file, with only its imports changed, and passes (750 in 53 files); `src/use-cases/pipeline/llm.test.ts` holds the helpers' tests split out of `src/ports/llm-client.test.ts`.
+- The use cases of runs, archiving, the update and the list of resumes are tested through `src/app` (`run.test.ts`, `archive.test.ts`, `update.test.ts`, `home.test.ts`) and the composition, on scratch copies of `example-profiles/`, with the profiles' wiring, the model and the fetcher mocked; the HTTP answers they check are unchanged.
+- The lint rule was checked with throwaway files: `node:fs/promises` and `@/composition/profiles` in `src/domain`, an adapter in `src/use-cases`, and `@/composition/runs` in `src/components` each fail `npm run lint`.
+- Checked on 2026-11-28 against `next start` on port 3101 with a scratch copy of `example-profiles` (in `scratch/`, deleted afterwards) and a local listener in place of Ollama, in headless Chrome: the home page, the list of resumes, a finished resume's page, the printable page refusing a draft, "Add link" with an Indeed link, the paste box, and a running resume's progress. No console errors, no request outside the app, no posting text in the server log.
+- Not seen: adding a link that is fetched. The fetcher refuses loopback addresses (Art. V.10), so it can't be answered by a local listener as the task said; an Indeed link, which is never requested, was added instead, and the fetch is covered by the tests with a fake fetcher.
 
 ## Rules it follows
 
-- Art. V.3 as amended (the layers and their imports), V.4 (the domain and the use cases assume no local filesystem, Ollama or long-lived process), V.7 (prompts), IX.2 (tests cover the domain and the use cases), IX.3, IX.6 (small commits).
+- Art. V.3 as amended in 13.0.0 (the layers and their imports, enforced by lint), V.4 (the domain and the use cases assume no local filesystem, Ollama or long-lived process: those come through ports from the composition), V.7 (prompts in `src/use-cases/prompts/`), IX.2 (the domain and the use cases are tested, the model mocked), IX.4 (no new dependency), IX.5 (no port for `CvTextExtractor` or `PdfRenderer` yet), IX.6 (one commit per step, each green).
 
 ## Notes
 
 - Decided 2026-11-28 (the user), choosing between bounded-context modules each with its own hexagon and hexagonal layers with contexts inside: "Layers first", with the tree shown above.
 - Decided 2026-11-28 (the user): the order of the work is the implied-skill fix, then the sidebar and home page with the disabled features, then this task, then [view-profile](view-profile.md) in the new structure.
 - The layer for the operations the UI starts is named `use-cases`, not `application`, so it isn't confused with a job application (`src/domain/job-application/`).
+- As built on 2026-11-28, choices the task didn't settle, not yet confirmed by the user:
+  - the run's steps and events, `FetchedPosting` and `ShownUpdate` moved into the domain, since the import rule forbids the domain to import the pipeline or a port;
+  - use cases answer an `Outcome` with three problems, `invalid`, `unknown` and `conflict`, which `src/app/http.ts` answers as 400, 404 and 409;
+  - `src/app/run.ts` and `src/app/archive.ts` stay, as the routes' side of their use cases, and the integration tests stay in `src/app`, testing the use cases through the composition;
+  - a request's body is read before the profile's validity is checked, so pasted text without its link answers 400 even when the profile has problems (before: "Fix the profile's problems first.");
+  - the pages still read files for display through the composition (for example the resume page), as the task allows `src/app` to;
+  - `src/lib` counts as UI: the domain, the ports, the use cases and the adapters may not import it.

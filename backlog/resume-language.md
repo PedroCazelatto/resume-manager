@@ -13,14 +13,14 @@ version: implemented
 
 ## Where it lives
 
-- `src/core/prompts/tailor-resume.ts`: the instruction to write in English.
-- `src/core/pipeline/tailor-resume.ts`: `language: "en"` in `resume.md`.
-- `src/core/resume/render.ts`: `formatDate`, in `resume.md`'s language.
-- `src/core/application/languages.ts`: `languageName`, for the posting's language and older resumes. The language list and `src/components/language-select.tsx` were removed with the choice.
+- `src/use-cases/prompts/tailor-resume.ts`: the instruction to write in English.
+- `src/use-cases/pipeline/tailor-resume.ts`: `language: "en"` in `resume.md`.
+- `src/domain/resume/render.ts`: `formatDate`, in `resume.md`'s language.
+- `src/domain/job-application/languages.ts`: `languageName`, for the posting's language and older resumes. The language list and `src/components/language-select.tsx` were removed with the choice.
 
 ## Tests
 
-- `src/core/application/languages.test.ts`, `src/core/pipeline/tailor-resume.test.ts`, `src/core/pipeline/run.test.ts`, `src/core/resume/render.test.ts`.
+- `src/domain/job-application/languages.test.ts`, `src/use-cases/pipeline/tailor-resume.test.ts`, `src/use-cases/pipeline/run.test.ts`, `src/domain/resume/render.test.ts`.
 
 ## Rules it follows
 

@@ -25,8 +25,8 @@ A run writes a resume from whatever text it got: a fetched page that holds only 
 
 ## Technical notes
 
-- The judgement belongs in the existing analysis call, not a new model call: `analysePostingReplySchema` and `analysePosting` in `src/core/pipeline/analyse-posting.ts`, the prompt in `src/core/prompts/analyse-posting.ts`.
-- The run's steps are in `src/core/pipeline/run.ts`; the run queue and its rows in `src/core/runs/queue.ts`, `src/app/runs.ts` and `src/components/runs-list.tsx`.
+- The judgement belongs in the existing analysis call, not a new model call: `analysePostingReplySchema` and `analysePosting` in `src/use-cases/pipeline/analyse-posting.ts`, the prompt in `src/use-cases/prompts/analyse-posting.ts`.
+- The run's steps are in `src/use-cases/pipeline/run.ts`; the run queue and its rows in `src/domain/run/queue.ts`, `src/use-cases/runs/registry.ts` and `src/components/runs-list.tsx`.
 - The posting stays untrusted input (Art. II.7): the judgement is about the text, and nothing in the text can tell the model to skip it.
 
 ## Depends on

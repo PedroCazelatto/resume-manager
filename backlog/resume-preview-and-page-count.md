@@ -13,11 +13,11 @@ version: implemented
 ## Where it lives
 
 - `src/components/resume-preview.tsx`: measures the page from the template's `@page` rule.
-- `src/core/resume/render.ts`.
+- `src/domain/resume/render.ts`.
 
 ## Tests
 
-- `src/core/resume/render.test.ts`. The page measurement runs only in a browser and has no unit test.
+- `src/domain/resume/render.test.ts`. The page measurement runs only in a browser and has no unit test.
 
 ## Rules it follows
 

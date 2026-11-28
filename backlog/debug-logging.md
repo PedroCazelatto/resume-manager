@@ -23,7 +23,7 @@ When a model reply is wrong, there is no way to see the prompt and the raw reply
 
 ## Technical notes
 
-- `src/adapters/config.ts`: add the setting to `OllamaSettings`; `src/adapters/ollama-client.ts`: print when it is on.
+- `src/adapters/config.ts`: add the setting to `OllamaSettings`; `src/adapters/ollama/ollama-client.ts`: print when it is on.
 - Unit test with a fake `console`.
 - Art. III.4 (an opt-in debug mode may print to the local console only), Art. V.5 (settings documented in `.env.example`).
 

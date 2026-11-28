@@ -26,8 +26,8 @@ Today a profile is a folder created by hand.
 
 ## Technical notes
 
-- Skeleton sources as a pure function in `src/core/profile/` with a unit test.
-- `ProfileStore` (`src/adapters/profile-store.ts`) gains `createProfile(slug)` and `renameProfile(from, to)`; both refuse existing targets. Rename is a single folder rename.
+- Skeleton sources as a pure function in `src/domain/profile/` with a unit test.
+- `ProfileRepository` (`src/adapters/fs/profile-repository.ts`) gains `createProfile(slug)` and `renameProfile(from, to)`; both refuse existing targets. Rename is a single folder rename.
 - Server actions in `src/app/actions.ts`; UI next to the profile picker.
 - Art. IV.3–IV.4 (layout and naming), Art. IV.8 (nothing overwritten), Art. III.7.
 

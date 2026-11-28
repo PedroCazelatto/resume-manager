@@ -18,21 +18,21 @@ version: implemented
 
 ## Where it lives
 
-- `src/core/resume/sources.ts`: `listSourcedItems` (the items with their sources) and `citedFileTexts` (the text of the cited files, `null` for a missing one).
+- `src/domain/resume/sources.ts`: `listSourcedItems` (the items with their sources) and `citedFileTexts` (the text of the cited files, `null` for a missing one).
 - `src/components/source-list.tsx`: `SourceList`, the list, and `SourceFiles`, the file names of one item with the dialog. `InferenceList` in `src/components/resume-view.tsx` uses `SourceFiles` too.
 - `src/components/ui/dialog.tsx`: the shadcn/ui dialog.
 - `src/app/applications/[id]/page.tsx`: loads the selected profile, prepares the data (the files cited by the resume's items and by its implied skills) and places the list.
 
 ## Tests
 
-- `src/core/resume/sources.test.ts`: every kind of item is listed with its sources; an item without sources is kept; only cited files are returned, including the ones only implied skills cite; a missing file is `null`; an empty file is not missing.
+- `src/domain/resume/sources.test.ts`: every kind of item is listed with its sources; an item without sources is kept; only cited files are returned, including the ones only implied skills cite; a missing file is `null`; an empty file is not missing.
 - Checked in a browser on 2026-11-16 (headless Chrome) on a scratch copy of the example profile: under the implied skill "Kubernetes", the experience file opens the dialog with its text; an added source that the profile doesn't have is shown as missing and is not a button; with an invalid `personal.md` both names are plain text.
 
 ## Rules it follows
 
 - Art. II.4 (traceability shown in the UI).
 - Art. III.7 (files are read from the selected profile only).
-- Art. V.3 (the list is built in `src/core/`, with no I/O).
+- Art. V.3 (the list is built in `src/domain/`, with no I/O).
 - Art. IX.4 (no new dependency: the dialog is built on `@base-ui/react`).
 
 ## Notes

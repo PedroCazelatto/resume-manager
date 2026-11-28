@@ -13,13 +13,13 @@ version: implemented
 
 ## Where it lives
 
-- `src/core/prompts/analyse-posting.ts`, `src/core/pipeline/analyse-posting.ts`.
-- `src/core/application/schemas.ts`: `jobSchema`, `analysisSchema`.
+- `src/use-cases/prompts/analyse-posting.ts`, `src/use-cases/pipeline/analyse-posting.ts`.
+- `src/domain/job-application/schemas.ts`: `jobSchema`, `analysisSchema`.
 - `src/components/analysis-view.tsx`.
 
 ## Tests
 
-- `src/core/pipeline/analyse-posting.test.ts`, `src/core/prompts/analyse-posting.test.ts`, `src/core/application/schemas.test.ts`.
+- `src/use-cases/pipeline/analyse-posting.test.ts`, `src/use-cases/prompts/analyse-posting.test.ts`, `src/domain/job-application/schemas.test.ts`.
 
 ## Rules it follows
 

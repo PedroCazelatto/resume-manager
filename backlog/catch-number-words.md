@@ -12,11 +12,11 @@ reported: 2026-11-15
 
 ## Where it lives
 
-- `src/core/prompts/review-resume.ts`: one rule in `reviewResumeSystem`.
+- `src/use-cases/prompts/review-resume.ts`: one rule in `reviewResumeSystem`.
 
 ## Tests
 
-- `src/core/pipeline/review-resume.test.ts`: asserts the rule is in the system prompt.
+- `src/use-cases/pipeline/review-resume.test.ts`: asserts the rule is in the system prompt.
 
 ## Rules it follows
 
