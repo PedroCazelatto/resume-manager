@@ -1,14 +1,11 @@
 import { Suspense } from "react";
-import { updateNeeded } from "@/core/application/update";
 import { AddLinksDialog } from "@/components/add-links-dialog";
-import { ApplicationUpdate } from "@/components/application-update";
 import { FileProblems } from "@/components/file-problems";
 import { HomeTable } from "@/components/home-table";
 import { ProfilePicker } from "@/components/profile-picker";
 import { readHome } from "./home";
 import { profileStore, readSelectedProfile } from "./profiles";
 import { DEFAULT_TEMPLATE, templateStore } from "./templates";
-import { readUpdate, shownUpdate } from "./update";
 
 // The home page is one table of the selected profile's applications, with the queue in tabs and
 // a button that adds links (F26).
@@ -40,11 +37,10 @@ async function ProfileSection() {
     );
   }
 
-  const [result, template, update, home] = await Promise.all([
+  // The one-time update of old applications (F50) is disabled in the UI, its code kept (F56).
+  const [result, template, home] = await Promise.all([
     selected ? store.loadProfile(selected) : null,
     templateStore().loadTemplate(DEFAULT_TEMPLATE),
-    // Applications saved before F50 wait for the user to confirm their update.
-    selected ? readUpdate(selected) : null,
     selected ? readHome(selected) : null,
   ]);
 
@@ -66,7 +62,6 @@ async function ProfileSection() {
           Ignored folders (names must be lowercase kebab-case): {invalidNames.join(", ")}
         </p>
       )}
-      {update && updateNeeded(update) && <ApplicationUpdate update={shownUpdate(update)} problems={update.problems} />}
       {result && !result.ok && (
         <FileProblems
           title="This profile has problems"
