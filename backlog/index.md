@@ -41,50 +41,52 @@ Added 2026-11-28 (the user), built in this order: the backlog's migration (Art. 
 
 ## Implemented
 
-- [profile-schemas-and-validation.md](profile-schemas-and-validation.md) — Profile schemas and validation (F01)
-- [example-profile.md](example-profile.md) — Fictional example profile (F02)
-- [profile-picker.md](profile-picker.md) — Profile picker (F03)
-- [write-back-implied-skills.md](write-back-implied-skills.md) — Write approved implied skills back to the profile (F07)
-- [paste-posting.md](paste-posting.md) — Paste the job posting (F09)
-- [posting-by-url.md](posting-by-url.md) — Give a link to the job posting instead of pasting it (F10)
-- [ireland-template.md](ireland-template.md) — Ireland resume template (F11)
-- [posting-analysis-and-fit-gap.md](posting-analysis-and-fit-gap.md) — Posting analysis and fit/gap (F12)
-- [tailored-resume.md](tailored-resume.md) — Tailored resume (F13)
-- [resume-language.md](resume-language.md) — Choose the resume's language (F14)
-- [deterministic-verification.md](deterministic-verification.md) — Check names, dates and numbers (F15)
-- [implied-skills-approval.md](implied-skills-approval.md) — Approve or reject implied skills (F16)
-- [model-claim-review.md](model-claim-review.md) — Model review of every claim (F17)
-- [show-line-sources.md](show-line-sources.md) — Show where each resume line comes from (F18)
-- [try-again-failed-run.md](try-again-failed-run.md) — Try a failed run again (F19)
-- [resume-preview-and-page-count.md](resume-preview-and-page-count.md) — Resume preview with page count (F20)
-- [edit-resume.md](edit-resume.md) — Edit the resume with a live preview (F21)
-- [print-to-pdf.md](print-to-pdf.md) — Save as PDF through the print dialog (F22)
-- [draft-ready-status.md](draft-ready-status.md) — Draft and ready status (F24)
-- [application-folders.md](application-folders.md) — Save every run in its own folder (F25)
-- [ollama-client.md](ollama-client.md) — Local model through Ollama (F29)
-- [run-progress.md](run-progress.md) — Step-by-step progress (F30)
-- [cancel-a-run.md](cancel-a-run.md) — Cancel a running generation (F32)
-- [list-of-posting-urls.md](list-of-posting-urls.md) — Accept a list of job links at once (F33)
-- [dark-mode.md](dark-mode.md) — Dark mode (F34)
-- [visual-pass.md](visual-pass.md) — Make the interface look good (F35)
-- [timer-format.md](timer-format.md) — Show the run timer as MMmSSs (F36)
-- [model-timeout.md](model-timeout.md) — The model timed out before writing the resume (F37)
-- [notify-when-run-ends.md](notify-when-run-ends.md) — Notify when a run ends (F38)
-- [reconnect-to-a-run.md](reconnect-to-a-run.md) — Reconnect to a running generation (F39)
-- [context-size-warning.md](context-size-warning.md) — Warn when a model call won't fit the context window (F40)
-- [catch-number-words.md](catch-number-words.md) — Catch numbers written as words (F41)
-- [run-queue.md](run-queue.md) — Queue runs and track them on the server (F42)
-- [english-only-resumes.md](english-only-resumes.md) — Write every resume in English and remove the language choice (F51)
-- [link-handling-changes.md](link-handling-changes.md) — Link handling changes decided on 2026-11-17 (F47)
-- [runs-list-changes.md](runs-list-changes.md) — Remove, cancel and archive runs, and other Runs list changes decided on 2026-11-17 (F48)
-- [application-uuids.md](application-uuids.md) — Name application folders with a UUID, and update old applications (F50)
-- [job-posting-details.md](job-posting-details.md) — Job posting details: title, company, source and more (F46)
-- [home-applications-table.md](home-applications-table.md) — Home page as one table of all applications, with the queue in tabs (F26)
-- [sidebar-resume-list.md](sidebar-resume-list.md) — The sidebar lists the resumes as cards, and the main screen shows the selected one (F55)
-- [disable-archive-and-update.md](disable-archive-and-update.md) — Disable archiving and the one-time update of old applications (F56)
-- [layered-structure.md](layered-structure.md) — Reorganize the code into domain, use cases, ports and adapters (F57)
-- [view-profile.md](view-profile.md) — View the selected profile in the app (F58)
-- [implied-skill-other-name.md](implied-skill-other-name.md) — Keep a run going when an implied skill is named differently in the skills list (F54)
+Finished tasks, by ID and title. Their files are deleted once they are done (constitution Art. X.2); their decisions that still hold are in [`decisions.md`](../decisions.md), and git history keeps the files.
+
+- F01 — Profile schemas and validation
+- F02 — Fictional example profile
+- F03 — Profile picker
+- F07 — Write approved implied skills back to the profile
+- F09 — Paste the job posting
+- F10 — Give a link to the job posting instead of pasting it
+- F11 — Ireland resume template
+- F12 — Posting analysis and fit/gap
+- F13 — Tailored resume
+- F14 — Choose the resume's language
+- F15 — Check names, dates and numbers
+- F16 — Approve or reject implied skills
+- F17 — Model review of every claim
+- F18 — Show where each resume line comes from
+- F19 — Try a failed run again
+- F20 — Resume preview with page count
+- F21 — Edit the resume with a live preview
+- F22 — Save as PDF through the print dialog
+- F24 — Draft and ready status
+- F25 — Save every run in its own folder
+- F29 — Local model through Ollama
+- F30 — Step-by-step progress
+- F32 — Cancel a running generation
+- F33 — Accept a list of job links at once
+- F34 — Dark mode
+- F35 — Make the interface look good
+- F36 — Show the run timer as MMmSSs
+- F37 — The model timed out before writing the resume
+- F38 — Notify when a run ends
+- F39 — Reconnect to a running generation
+- F40 — Warn when a model call won't fit the context window
+- F41 — Catch numbers written as words
+- F42 — Queue runs and track them on the server
+- F51 — Write every resume in English and remove the language choice
+- F47 — Link handling changes decided on 2026-11-17
+- F48 — Remove, cancel and archive runs, and other Runs list changes decided on 2026-11-17
+- F50 — Name application folders with a UUID, and update old applications
+- F46 — Job posting details: title, company, source and more
+- F26 — Home page as one table of all applications, with the queue in tabs
+- F55 — The sidebar lists the resumes as cards, and the main screen shows the selected one
+- F56 — Disable archiving and the one-time update of old applications
+- F57 — Reorganize the code into domain, use cases, ports and adapters
+- F58 — View the selected profile in the app
+- F54 — Keep a run going when an implied skill is named differently in the skills list
 
 ## Out of scope
 
