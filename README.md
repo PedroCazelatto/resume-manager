@@ -2,7 +2,7 @@
 
 Resumes tailored to each job, written by a local AI model from your own data. Nothing leaves your machine.
 
-> **Status: the first usable version is built.** The technical rules are in [`constitution.md`](constitution.md) and every feature, built or planned, in [`backlog/`](backlog/index.md).
+> **Status: the first usable version is built.** The technical rules are in [`constitution.md`](constitution.md) and the planned features in [`backlog/`](backlog/index.md), which also lists the built ones.
 
 ## What it does
 
@@ -141,10 +141,10 @@ Each country has one HTML template at `templates/<country>.html`, starting with 
 
 ## Features and plans
 
-Every feature has a file in [`backlog/`](backlog/index.md), marked `implemented`, `next version`, or `future version`. The index lists them all by status, along with what is out of scope.
+Every planned feature has a file in [`backlog/`](backlog/index.md), marked `next version` or `future version`; a feature's file is deleted once it is built. The index lists the planned ones by status, the built ones by ID and title, and what is out of scope.
 
 ## Project documents
 
 - [`constitution.md`](constitution.md): the technical decisions and rules of the project; it wins over everything else.
-- [`backlog/`](backlog/index.md): one file per task, with the version that carries it.
+- [`backlog/`](backlog/index.md): one file per planned task, with the version that carries it.
 - [`CLAUDE.md`](CLAUDE.md): instructions for Claude Code.
