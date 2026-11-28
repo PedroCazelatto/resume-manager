@@ -64,7 +64,7 @@ function tailorReply(inferences: unknown[] = []) {
   return { ...content, inferences };
 }
 
-const kubernetes = { skill: "Kubernetes", sources: [ACME], reason: "EKS is managed Kubernetes." };
+const kubernetes = { skill: "Kubernetes", sources: [ACME], reason: "EKS is managed Kubernetes.", category: "Languages" };
 
 /** Answers each model call with the next reply; an Error reply fails that call. */
 function fakeLlm(replies: unknown[], contextTokens = 1_000_000) {

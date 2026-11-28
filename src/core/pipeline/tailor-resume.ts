@@ -1,10 +1,10 @@
 import { stringify } from "yaml";
 import { z } from "zod";
 import type { Analysis } from "../application/schemas";
-import { generateWithWarning, LlmError, type LlmClient, type LlmRequest } from "../llm";
+import { generateWithWarning, type LlmClient, type LlmRequest } from "../llm";
 import { listProfileFiles, type Profile } from "../profile/profile";
 import { buildTailorResumePrompt, tailorResumeSystem } from "../prompts/tailor-resume";
-import { resumeContentSchema, type ResumeFile } from "../resume/schema";
+import { resumeContentSchema, type ResumeContent, type ResumeFile } from "../resume/schema";
 import type { ResumeTemplate } from "../template/template";
 
 /**
@@ -34,8 +34,37 @@ export function tailorReplySchema(profileFiles: [string, ...string[]]) {
       availability: z.array(extra),
       other: z.array(extra),
     }),
-    inferences: z.array(z.object({ skill: z.string().min(1), sources: z.array(z.enum(profileFiles)).min(1), reason: z.string().min(1) })),
+    inferences: z.array(
+      z.object({
+        skill: z.string().min(1),
+        sources: z.array(z.enum(profileFiles)).min(1),
+        reason: z.string().min(1),
+        /** The skills group the skill goes in; it only places the skill and is not saved (F54). */
+        category: z.string().min(1),
+      }),
+    ),
   });
+}
+
+const key = (text: string) => text.trim().toLowerCase();
+
+/**
+ * Adds each implied skill that no item of `skills` names (trimmed, case-insensitive) at the end
+ * of the group its category names, or in a new group at the end of `skills`. The skill stays a
+ * pending inference, so the render holds it back by this name until it is approved (Art. II.3, F54).
+ */
+export function placeImpliedSkills(
+  skills: ResumeContent["skills"],
+  inferences: { skill: string; category: string }[],
+): ResumeContent["skills"] {
+  const placed = skills.map((group) => ({ ...group, items: [...group.items] }));
+  for (const { skill, category } of inferences) {
+    if (placed.some((group) => group.items.some((item) => key(item) === key(skill)))) continue;
+    const group = placed.find((g) => key(g.category) === key(category));
+    if (group) group.items.push(skill);
+    else placed.push({ category, items: [skill] });
+  }
+  return placed;
 }
 
 export interface TailorResumeInput {
@@ -51,7 +80,7 @@ export interface TailorResumeInput {
   signal?: AbortSignal;
 }
 
-/** Pipeline step 4: writes the resume content in English as a draft, with implied skills pending (F13, F16, F51). */
+/** Pipeline step 4: writes the resume content in English as a draft, with implied skills pending (F13, F16, F51, F54). */
 export async function tailorResume({
   llm,
   profile,
@@ -88,16 +117,10 @@ export async function tailorResume({
 
   const personal = profile.personal.data;
   const { inferences, ...content } = reply;
+  // A skill the model wrote under another name stays in "skills" and goes through the model review
+  // like any other skill; the implied one is added under its own name, pending (Art. II.3, II.5, F54).
+  const skills = placeImpliedSkills(content.skills, inferences);
 
-  // An implied skill is held back by its exact name; a different spelling in "skills" would slip through (Art. II.3).
-  const items = new Set(content.skills.flatMap((group) => group.items.map((item) => item.trim().toLowerCase())));
-  const unmatched = inferences.filter((inference) => !items.has(inference.skill.trim().toLowerCase()));
-  if (unmatched.length > 0) {
-    throw new LlmError(
-      "invalid-output",
-      `The model flagged ${unmatched.length} implied skill(s) under a different name than the one it wrote in the skills list. Try again.`,
-    );
-  }
   return {
     generated_at: now().toISOString(),
     model: llm.model,
@@ -105,7 +128,8 @@ export async function tailorResume({
     // Every resume is written in English for now, whatever the posting's language (Art. VIII.1).
     language: "en",
     status: "draft",
-    inferences: inferences.map((inference) => ({ ...inference, status: "pending" as const })),
+    // The category only places the skill; resume.md doesn't keep it (F54).
+    inferences: inferences.map(({ skill, sources, reason }) => ({ skill, sources, reason, status: "pending" as const })),
     // Copied from personal.md as written, so the model can't alter contact details.
     name: personal.name,
     contact: {
@@ -116,5 +140,6 @@ export async function tailorResume({
       links: (personal.links ?? []).map(({ label, url }) => ({ label, url })),
     },
     ...content,
+    skills,
   };
 }

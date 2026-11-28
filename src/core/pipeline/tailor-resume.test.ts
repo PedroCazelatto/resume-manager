@@ -4,9 +4,11 @@ import type { Analysis } from "../application/schemas";
 import type { LlmClient, LlmRequest } from "../llm";
 import { assembleProfile, type Profile, type SourceFile } from "../profile/profile";
 import { resumeFixture } from "../resume/fixture.testing";
-import { resumeFileSchema, type ResumeContent } from "../resume/schema";
+import { renderResume } from "../resume/render";
+import { INFERENCE_STATUS, resumeFileSchema, type ResumeContent } from "../resume/schema";
 import { parseTemplate, type ResumeTemplate } from "../template/template";
-import { tailorResume } from "./tailor-resume";
+import { resumeClaims } from "../verification/claims";
+import { placeImpliedSkills, tailorResume } from "./tailor-resume";
 
 const sources: SourceFile[] = [
   {
@@ -69,6 +71,7 @@ function reply() {
         skill: "Kubernetes",
         sources: ["experience/2023-01-acme-senior-developer.md"],
         reason: "\"Deployed the new services to Amazon EKS\" (EKS is managed Kubernetes).",
+        category: "Languages",
       },
     ],
   };
@@ -160,12 +163,113 @@ describe("tailorResume", () => {
     expect(inferenceSources.items.enum).not.toContain("notes.md");
   });
 
-  it("rejects an implied skill that the skills list writes differently (Art. II.3)", async () => {
-    const bad = reply();
-    bad.skills = [{ category: "Languages", items: ["TypeScript", "Kubernetes (Amazon EKS)"] }];
-    const { llm } = fakeLlm(bad);
+  it("asks the model for the skills group of each implied skill (F54)", async () => {
+    const { llm, requests } = fakeLlm(reply());
+    await run(llm);
 
-    await expect(run(llm)).rejects.toThrow("under a different name");
+    expect(requests[0].system).toContain(
+      'Write it in "inferences" exactly as it is written in "skills", and give its "category": the "category" of the "skills" group it goes in.',
+    );
+    const json = z.toJSONSchema(requests[0].schema) as unknown as {
+      properties: { inferences: { items: { required: string[]; properties: { category: { type: string; minLength: number } } } } };
+    };
+    expect(json.properties.inferences.items.required).toContain("category");
+    expect(json.properties.inferences.items.properties.category).toMatchObject({ type: "string", minLength: 1 });
+  });
+
+  it("keeps a reply whose implied skill the skills list writes differently, and adds the skill in a new group, pending (F54)", async () => {
+    const other = reply();
+    other.skills = [{ category: "Languages", items: ["TypeScript", "Kubernetes (Amazon EKS)"] }];
+    other.inferences[0].category = "Cloud";
+    const { llm } = fakeLlm(other);
+
+    const resume = await run(llm);
+
+    expect(resumeFileSchema.safeParse(resume).success).toBe(true);
+    expect(resume.skills).toEqual([
+      { category: "Languages", items: ["TypeScript", "Kubernetes (Amazon EKS)"] },
+      { category: "Cloud", items: ["Kubernetes"] },
+    ]);
+    expect(resume.inferences).toMatchObject([{ skill: "Kubernetes", status: "pending" }]);
+  });
+
+  it("adds a missing implied skill at the end of the group its category names (F54)", async () => {
+    const other = reply();
+    other.skills = [
+      { category: "Languages", items: ["TypeScript", "Python"] },
+      { category: "Cloud", items: ["Amazon EKS"] },
+    ];
+    other.inferences[0].category = " cloud ";
+    const { llm } = fakeLlm(other);
+
+    const resume = await run(llm);
+
+    expect(resume.skills).toEqual([
+      { category: "Languages", items: ["TypeScript", "Python"] },
+      { category: "Cloud", items: ["Amazon EKS", "Kubernetes"] },
+    ]);
+  });
+
+  it("adds nothing when the skills list already holds the implied skill, in any case (F54)", async () => {
+    const other = reply();
+    other.skills = [{ category: "Languages", items: ["TypeScript", " kubernetes "] }];
+    other.inferences[0].category = "Cloud";
+    const { llm } = fakeLlm(other);
+
+    const resume = await run(llm);
+
+    expect(resume.skills).toEqual([{ category: "Languages", items: ["TypeScript", " kubernetes "] }]);
+  });
+
+  it("doesn't save the category in resume.md's inferences (F54)", async () => {
+    const other = reply();
+    other.skills = [{ category: "Languages", items: ["TypeScript"] }];
+    const { llm } = fakeLlm(other);
+
+    const resume = await run(llm);
+
+    expect(resume.inferences).toEqual([
+      {
+        skill: "Kubernetes",
+        sources: ["experience/2023-01-acme-senior-developer.md"],
+        reason: "\"Deployed the new services to Amazon EKS\" (EKS is managed Kubernetes).",
+        status: "pending",
+      },
+    ]);
+  });
+
+  it.each(INFERENCE_STATUS)("renders an added implied skill only once approved (%s, F54)", async (status) => {
+    const other = reply();
+    other.skills = [{ category: "Languages", items: ["TypeScript"] }];
+    other.inferences[0].category = "Cloud";
+    const { llm } = fakeLlm(other);
+    const resume = await run(llm);
+    const layout = parseTemplate(
+      "ireland",
+      "templates/ireland.html",
+      '<script type="text/markdown" id="rules">r</script>{{#each skills}}[{{category}}: {{#each items}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}]{{/each}}',
+    );
+    if (!layout.ok) throw new Error("bad template");
+
+    const html = renderResume(layout.template, {
+      content: resume,
+      language: resume.language,
+      inferences: resume.inferences.map((inference) => ({ ...inference, status })),
+    });
+
+    expect(html).toBe(status === "approved" ? "[Languages: TypeScript][Cloud: Kubernetes]" : "[Languages: TypeScript]");
+  });
+
+  it("sends the skill written under another name to the model review, and not the implied one (F54)", async () => {
+    const other = reply();
+    other.skills = [{ category: "Languages", items: ["TypeScript", "Kubernetes (Amazon EKS)"] }];
+    other.inferences[0].category = "Cloud";
+    const { llm } = fakeLlm(other);
+    const resume = await run(llm);
+
+    const skillClaims = resumeClaims(resume, resume.inferences).filter((claim) => claim.where.startsWith("skills"));
+
+    expect(skillClaims.map((claim) => claim.text)).toEqual(["TypeScript", "Kubernetes (Amazon EKS)"]);
   });
 
   it("rejects a reply citing a file that isn't in the profile", async () => {
@@ -174,5 +278,50 @@ describe("tailorResume", () => {
     const { llm } = fakeLlm(bad);
 
     await expect(run(llm)).rejects.toThrow();
+  });
+});
+
+describe("placeImpliedSkills", () => {
+  const skills = () => [
+    { category: "Languages", items: ["TypeScript", "Python"] },
+    { category: "Cloud", items: ["Amazon EKS"] },
+  ];
+
+  it("adds a missing skill at the end of the group whose category matches, trimmed and in any case", () => {
+    expect(placeImpliedSkills(skills(), [{ skill: "Kubernetes", category: "  CLOUD " }])).toEqual([
+      { category: "Languages", items: ["TypeScript", "Python"] },
+      { category: "Cloud", items: ["Amazon EKS", "Kubernetes"] },
+    ]);
+  });
+
+  it("adds a new group with the category at the end when no group matches", () => {
+    expect(placeImpliedSkills(skills(), [{ skill: "Grafana", category: "Observability" }])).toEqual([
+      ...skills(),
+      { category: "Observability", items: ["Grafana"] },
+    ]);
+  });
+
+  it("adds nothing for a skill already listed, trimmed and in any case, even in another group", () => {
+    expect(placeImpliedSkills(skills(), [{ skill: " amazon eks ", category: "Languages" }])).toEqual(skills());
+  });
+
+  it("puts two missing skills of the same new category in one group", () => {
+    expect(
+      placeImpliedSkills(skills(), [
+        { skill: "Kubernetes", category: "Containers" },
+        { skill: "Helm", category: "containers" },
+      ]),
+    ).toEqual([...skills(), { category: "Containers", items: ["Kubernetes", "Helm"] }]);
+  });
+
+  it("doesn't change the list it is given", () => {
+    const given = skills();
+
+    placeImpliedSkills(given, [
+      { skill: "Kubernetes", category: "Cloud" },
+      { skill: "Grafana", category: "Observability" },
+    ]);
+
+    expect(given).toEqual(skills());
   });
 });
