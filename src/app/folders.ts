@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { applicationFolderName } from "@/core/application/folder";
-import { fetchedJobFile, newJobFile, pastedJobFile, type JobFileChange } from "@/core/application/job-file";
+import { applicationFolderName } from "@/domain/job-application/folder";
+import { fetchedJobFile, newJobFile, pastedJobFile, type JobFileChange } from "@/domain/job-application/job-file";
 import type { ProfileStore } from "@/adapters/profile-store";
 import type { RunFolders } from "@/app/runs";
 

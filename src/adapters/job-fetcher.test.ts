@@ -1,7 +1,7 @@
 import type { LookupAddress } from "node:dns";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { linkedInJobPage } from "@/core/posting/linkedin-page.testing";
-import { jobKey, platformName } from "@/core/posting/sites";
+import { linkedInJobPage } from "@/domain/posting/linkedin-page.testing";
+import { jobKey, platformName } from "@/domain/posting/sites";
 import {
   checkedLookup,
   createJobFetcher,

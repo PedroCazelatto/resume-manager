@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import type { CardAction, ResumeCard } from "@/core/home/resume-list";
+import type { CardAction, ResumeCard } from "@/domain/job-application/resume-list";
 import { Icon } from "@/components/icon";
 import { PasteDialog } from "@/components/paste-dialog";
 import { useResumeList } from "@/components/resume-list-provider";

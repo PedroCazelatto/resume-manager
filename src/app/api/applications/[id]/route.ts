@@ -1,4 +1,4 @@
-import { isApplicationId } from "@/core/application/folder";
+import { isApplicationId } from "@/domain/job-application/folder";
 import { deleteApplication } from "@/app/archive";
 import { retryApplication } from "@/app/run";
 

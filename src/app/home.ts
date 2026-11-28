@@ -1,6 +1,6 @@
-import { APPLICATION_FILES } from "@/core/application/folder";
-import { summarizeApplication, type ApplicationSources } from "@/core/application/summary";
-import { resumeList, type ResumeCard } from "@/core/home/resume-list";
+import { APPLICATION_FILES } from "@/domain/job-application/folder";
+import { summarizeApplication, type ApplicationSources } from "@/domain/job-application/summary";
+import { resumeList, type ResumeCard } from "@/domain/job-application/resume-list";
 import { profileStore } from "@/app/profiles";
 import { runRegistry } from "@/app/run";
 import type { RunSummary } from "@/app/runs";

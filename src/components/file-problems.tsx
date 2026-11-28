@@ -1,5 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import type { FileError } from "@/core/markdown/validate";
+import type { FileError } from "@/domain/shared/markdown/validate";
 
 /** Lists invalid files with their problems (Art. IV.6). */
 export function FileProblems({ title, hint, errors }: { title: string; hint: string; errors: FileError[] }) {

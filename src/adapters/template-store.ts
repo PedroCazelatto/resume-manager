@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { isCountryName, parseTemplate, type ParseTemplateResult } from "@/core/template/template";
+import { isCountryName, parseTemplate, type ParseTemplateResult } from "@/domain/template/template";
 
 export interface TemplateStore {
   /** Reads and checks templates/<country>.html (Art. VII). A missing file is a problem, not a fallback. */

@@ -1,4 +1,4 @@
-import { endedRuns, noticeTabTitle, runNotice, showsNotification, type EndedRun } from "@/core/runs/notice";
+import { endedRuns, noticeTabTitle, runNotice, showsNotification, type EndedRun } from "@/domain/run/notice";
 
 // Tells the user that a run ended, with a system notification and the tab title (F38).
 // Everything happens in the open page: no service worker and no request (Art. III.2).

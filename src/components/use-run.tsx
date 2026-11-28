@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import type { RunEvent, RunStep } from "@/core/pipeline/run";
-import type { SkippedLine } from "@/core/posting/known-links";
-import type { FileError } from "@/core/markdown/validate";
-import type { QueueEvent, RunKind, RunStepState } from "@/core/runs/queue";
-import { elapsedSeconds } from "@/core/runs/reconnect";
+import type { RunEvent, RunStep } from "@/domain/run/events";
+import type { SkippedLine } from "@/domain/posting/known-links";
+import type { FileError } from "@/domain/shared/markdown/validate";
+import type { QueueEvent, RunKind, RunStepState } from "@/domain/run/queue";
+import { elapsedSeconds } from "@/domain/run/reconnect";
 import { Icon } from "@/components/icon";
 import { askToNotify, tellRunEnded, watchRun } from "@/components/run-notifications";
 import { Button } from "@/components/ui/button";

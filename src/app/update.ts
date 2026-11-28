@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { applicationFolderName } from "@/core/application/folder";
-import { planUpdate, type UpdatePlan } from "@/core/application/update";
+import { applicationFolderName } from "@/domain/job-application/folder";
+import { planUpdate, type UpdatePlan } from "@/domain/job-application/update";
 import { profileStore } from "@/app/profiles";
 import { runRegistry } from "@/app/run";
 

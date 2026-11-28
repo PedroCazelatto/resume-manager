@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SourceFiles, type CitedFiles } from "@/components/source-list";
-import { hasHeading, type SkillOptions } from "@/core/profile/add-skill";
-import type { Inference } from "@/core/resume/schema";
+import { hasHeading, type SkillOptions } from "@/domain/profile/add-skill";
+import type { Inference } from "@/domain/resume/schema";
 
 interface Props {
   id: string;

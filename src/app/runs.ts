@@ -1,8 +1,8 @@
-import { detailsSummary, type JobSummary } from "@/core/application/job";
-import type { RunEvent, RunStep } from "@/core/pipeline/run";
-import type { FetchedPosting, JobFetcher } from "@/core/posting/job-fetcher";
-import { INDEED_BLOCKED, isIndeedLink, linkPlatform } from "@/core/posting/sites";
-import { fetchedStart, type PastedStart, type PostingStart } from "@/core/posting/start";
+import { detailsSummary, type JobSummary } from "@/domain/job-application/job";
+import type { RunEvent, RunStep } from "@/domain/run/events";
+import type { FetchedPosting, JobFetcher } from "@/ports/job-fetcher";
+import { INDEED_BLOCKED, isIndeedLink, linkPlatform } from "@/domain/posting/sites";
+import { fetchedStart, type PastedStart, type PostingStart } from "@/domain/posting/start";
 import {
   addNotFetched,
   archiveRuns,
@@ -42,7 +42,7 @@ import {
   type RunKind,
   type RunStatus,
   type RunStepState,
-} from "@/core/runs/queue";
+} from "@/domain/run/queue";
 
 // The runs the server knows about (F42). They live in memory only and are gone after a
 // restart (Art. IV.1). One run uses the model at a time; the others wait their turn. A run

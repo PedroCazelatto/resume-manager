@@ -4,11 +4,11 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFsProfileStore, type ProfileStore } from "@/adapters/profile-store";
 import { createFsTemplateStore } from "@/adapters/template-store";
-import { parseFrontmatter, stringifyFrontmatter } from "@/core/markdown/frontmatter";
-import { contentYaml } from "@/core/resume/edit";
-import { resumeFixture } from "@/core/resume/fixture.testing";
-import type { ResumeFile } from "@/core/resume/schema";
-import type { Failure, Verification } from "@/core/verification/schema";
+import { parseFrontmatter, stringifyFrontmatter } from "@/domain/shared/markdown/frontmatter";
+import { contentYaml } from "@/domain/resume/edit";
+import { resumeFixture } from "@/domain/resume/fixture.testing";
+import type { ResumeFile } from "@/domain/resume/schema";
+import type { Failure, Verification } from "@/domain/verification/schema";
 import { addSkillToProfile, decideInference, previewResume, saveResume, setFailureDismissed } from "./actions";
 
 // The actions run against a scratch copy of the fictional profile (Art. III.5); the

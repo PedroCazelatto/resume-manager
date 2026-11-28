@@ -1,6 +1,6 @@
 import { StatusBadge, type Tone } from "@/components/status-badge";
 import { SectionCard } from "@/components/section-card";
-import type { Analysis, Requirement } from "@/core/application/schemas";
+import type { Analysis, Requirement } from "@/domain/job-application/schemas";
 
 const STATUS_TONE: Record<Requirement["status"], Tone> = {
   matched: "green",

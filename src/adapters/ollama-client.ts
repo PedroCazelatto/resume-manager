@@ -1,6 +1,6 @@
 import { Ollama } from "ollama";
 import { z } from "zod";
-import { LlmError, parseLlmReply, type LlmClient, type LlmRequest } from "@/core/llm";
+import { LlmError, parseLlmReply, type LlmClient, type LlmRequest } from "@/ports/llm-client";
 import type { OllamaSettings } from "./config";
 
 const PROGRESS_INTERVAL_MS = 1000;

@@ -1,15 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { access, link, lstat, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { isApplicationId, isUuidApplicationId, type ApplicationFile } from "@/core/application/folder";
+import { isApplicationId, isUuidApplicationId, type ApplicationFile } from "@/domain/job-application/folder";
 import {
   assembleProfile,
   isProfileSlug,
   isSkippedProfilePath,
   type AssembleProfileResult,
   type SourceFile,
-} from "@/core/profile/profile";
-import { profileFileKind, type ProfileFileError } from "@/core/profile/validate";
+} from "@/domain/profile/profile";
+import { profileFileKind, type ProfileFileError } from "@/domain/profile/validate";
 
 export interface ProfileList {
   slugs: string[];

@@ -1,4 +1,4 @@
-import { readLinkStarts, readNewRunStart } from "@/core/posting/start";
+import { readLinkStarts, readNewRunStart } from "@/domain/posting/start";
 import { enqueueLinks, enqueuePasted } from "@/app/run";
 
 /**

@@ -1,6 +1,6 @@
-import { archivedJob, deletable, restoredJob, type JobChange } from "@/core/application/archive";
-import { APPLICATION_FILES, isApplicationId } from "@/core/application/folder";
-import type { ArchiveTarget } from "@/core/runs/queue";
+import { archivedJob, deletable, restoredJob, type JobChange } from "@/domain/job-application/archive";
+import { APPLICATION_FILES, isApplicationId } from "@/domain/job-application/folder";
+import type { ArchiveTarget } from "@/domain/run/queue";
 import { profileStore } from "@/app/profiles";
 import { runRegistry, selectedProfile } from "@/app/run";
 

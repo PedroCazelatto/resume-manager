@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { SectionCard } from "@/components/section-card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import type { SourcedItem } from "@/core/resume/sources";
+import type { SourcedItem } from "@/domain/resume/sources";
 
 /** The text of each cited file, null when the profile no longer has it; null when the profile can't be read. */
 export type CitedFiles = Record<string, string | null> | null;

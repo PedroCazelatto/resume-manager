@@ -2,7 +2,7 @@ import { setFailureDismissed } from "@/app/applications/[id]/actions";
 import { SectionCard } from "@/components/section-card";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import type { Verification } from "@/core/verification/schema";
+import type { Verification } from "@/domain/verification/schema";
 
 const CHECK_LABELS: Record<Verification["failures"][number]["check"], string> = {
   deterministic: "Names, dates and numbers",

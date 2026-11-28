@@ -1,17 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { isApplicationId } from "@/core/application/folder";
-import { patchFrontmatter } from "@/core/markdown/frontmatter";
-import { validateMarkdownFile } from "@/core/markdown/validate";
-import { addSkill, impliedSkillOptions, type SkillPlacement } from "@/core/profile/add-skill";
-import { contentYaml, parseContentYaml } from "@/core/resume/edit";
-import { renderResume } from "@/core/resume/render";
-import { resumeFileSchema, type Inference } from "@/core/resume/schema";
-import { checkResume } from "@/core/verification/checks";
-import { resumeStatus, verificationSchema, type Verification } from "@/core/verification/schema";
-import { withChecks } from "@/core/verification/update";
-import { stringifyFrontmatter } from "@/core/markdown/frontmatter";
+import { isApplicationId } from "@/domain/job-application/folder";
+import { patchFrontmatter } from "@/domain/shared/markdown/frontmatter";
+import { validateMarkdownFile } from "@/domain/shared/markdown/validate";
+import { addSkill, impliedSkillOptions, type SkillPlacement } from "@/domain/profile/add-skill";
+import { contentYaml, parseContentYaml } from "@/domain/resume/edit";
+import { renderResume } from "@/domain/resume/render";
+import { resumeFileSchema, type Inference } from "@/domain/resume/schema";
+import { checkResume } from "@/domain/verification/checks";
+import { resumeStatus, verificationSchema, type Verification } from "@/domain/verification/schema";
+import { withChecks } from "@/domain/verification/update";
+import { stringifyFrontmatter } from "@/domain/shared/markdown/frontmatter";
 import { profileStore, readSelectedProfile } from "@/app/profiles";
 import { templateStore } from "@/app/templates";
 

@@ -1,4 +1,4 @@
-import type { CardTone } from "@/core/home/resume-list";
+import type { CardTone } from "@/domain/job-application/resume-list";
 import { cn } from "@/lib/utils";
 
 /** The glowing ball of each status colour (F26, F35, F55). */

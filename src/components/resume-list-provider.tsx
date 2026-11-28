@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Home } from "@/app/home";
-import type { ResumeCard } from "@/core/home/resume-list";
+import type { ResumeCard } from "@/domain/job-application/resume-list";
 import { tellEndedRuns } from "@/components/run-notifications";
 import { RUNS_CHANGED } from "@/components/use-run";
 

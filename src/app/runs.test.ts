@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { LlmError, type LlmClient } from "@/core/llm";
-import type { FetchedPosting } from "@/core/posting/job-fetcher";
-import { waitingToFetch, type QueueEvent } from "@/core/runs/queue";
-import type { PostingStart } from "@/core/posting/start";
+import { LlmError, type LlmClient } from "@/ports/llm-client";
+import type { FetchedPosting } from "@/ports/job-fetcher";
+import { waitingToFetch, type QueueEvent } from "@/domain/run/queue";
+import type { PostingStart } from "@/domain/posting/start";
 import { createRunRegistry, FOLDER_FAILED, type AppRun, type ExecuteRun, type RunFolders, type RunRegistry, type RunRequest } from "./runs";
 
 const POSTING = "Globex is hiring a Backend Engineer.";

@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { addedMessage } from "@/core/posting/known-links";
-import { readLinks, refusedMessage, splitLines } from "@/core/posting/links";
+import { addedMessage } from "@/domain/posting/known-links";
+import { readLinks, refusedMessage, splitLines } from "@/domain/posting/links";
 import { Icon } from "@/components/icon";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import type { ResumeCard } from "@/core/home/resume-list";
+import type { ResumeCard } from "@/domain/job-application/resume-list";
 import { Icon } from "@/components/icon";
 import { useResumeList } from "@/components/resume-list-provider";
 import { StatusBall } from "@/components/status-ball";

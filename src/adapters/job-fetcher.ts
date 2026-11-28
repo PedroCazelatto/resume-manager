@@ -2,10 +2,10 @@ import { lookup } from "node:dns/promises";
 import { request as httpRequest, type IncomingMessage } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { isIP, type LookupFunction } from "node:net";
-import { readPostingPage } from "@/core/posting/details";
-import type { FetchedPosting, JobFetcher } from "@/core/posting/job-fetcher";
-import { INDEED_BLOCKED, isIndeedUrl, isLinkedInUrl, rewriteLinkedInUrl } from "@/core/posting/sites";
-import { PRIVATE_ADDRESS, checkPostingUrl, hostOf, isIpAddress, isPublicAddress } from "@/core/posting/url";
+import { readPostingPage } from "@/domain/posting/details";
+import type { FetchedPosting, JobFetcher } from "@/ports/job-fetcher";
+import { INDEED_BLOCKED, isIndeedUrl, isLinkedInUrl, rewriteLinkedInUrl } from "@/domain/posting/sites";
+import { PRIVATE_ADDRESS, checkPostingUrl, hostOf, isIpAddress, isPublicAddress } from "@/domain/posting/url";
 
 export type { FetchedPosting, JobFetcher };
 

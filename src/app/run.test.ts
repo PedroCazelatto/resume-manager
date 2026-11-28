@@ -3,10 +3,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFsProfileStore } from "@/adapters/profile-store";
-import type { FetchedPosting } from "@/core/posting/job-fetcher";
-import type { ListedLink } from "@/core/posting/links";
-import { isUuidApplicationId } from "@/core/application/folder";
-import { parseFrontmatter, patchFrontmatter } from "@/core/markdown/frontmatter";
+import type { FetchedPosting } from "@/ports/job-fetcher";
+import type { ListedLink } from "@/domain/posting/links";
+import { isUuidApplicationId } from "@/domain/job-application/folder";
+import { parseFrontmatter, patchFrontmatter } from "@/domain/shared/markdown/frontmatter";
 import { archiveRun } from "./archive";
 import { enqueueLinks, enqueuePasted, enqueueRun, pasteApplication, pasteRun, retryApplication, runRegistry } from "./run";
 

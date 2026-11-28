@@ -1,4 +1,4 @@
-import { isApplicationId } from "@/core/application/folder";
+import { isApplicationId } from "@/domain/job-application/folder";
 import { enqueueRun } from "@/app/run";
 
 /** "Verify again": queues a run of both checks on the saved resume (Art. II.5, F15, F17, F42). */

@@ -3,9 +3,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFsProfileStore } from "@/adapters/profile-store";
-import { isUuidApplicationId } from "@/core/application/folder";
-import { parseFrontmatter } from "@/core/markdown/frontmatter";
-import type { FetchedPosting } from "@/core/posting/job-fetcher";
+import { isUuidApplicationId } from "@/domain/job-application/folder";
+import { parseFrontmatter } from "@/domain/shared/markdown/frontmatter";
+import type { FetchedPosting } from "@/ports/job-fetcher";
 import { runRegistry } from "./run";
 import { applyUpdate, readUpdate, shownUpdate } from "./update";
 

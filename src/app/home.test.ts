@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFsProfileStore } from "@/adapters/profile-store";
-import type { FetchedPosting } from "@/core/posting/job-fetcher";
+import type { FetchedPosting } from "@/ports/job-fetcher";
 import { archiveApplication } from "./archive";
 import { readHome } from "./home";
 import { enqueueLinks, runRegistry } from "./run";
