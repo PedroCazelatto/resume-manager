@@ -557,3 +557,16 @@ describe("enqueuePasted, the home page's box (F55)", () => {
     expect(await paste(B)).toEqual({ status: 409, body: { error: `Nothing was added: it is already saved in application ${SAVED}.` } });
   });
 });
+
+describe("pasting with a profile that has problems (F47, F57)", () => {
+  beforeEach(async () => {
+    await writeFile(path.join(profileDir, "personal.md"), "No frontmatter here.\n");
+  });
+
+  it("answers the profile's problems before looking at the body, for a run and for an application", async () => {
+    for (const response of [await pasteRun("no-such-run", { posting: "Some text." }), await pasteApplication(SAVED, {})]) {
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: "Fix the profile's problems first." });
+    }
+  });
+});

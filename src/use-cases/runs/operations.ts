@@ -5,7 +5,7 @@ import { jobSchema } from "@/domain/job-application/schemas";
 import { savedLinks, skipKnownLinks, type SkippedLine } from "@/domain/posting/known-links";
 import type { ListedLink } from "@/domain/posting/links";
 import { isIndeedLink } from "@/domain/posting/sites";
-import type { PastedStart } from "@/domain/posting/start";
+import { readNewRunStart, type PastedStart } from "@/domain/posting/start";
 import type { RunKind } from "@/domain/run/queue";
 import { validateMarkdownFile, type FileError } from "@/domain/shared/markdown/validate";
 import type { ProfileRepository } from "@/ports/profile-repository";
@@ -25,6 +25,9 @@ export interface RunOperationsDeps {
 
 /** A run that was queued. */
 export type Queued = { runId: string };
+
+/** A request's body with pasted text and its link, as it arrived: read only once the profile is valid. */
+export type PastedBody = Parameters<typeof readNewRunStart>[0];
 
 /** What queueing a list of links did. */
 export type QueuedLinks = { runIds: string[]; skipped: SkippedLine[]; problems: FileError[] };
@@ -56,16 +59,25 @@ export function createRunOperations({ profiles, registry, folders }: RunOperatio
     return ok({ runId: registry().enqueue(slug, kind, request) });
   }
 
+  /** The profile's validity first, then the pasted text with its link: invalid without either (F47). */
+  async function readPasted(slug: string, body: PastedBody): Promise<Outcome<PastedStart>> {
+    const valid = await ready(slug);
+    if (!valid.ok) return valid;
+    const read = readNewRunStart(body);
+    return "error" in read ? fail("invalid", read.error) : ok(read.start);
+  }
+
   /**
    * The posting's text, pasted with its link, for a run whose fetch failed or that is an Indeed
    * link's run: the text becomes the body of its application's job.md, every other field kept
-   * (F50), and the same run joins the end of the run queue (F48). Unknown for another profile's
-   * run; a conflict for a run that doesn't need its text, or whose job.md is missing or not valid
-   * (named with its path and problems, Art. IV.6).
+   * (F50), and the same run joins the end of the run queue (F48). Invalid without the text or its
+   * link; unknown for another profile's run; a conflict for a run that doesn't need its text, or
+   * whose job.md is missing or not valid (named with its path and problems, Art. IV.6).
    */
-  async function pasteRun(slug: string, runId: string, start: PastedStart): Promise<Outcome<Queued>> {
-    const valid = await ready(slug);
-    if (!valid.ok) return valid;
+  async function pasteRun(slug: string, runId: string, body: PastedBody): Promise<Outcome<Queued>> {
+    const read = await readPasted(slug, body);
+    if (!read.ok) return read;
+    const start = read.value;
     const runs = registry();
     const target = runs.pasteTarget(slug, runId);
     if (target === "unknown") return unknownRun();
@@ -88,14 +100,14 @@ export function createRunOperations({ profiles, registry, folders }: RunOperatio
    * The posting's text, pasted with its link, for an application whose text never arrived and
    * that has no run in memory to take it, as after a restart (F26): the text becomes the body of
    * its job.md, every other field kept, its link included (F50), and the application starts
-   * again from its analysis, as "Try again" does. Unknown application; a conflict when it has
-   * its text already, is archived, has a run fetching, waiting or running, or its job.md isn't
-   * valid (named with its path and problems, Art. IV.6).
+   * again from its analysis, as "Try again" does. Invalid without the text or its link; unknown
+   * application; a conflict when it has its text already, is archived, has a run fetching,
+   * waiting or running, or its job.md isn't valid (named with its path and problems, Art. IV.6).
    */
-  async function pasteApplication(slug: string, id: string, start: PastedStart): Promise<Outcome<Queued>> {
-    const valid = await ready(slug);
-    if (!valid.ok) return valid;
-    return pasteInto(slug, id, start.posting, "This application doesn't need the posting's text.");
+  async function pasteApplication(slug: string, id: string, body: PastedBody): Promise<Outcome<Queued>> {
+    const read = await readPasted(slug, body);
+    if (!read.ok) return read;
+    return pasteInto(slug, id, read.value.posting, "This application doesn't need the posting's text.");
   }
 
   /** Writes pasted text into an application whose text never arrived, and starts it again (F26). `hasText` is the refusal when it has its text. */
