@@ -1,14 +1,13 @@
 import { Suspense } from "react";
 import { FileProblems } from "@/components/file-problems";
-import { PastePostingBox } from "@/components/paste-posting-box";
 import { ProfilePicker } from "@/components/profile-picker";
 import { profileRepository } from "@/composition/profiles";
 import { readSelectedProfile } from "./profiles";
 import { DEFAULT_TEMPLATE, templateRepository } from "../composition/templates";
 
 // The home page is the main screen with no resume selected (F55): the profile's state and
-// problems, the template's state, and a box for a posting whose link can't be fetched. The
-// resumes are listed in the sidebar. The one-time update of old applications is disabled (F56).
+// problems, and the template's state. The resumes are listed in the sidebar, and started from its
+// "New resume" (F61). The one-time update of old applications is disabled (F56).
 export default function Home() {
   return (
     <main className="mx-auto max-w-3xl space-y-6 p-4 md:p-8">
@@ -78,7 +77,6 @@ async function ProfileSection() {
               errors={[template.error]}
             />
           )}
-          <PastePostingBox />
         </>
       )}
     </div>

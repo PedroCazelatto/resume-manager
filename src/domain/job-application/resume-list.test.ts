@@ -120,10 +120,10 @@ describe("resumeList (F55)", () => {
       expect(card).toMatchObject({ state: "failed", tone: "red", active: false, steps, warnings: { tailor: "This step's prompt is long." }, error: "The model stopped.", actions: ["try-again"], main: "try-again" });
     });
 
-    it("asks for the posting's text after a failed fetch, sent to the run, with Try again first", () => {
+    it("asks for the posting's text after a failed fetch, sent to the run, with no Try again while fetching is off (F61)", () => {
       const [card] = resumeList([app("a", { hasText: false })], [run("r1", { applicationId: "a", status: "failed", fetchFailed: true })]);
 
-      expect(card).toMatchObject({ state: "needs the posting's text", tone: "amber", actions: ["try-again", "paste"], main: "try-again", pasteTo: "run" });
+      expect(card).toMatchObject({ state: "needs the posting's text", tone: "amber", actions: ["paste"], main: "paste", pasteTo: "run" });
     });
 
     it("never tries an Indeed link again: Cancel while it waits for its text, then Paste the text (F47, F26)", () => {
@@ -134,12 +134,18 @@ describe("resumeList (F55)", () => {
       expect(cancelled[0]).toMatchObject({ state: "cancelled", actions: ["paste"], main: "paste", pasteTo: "run" });
     });
 
-    it("lists an unfinished application with no run in memory as cancelled, its text pasted on the application", () => {
+    it("lists an unfinished application with no run in memory as cancelled, its text pasted on the application, Try again only with its text (F61)", () => {
       const cards = resumeList([app("with-text"), app("without-text", { hasText: false })], []);
 
       expect(card(cards, "with-text")).toMatchObject({ state: "cancelled", actions: ["try-again"], main: "try-again" });
-      expect(card(cards, "without-text")).toMatchObject({ state: "cancelled", actions: ["try-again", "paste"], pasteTo: "application" });
+      expect(card(cards, "without-text")).toMatchObject({ state: "cancelled", actions: ["paste"], main: "paste", pasteTo: "application" });
       expect(card(cards, "without-text").runId).toBeUndefined();
+    });
+
+    it("offers a run without an application whose fetch failed only Paste the text, even when it could be tried again (F61)", () => {
+      const [card] = resumeList([], [run("r1", { status: "failed", fetchFailed: true, retryable: true })]);
+
+      expect(card).toMatchObject({ state: "needs the posting's text", actions: ["paste"], main: "paste", pasteTo: "run" });
     });
 
     it("tries a run without an application again only when the run allows it", () => {

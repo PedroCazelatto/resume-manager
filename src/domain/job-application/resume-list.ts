@@ -1,6 +1,5 @@
 import type { ApplicationSummary } from "./summary";
 import type { RunStep } from "../run/events";
-import { isIndeedLink } from "../posting/sites";
 import { waitingToFetch, type RunKind, type RunStatus, type RunStepState } from "../run/queue";
 
 // The sidebar's list of resumes (F55): one card per application of the selected profile, read
@@ -122,12 +121,12 @@ function deriveCard(key: string, app: ApplicationSummary | undefined, run: HomeR
 
   const applicationId = app?.id ?? run?.applicationId;
   const usable = !active && !hasProblems;
-  const indeed = app ? app.indeed : run?.url !== undefined && isIndeedLink(run.url);
   const needsText = usable && !finished && (run ? run.fetchFailed : app ? !app.hasText : false);
   const can = new Set<CardAction>();
   if (run?.stop && run.status !== "running") can.add(run.stop);
-  // An Indeed link is never requested, so it is never tried again (F47).
-  if (usable && !finished && !(needsText && indeed) && (app ? true : run?.retryable === true)) can.add("try-again");
+  // Fetching is off (F61): a resume without its posting's text is never tried again, which would
+  // fetch its link; its text is pasted instead. An Indeed link was never requested anyway (F47).
+  if (usable && !finished && !needsText && (app ? true : run?.retryable === true)) can.add("try-again");
   if (needsText) can.add("paste");
   if (finished && !hasProblems) can.add("view-pdf");
 
