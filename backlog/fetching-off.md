@@ -16,6 +16,7 @@ Today a resume starts mostly from a link, which the app fetches (the sidebar's "
 - **Fetching is off in the UI.** Nothing in the app adds a link to be fetched, so no posting is fetched. The sidebar's "Add link" button and its dialog go.
 - **"New resume"** takes their place in the sidebar: a button under the profile picker and "View profile", shown, as "Add link" was, only while the selected profile is valid. It opens a dialog with the posting box: the posting's text and its link, both required, and "Generate resume".
   - The box keeps the fields, checks and wording of the home page's box today (F55), including one application per link (decision 14): a link whose application failed or was cancelled and has no text gets the text and starts again; a link whose application already has its text, or that is waiting, running or finished, is refused, with why.
+  - The dialog's title is "New resume", with the line "Paste the job posting's text, with its link."; the button reads "New resume" with the plus icon, as "Add link" did. Each opening starts with empty fields and no message.
   - After "Generate resume", the dialog stays open: when the resume is queued, it empties its fields and says "Added to the list of resumes."; when it is refused, it keeps the fields and says why. The new resume's card appears in the sidebar's list.
 - **The home page's box goes.** The home page shows the profile's state, its problems and the template's state.
 - **The queue stays.** A posting pasted while a run works waits its turn (decision 2).
@@ -53,3 +54,4 @@ Today a resume starts mostly from a link, which the app fetches (the sidebar's "
 ## Notes
 
 - Decided 2026-11-28 (the user), before the build: fetching off in the UI with its code kept ("UI off, code kept"); the posting's text with its link ("Text and its link"); "Add link" becomes "New resume", opening the box in a dialog, and the home page's box goes ("A sidebar button"); the queue stays ("Queue stays"); an application without its text offers "Paste the text" only ("Paste the text only"); the dialog stays open after "Generate resume" ("Stays open"); the future tasks built on links stay in the future version, with a note ("Stay in the future version"); built after the backlog's migration and before F60 ("Docs first, then F61, F60").
+- Decided 2026-11-28 (the user), before the build: the dialog's title "New resume" with "Paste the job posting's text, with its link." ("\"New resume\", short line"); each opening starts empty ("Starts empty").
