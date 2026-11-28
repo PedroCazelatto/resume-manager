@@ -53,3 +53,4 @@ reported: 2026-11-14
 - Decided 2026-11-17: the status badge colours stay; the selected sidebar entry and the focus ring may use the green accent (built in [home-applications-table](home-applications-table.md)); removing the visible heading and the back link is fine.
 - Decided 2026-11-17: how the application page scrolls on wide screens is reviewed after the home page's new design ([home-applications-table](home-applications-table.md)).
 - The runs count in the sidebar moved to the home page's Generating tab, the selected sidebar entry and the focus ring became green, and the form and the Runs list became the table of applications (built 2026-11-23, [home-applications-table](home-applications-table.md)).
+- Changed 2026-11-28 by [sidebar-resume-list](sidebar-resume-list.md) (F55): the sidebar is 20% of the width and holds the name, the profile, "Add link", the list of resumes and the theme toggle.

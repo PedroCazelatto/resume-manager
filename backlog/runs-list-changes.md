@@ -95,3 +95,4 @@ reported: 2026-11-17
   - pasting clears the run's failed fetch (its error, its steps, `notFetched`), so a later failure of its generation offers "Try again" with the pasted text and never fetches;
   - the "Added to the runs below." message is kept after pasting on a row;
   - the application page also refreshes when the connection to the run's stream is lost, as `useActiveRun` does.
+- Changed 2026-11-28: archiving, restoring and deleting are disabled in the UI by [disable-archive-and-update](disable-archive-and-update.md) (F56), their code kept; the Runs list became the sidebar's list of resumes ([sidebar-resume-list](sidebar-resume-list.md), F55).

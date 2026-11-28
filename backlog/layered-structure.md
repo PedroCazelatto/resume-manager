@@ -68,7 +68,7 @@ A lint rule (`eslint.config.mjs`, `no-restricted-imports`) enforces the "May imp
 | `src/core/template/*` | `src/domain/template/` |
 | `src/core/runs/*` | `src/domain/run/` |
 | `src/core/markdown/*` | `src/domain/shared/markdown/` |
-| `src/core/home/table.ts` (reworked by [sidebar-resume-list](sidebar-resume-list.md)) | `src/domain/job-application/` (the list of resumes is derived from applications and runs) |
+| `src/core/home/resume-list.ts` (the table's derivation, reworked by [sidebar-resume-list](sidebar-resume-list.md)) | `src/domain/job-application/` (the list of resumes is derived from applications and runs) |
 | `src/core/llm.ts`: `LlmClient`, `LlmRequest`, `LlmProgress`, `LlmError`, `LlmErrorKind`, `parseLlmReply` | `src/ports/llm-client.ts` |
 | `src/core/llm.ts`: `stopIfCancelled`, `estimatePromptTokens`, `contextWarning`, `generateWithWarning` | `src/use-cases/pipeline/llm.ts` |
 | `src/core/pipeline/*` | `src/use-cases/pipeline/` |

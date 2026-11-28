@@ -1,110 +1,47 @@
 ---
 title: The sidebar lists the resumes as cards, and the main screen shows the selected one
 id: F55
-version: next version
+version: implemented
 reported: 2026-11-28
 ---
 
-## Problem
+## What it does
 
-The home page's table, with its Ready, Generating and Archived tabs ([home-applications-table](home-applications-table.md)), is heavier than the user needs. The user, on 2026-11-28, asked to simplify the app: the sidebar starts with the selected profile and lists the resumes as cards under an "Add" button, and clicking a card shows that resume's progress at the top of the main screen with its output below.
+- **The sidebar** takes 20% of the screen's width on wide screens (Tailwind's `md` and up). From top to bottom: "Resume Manager" (linking home), the profile picker, the **"Add link"** button (only for a valid profile, as before), the **list of resumes**, which scrolls on its own, and the dark-mode toggle. The "Resumes" link is gone. Narrow screens keep the top bar and the menu button that opens this sidebar.
+- **"Add link"** opens the dialog that adds links (one per line, each its own application, with the same checks and skipping, decision 14). When at least one link was added, it closes and the skipped lines show once under the button ("Line N (link): Skipped: …"), until the dialog opens again. When nothing was added, it stays open with "Nothing was added: every link is already there." and the lines, or the refusal. The screen stays where it is.
+- **The list of resumes**: every application of the selected profile, and every run of it with no application yet (a link waiting to fetch); never another profile's (Art. III.7). Newest first: the cards without `fetched_at` come first (the fetch queue newest added first, then the other runs in the registry's order, then the ones with no run in memory, by key), then the others by `fetched_at`, newest first. Each card shows the glowing ball (running and finished green, failed red, needing the posting's text amber, the others grey; the running one pulses), the job's title or its link, the company in a smaller font, and the state ("waiting to fetch", "fetching the posting", "waiting", "running", "needs the posting's text", "failed", "cancelled", "draft", "ready", "has problems"). The whole card is a link; the card shown on the main screen is highlighted in the green accent. Only a link waiting to fetch has a button, the X "Remove link". `archived_at` isn't looked at ([disable-archive-and-update](disable-archive-and-update.md)).
+- **The list refreshes** from `GET /api/runs` every 2 seconds on every page, at once after an action of the same tab, and empties at once when the profile changes. Each refresh tells about the runs that ended (F38), so notifications work on every page.
+- **A resume's main screen** (`/applications/<id>`): its heading, then the **top area**: the ball and the state, the run's kind as a small label ("Try again", "Verify again"), the run's progress, its error, and the actions side by side, the main one first and highlighted. While a run of it is fetching, waiting or running, the page follows its stream: steps, timer, token counts, warnings, and the X next to the running step that cancels it. A run that ended and is still in memory shows its steps, warnings and error as it left them (decision 5). Without a run in memory, the state only. The actions are those of the home table's rows without Open, Archive, Restore and Delete: "Remove link", "Cancel" (a waiting run, or an Indeed link that needs its text), "Try again", "Paste the text" (the paste dialog), "View PDF" (opens `/applications/<id>/pdf` in a new tab; disabled with "Printing unlocks when: …" while the resume can't be printed, Art. VI.7). The running run has no Cancel button: its X sits next to its running step. Below the top area, everything the application page showed before, in the same layout.
+- **"Verify again"** keeps its button in the resume editor; its progress shows in the top area, and the editor stays busy until the run ends.
+- **A link waiting to fetch** opens `/runs/<runId>`: the link as heading, its progress and "Remove link" (which goes back home). Once its fetch starts and its application exists, the page moves to the application's page. An unknown run, or another profile's, is not found.
+- **The home page** shows the profile's state ("Profile of <name> is valid.") or its problems, the template's state or its problems, the ignored folders and the picker while no profile is chosen, and **a box for a posting whose link can't be fetched**: the posting's text and its link, both required, and "Generate resume". One application per link (decision 14):
+  - a new link makes a new application ("Added to the list of resumes.");
+  - a link whose application failed or was cancelled without its text gets the text in its `job.md` (every other field kept, written atomically) and starts again;
+  - a link whose application failed or was cancelled with its text is refused: "This application already has its posting's text. Open it and press “Try again”.";
+  - a link in the list, or whose application is waiting, running or finished: "Nothing was added: it is already in the list of resumes." or "Nothing was added: it is already saved in application <id>.".
+  After sending, the box empties and the screen stays on the home page.
+- **Gone:** the home page's table, its tabs, the "In progress" card, the top-right "Add links" button and the "Resumes" heading, with `src/components/home-table.tsx`, `retry-run.tsx`, `nav-link.tsx` and the shadcn/ui `table`, `tabs` and `dropdown-menu` files that only they used.
 
-## Behaviour
+## Where it lives
 
-### The sidebar
+- `src/core/home/resume-list.ts` (was `table.ts`): `resumeList(applications, runs)`, `ResumeCard`, `CardState`, `CardTone`, `CardAction`, `HomeRun`.
+- `src/app/home.ts`: `readHome(slug)` answers `{ runs, list }`; `GET /api/runs` sends it.
+- `src/app/run.ts`: `enqueuePasted(start)` (the box's rule) and `pasteInto`, shared with `pasteApplication`; `POST /api/applications` calls `enqueuePasted` for pasted text.
+- `src/core/posting/known-links.ts`: the skipped message now reads "Skipped: it is already in the list of resumes."
+- Pages: `src/app/layout.tsx` (the 20% sidebar inside `ResumeListProvider`), `src/app/page.tsx`, `src/app/applications/[id]/page.tsx` (the top area replaces the "This run didn't finish" card), `src/app/runs/[runId]/page.tsx` (new).
+- Components: `resume-list-provider.tsx` (the list, its polling, `PROFILE_CHANGED`), `resume-list.tsx` (the cards, `cardHref`), `resume-top.tsx` (the top area), `status-ball.tsx`, `paste-dialog.tsx` (moved out of the table), `paste-posting-box.tsx` (the home box), `add-link-dialog.tsx` (was `add-links-dialog.tsx`), `app-sidebar.tsx`, `profile-picker.tsx` (tells the list the profile changed), `resume-editor.tsx` (reads "Verify again" from the list instead of following its stream).
 
-- **Width.** On wide screens (Tailwind's `md` and up, where the sidebar shows today) the sidebar takes 20% of the screen's width. The resume list scrolls on its own when it is longer than the screen; the name, the profile, the button and the dark-mode toggle stay in view.
-- **From top to bottom:**
-  1. the app's name, "Resume Manager", linking to the home page, as today;
-  2. the selected profile, with the profile picker as today ([profile-picker](profile-picker.md));
-  3. an **"Add link"** button;
-  4. the **list of resumes**, one card each;
-  5. the dark-mode toggle, at the bottom, as today ([dark-mode](dark-mode.md)).
-- **The "Resumes" link is removed.** The app has no other page for now: the home page and each resume's page, both reached from the sidebar.
-- **Narrow screens** are unchanged: the top bar with the name and the menu button that opens this same sidebar ([visual-pass](visual-pass.md)).
+## Tests
 
-### "Add link"
-
-- It opens the dialog that adds links today (one link per line, each becomes its own application, [list-of-posting-urls](list-of-posting-urls.md)), with the same checks and the same skipping of links the profile already has ([link-handling-changes](link-handling-changes.md), decision 14).
-- **When at least one link was added, the dialog closes.** The lines that were skipped are then reported once under the "Add link" button, with the messages used today (e.g. "Line N (link): Skipped: it is already saved in application <id>."). The report goes away when the dialog is opened again.
-- **When nothing was added** (a line was refused, or every link was skipped), the dialog stays open and says why, as it does today.
-- The main screen stays where it is; the new cards appear in the list.
-
-### The list of resumes
-
-- **What it lists:** every application of the selected profile, and every run of the selected profile that has no application yet (a link waiting to fetch). Another profile's applications and runs never appear (Art. III.7). Archived applications are not treated apart ([disable-archive-and-update](disable-archive-and-update.md)).
-- **Order:** newest first. The cards without `fetched_at` (links waiting or being fetched, failed fetches, Indeed links still without their text) come first, newest added first as far as the runs in memory know it; then the others by `job.md`'s `fetched_at`, newest first.
-- **Each card shows:**
-  - the status as the glowing ball of [home-applications-table](home-applications-table.md): running and finished green, failed red, needing the posting's text amber, the others grey; the running one pulses;
-  - the job's title, or its link while the title isn't known ([job-posting-details](job-posting-details.md));
-  - the company under it, in a smaller font, as plain text (the card itself is the link);
-  - the state: "waiting to fetch", "fetching the posting", "waiting", "running", "needs the posting's text", "failed", "cancelled", and for a finished application "draft" or "ready" (its `resume.md` status), or "has problems" when one of its files isn't valid (Art. IV.6).
-- **Cards have no buttons**, with one exception: the card of a link waiting to fetch has an X, "Remove link", which removes it from the fetch queue with nothing saved ([runs-list-changes](runs-list-changes.md)).
-- **Clicking a card** opens that resume on the main screen. The card of the resume shown is highlighted with the green accent, as the selected sidebar entry was (decision 7).
-- **The list refreshes** from `GET /api/runs` every 2 seconds, on every page, and at once after an action of the same tab, as the home table did. Each refresh tells about the runs that ended ([notify-when-run-ends](notify-when-run-ends.md)), so notifications work on every page.
-
-### The main screen of a resume
-
-- **At the top, its progress and its actions:**
-  - with a run of the resume in memory (waiting, running, or ended and still listed): its steps, timer, token counts, context-size warnings, error, and the X that cancels it while it can be cancelled, as the application page and the "In progress" card show them today ([run-progress](run-progress.md), [context-size-warning](context-size-warning.md), decision 5);
-  - without one (for example after the app restarts): its state, as on the card;
-  - in both cases, the actions the resume allows, side by side, each its own button, the main one first and highlighted: "Remove link", "Cancel", "Try again", "Paste the text", "View PDF". Which actions a resume allows, and which one is its main action, are as decided for the home table's rows ([home-applications-table](home-applications-table.md)), without Open, Archive, Restore and Delete. "View PDF" opens `/applications/<id>/pdf` in a new tab and is disabled, with its tooltip, while the resume can't be printed (Art. VI.7). "Paste the text" opens the paste dialog as today.
-- **Below it, the output:** everything the application page shows today, in the same layout: the resume editor and preview, the implied skills, the verification, the sources, the analysis and the posting.
-- **A link waiting to fetch** has no application yet. Its page shows its progress ("waiting to fetch", then "fetching the posting") and its "Remove link" button; once its fetch starts and its application exists, that page shows the application's page.
-- The page refreshes when its run ends, however it ends (decision 6).
-
-### The home page
-
-- With no resume selected, the main screen shows:
-  - the profile's state ("Profile of <name> is valid."), or its problems (Art. IV.6), as today;
-  - the template's state, or its problems, as today;
-  - the ignored folders and the profile picker while no profile is chosen, as today;
-  - **a box for a posting whose link can't be fetched:** the posting's text and its link, both required, and "Generate resume" (as the form's old "Paste text" tab had them, [paste-posting](paste-posting.md)).
-- **What the box does with the link** follows decision 14, one application per link:
-  - a link whose application failed or was cancelled (for example an Indeed link that couldn't be fetched): the text goes into that application's `job.md` (every other field kept, written atomically, Art. IV.7–8), and its generation starts again;
-  - a link whose application is waiting, running or finished: nothing is added, and the box says so;
-  - any other link: a new application, as pasted text makes one today.
-- After sending, the box empties and the main screen stays on the home page; the new card appears in the list.
-
-### What goes away
-
-- The home page's table, its tabs, the "In progress" card, the "Add links" button at the top right and the "Resumes" heading: their code is deleted (the user, 2026-11-28: "You can delete the code of the table and the tabs").
-
-## Acceptance criteria
-
-- [ ] On wide screens the sidebar is 20% of the screen's width and shows, from top to bottom: "Resume Manager", the profile picker, "Add link", the cards, the dark-mode toggle. The "Resumes" link is gone. Narrow screens work as before.
-- [ ] "Add link" adds links as the old modal did; the dialog closes when at least one link was added and the skipped lines show once under the button; it stays open with the reason when nothing was added.
-- [ ] The list shows every application and every not-yet-fetched link of the selected profile only, newest first as described, each card with its ball, title (or link), company and state; only a link waiting to fetch has an X.
-- [ ] Clicking a card opens its page; the shown card is highlighted.
-- [ ] A resume's page shows its run's progress at the top while a run is in memory, its state otherwise, and its actions side by side; below, everything the application page shows today.
-- [ ] A link waiting to fetch opens a page with its progress and "Remove link", which shows the application once it exists.
-- [ ] The home page shows the profile's state and problems, the template's state, and the paste box; the box follows decision 14 as described, and makes a new application otherwise.
-- [ ] Notifications of ended runs still appear on every page.
-- [ ] The table, tabs and "In progress" card code is deleted, with any shadcn/ui file only they used.
-- [ ] Tests cover, with the model and the fetcher mocked (Art. IX.2): the list's derivation (which cards, their order, state, colour, actions and main action), the paste box's three cases, another profile never listed.
-- [ ] The app is checked in a browser against `npm run dev` with `PROFILES_DIR=./example-profiles OLLAMA_THINK=false` (Art. III.5), at a wide and a narrow width, light and dark, with no request leaving the machine (Ollama replaced by a local listener, as F26 was checked). Screenshots go in a folder outside the repository that the user knows about, and are deleted at the end.
-- [ ] `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` pass.
-- [ ] This file says `version: implemented` in the implemented format; `backlog/index.md` lists it under Implemented; [home-applications-table](home-applications-table.md), [visual-pass](visual-pass.md), [paste-posting](paste-posting.md) and the README describe the new layout.
-
-## Technical notes
-
-- Layout and sidebar: `src/app/layout.tsx` (the aside's `w-60` becomes the 20% width), `src/components/app-sidebar.tsx` (order, the "Add link" button, the list; `NavLink`/`NavItem` in `src/components/nav-link.tsx` go if nothing else uses them), `src/components/mobile-menu.tsx`.
-- The list's derivation is pure core code (Art. V.3): rework `src/core/home/table.ts` (`homeTable`, `HomeRow`, `RowAction`, `RowTone`, states, main actions) into the list, dropping tabs, counts, `firstTab`, and the Open, Archive, Restore and Delete actions. Its inputs stay `summarizeApplication` (`src/core/application/summary.ts`) and the runs in memory.
-- `GET /api/runs` (`src/app/api/runs/route.ts`, `src/app/home.ts`) answers `{ runs, list }` instead of `{ runs, table }`; the runs are unchanged, so notifications are unchanged (`src/components/run-notifications.ts`).
-- Components: the list (a client component, polling as `src/components/home-table.tsx` did), the add-link dialog (`src/components/add-links-dialog.tsx`), the paste dialog (moved out of `home-table.tsx` into its own file, for the resume's page), the top area of a resume's page (replacing `src/components/retry-run.tsx`, and using `RunProgress`/`RunSteps`/`useRun` from `src/components/use-run.tsx` and `useActiveRun` from `src/components/use-active-run.ts`). Delete `src/components/home-table.tsx`, and `src/components/ui/table.tsx`, `src/components/ui/tabs.tsx` and `src/components/ui/dropdown-menu.tsx` if nothing else uses them.
-- Pages: `src/app/page.tsx` (the home page and its box), `src/app/applications/[id]/page.tsx` (the top area), and a page for a link waiting to fetch, resolved among the selected profile's runs only (Art. III.7), for example `src/app/runs/[runId]/page.tsx`. Run IDs, like application IDs, may appear in URLs; the profile never does (decision 1).
-- The paste box posts `{ posting, url }` to `POST /api/applications` (`src/app/api/applications/route.ts`, `enqueueRun` in `src/app/run.ts`), which gains the check of decision 14 for pasted text. The saved links are read as for a list of links (`readSavedLinks`, `skipKnownLinks` in `src/core/posting/known-links.ts`); text for a failed or cancelled application goes in as `pasteApplication` does (`src/app/run.ts`, `POST /api/applications/[id]/posting`).
-- Icons only through `src/components/icon.tsx` (decision 10).
-- No new dependency (Art. IX.4).
-
-## Depends on
-
-- [home-applications-table](home-applications-table.md), [runs-list-changes](runs-list-changes.md), [application-uuids](application-uuids.md), [link-handling-changes](link-handling-changes.md) (all implemented).
-- Built together with [disable-archive-and-update](disable-archive-and-update.md).
+- `src/core/home/resume-list.test.ts`: a finished card and its View PDF; a draft and why it can't print; an invalid file with no action; no Open, Archive, Restore or Delete, `archived_at` ignored; a link waiting to fetch and being fetched with Remove link; a waiting run with Cancel and its label; the running run with no action; a failed generation's steps, warnings and error; a failed fetch asking for the text; an Indeed link (Cancel, then Paste the text); an unfinished application after a restart; a run without an application tried again only when it allows it; an application's latest run, a finished one keeping View PDF during "Verify again"; the order.
+- `src/app/home.test.ts`, on a scratch copy of `example-profiles/`: the example applications after a restart, newest first; an Indeed link first; an archived application listed like any other; an invalid `job.md` and an empty folder; another profile never listed.
+- `src/app/run.test.ts` ("enqueuePasted"): a new application from the text; the text into the application whose fetch failed, started again, no second folder; a cancelled application with its text refused and its `job.md` untouched; a listed link and a finished one refused with why. `src/app/api/applications/route.test.ts`: pasted text goes to `enqueuePasted`.
+- Checked on 2026-11-28 against `next start` on port 3101 with a scratch copy of `example-profiles` (in the repo's `scratch/`, deleted afterwards) and a local listener in place of Ollama that held every connection open, in headless Chrome driven through its DevTools protocol, at 1440 px and 390 px, dark and light. Seen: the sidebar and its cards; the home page and its box; a finished resume's page with its top area and View PDF disabled; "Add link" closing with an Indeed link, staying open with "Nothing was added" for a running link, and closing with the skipped line reported under the button for a mix; the box adding a new application, then refusing the same link; a running resume's top area with its step, timer and X; an Indeed resume's Cancel, then Paste the text, then waiting with Cancel, then cancelled with Try again; the narrow menu. `/runs/<runId>` of a run with an application moved to the application's page, and an unknown run answered not found. No console errors, no request outside the app, and no posting text in the server log.
+- Not seen: a link waiting to fetch or being fetched in the browser (it would need a real fetch; the derivation is unit-tested), the print dialog, and a real model.
 
 ## Rules it follows
 
-- Art. III.7 (only the selected profile's applications and runs are listed, opened and pasted on), III.4 (no posting text in the list, the logs or the stream), IV.6 (an invalid file makes its card "has problems"), IV.7–8 (pasted text keeps every field of `job.md`, written atomically), V.3 (the list's derivation is core code), V.8 (progress per step), V.9 and VI.7 ("View PDF" refuses a resume that can't be printed yet), II.7 (the pasted posting is untrusted input, as before).
+- Art. III.7 (only the selected profile's applications and runs are listed, opened and pasted on; the list empties when the profile changes), III.4 (no posting text in the list, the logs or the stream), III.2 (an Indeed link is never requested), IV.6 (an invalid file makes its card "has problems"), IV.7–8 (pasted text keeps every field of `job.md`, written atomically), V.3 (the list's derivation is core code), V.8 (progress per step), V.9 and VI.7 ("View PDF" refuses a resume that can't be printed yet), II.7 (the pasted posting is untrusted input, as before), IX.4 (no new dependency).
 
 ## Notes
 
@@ -115,6 +52,15 @@ The home page's table, with its Ready, Generating and Archived tabs ([home-appli
 - Decided 2026-11-28 (the user): the main screen's output is everything the application page shows today ("Whole application page").
 - Decided 2026-11-28 (the user): without a run in memory, the top shows the state and the actions ("Its state and actions").
 - Decided 2026-11-28 (the user, the actions): "Main screen only. A link still waiting to fetch has no application to open, so its card has an X 'Remove link', but it is clickable".
-- Decided 2026-11-28 (the user): pasted text whose link already has an application follows decision 14 ("Follow decision 14").
+- Decided 2026-11-28 (the user): pasted text whose link already has an application follows decision 14 ("Follow decision 14"). When that application failed or was cancelled but already has its text: "Refuse" (chosen over starting it again with its old text, and over replacing the text).
 - Decided 2026-11-28 (the user): after adding, the screen stays where it is ("Stay where you are"); the dialog closes when at least one link was added and reports the skipped lines once under the button ("Close, report skips"); the top area's actions are side by side ("Side by side").
 - Not discussed with the user: narrow screens stay as they are today; the order of the cards without `fetched_at` (first, newest added first) and the company as plain text on the card (a link inside a clickable card isn't valid HTML) are the smallest behaviour within what was decided.
+- As built on 2026-11-28, choices the decisions above don't settle, not yet confirmed by the user:
+  - wording: the box's title "Paste a posting" and description "For a posting whose link can't be fetched: paste its text, with its link.", its message "Added to the list of resumes.", and its refusals as listed above; "Skipped: it is already in the Runs list." became "… in the list of resumes." (the Runs list is gone); the dialog's title "Add link"; the list's "Loading resumes…" and "No resumes yet."; "This link is no longer in the list." on the page of a link that left it;
+  - the dialog no longer names the saved `job.md` files it couldn't check (the user's answer to open question 7: "no need to name the files with errors on the forms");
+  - "Verify again" shows its progress in the top area only, not under the editor's buttons; its error shows there too;
+  - a finished resume keeps "View PDF" while a "Verify again" runs;
+  - the running run's only cancel is the X next to its running step; a waiting run's is a "Cancel" button among the actions;
+  - "Remove link" on a link's page goes back to the home page;
+  - "Add link" shows only for a valid profile, as the old "Add links" button did;
+  - the 20% width applies from 768 px up, so the sidebar is about 154 px wide at that width.

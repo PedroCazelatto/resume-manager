@@ -122,3 +122,4 @@ reported: 2026-11-15
   - a finished application with a "Verify again" waiting or running leaves Ready for Generating until it ends: should it stay in Ready?
   - an ended run's steps and context-size warning are shown in Generating only, not under a finished application in Ready (decision 5 of `decisions.md` keeps them in the Runs list): should Ready show them?
   - "View PDF" opens the print dialog by itself as the page loads: should it only show the resume and wait for the button?
+- Changed 2026-11-28 by [sidebar-resume-list](sidebar-resume-list.md) (F55): the table, its tabs, the "In progress" card and the top-right "Add links" button are deleted; the applications are listed as cards in the sidebar, and a resume's actions sit at the top of its page. Its archive, restore and delete are disabled in the UI by [disable-archive-and-update](disable-archive-and-update.md) (F56).
