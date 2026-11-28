@@ -1,5 +1,5 @@
 import type { JobDetails } from "../job-application/schemas";
-import type { FetchedPosting } from "../../ports/job-fetcher";
+import type { FetchedPosting } from "./fetched-posting";
 import { readLinks, refusedMessage, type ListedLink } from "./links";
 import { parseLink } from "./url";
 

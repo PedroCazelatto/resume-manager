@@ -1,10 +1,6 @@
-import type { JobDetails } from "../domain/job-application/schemas";
+import type { FetchedPosting } from "../domain/posting/fetched-posting";
 
-/**
- * `url` is the page the text was read from, after any rewrite and redirects; `details` are the
- * job's details its HTML holds (F46).
- */
-export type FetchedPosting = { ok: true; text: string; url: string; details: JobDetails } | { ok: false; reason: string };
+export type { FetchedPosting };
 
 /**
  * Downloads a job posting's page and extracts its readable text (Art. V.10). The

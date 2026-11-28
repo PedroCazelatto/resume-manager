@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AppName, SidebarContent } from "@/components/app-sidebar";
 import { MobileMenu } from "@/components/mobile-menu";
+import { SidebarProfile } from "@/app/sidebar-profile";
 import { ResumeListProvider } from "@/components/resume-list-provider";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
@@ -23,12 +24,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="flex min-h-svh flex-col md:flex-row">
             {/* A sidebar of 20% of the width on wide screens, a top bar with a menu on narrow ones (F35, F55). */}
             <aside className="sticky top-0 hidden h-svh w-1/5 shrink-0 border-r bg-sidebar text-sidebar-foreground md:block">
-              <SidebarContent />
+              <SidebarContent profile={<SidebarProfile />} />
             </aside>
             <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b bg-sidebar px-2 text-sidebar-foreground md:hidden">
               <AppName />
               <MobileMenu>
-                <SidebarContent />
+                <SidebarContent profile={<SidebarProfile />} />
               </MobileMenu>
             </header>
             <div className="min-w-0 flex-1">{children}</div>
