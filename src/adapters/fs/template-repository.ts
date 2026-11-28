@@ -1,13 +1,9 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { isCountryName, parseTemplate, type ParseTemplateResult } from "@/domain/template/template";
+import { isCountryName, parseTemplate } from "@/domain/template/template";
+import type { TemplateRepository } from "@/ports/template-repository";
 
-export interface TemplateStore {
-  /** Reads and checks templates/<country>.html (Art. VII). A missing file is a problem, not a fallback. */
-  loadTemplate(country: string): Promise<ParseTemplateResult>;
-}
-
-export function createFsTemplateStore(templatesDir: string): TemplateStore {
+export function createFsTemplateRepository(templatesDir: string): TemplateRepository {
   return {
     async loadTemplate(country) {
       if (!isCountryName(country)) throw new Error("Invalid template name");

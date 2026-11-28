@@ -2,7 +2,7 @@ import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createFsProfileStore } from "@/adapters/profile-store";
+import { createFsProfileRepository } from "@/adapters/fs/profile-repository";
 import type { FetchedPosting } from "@/ports/job-fetcher";
 import { archiveApplication } from "./archive";
 import { readHome } from "./home";
@@ -12,14 +12,12 @@ import { enqueueLinks, runRegistry } from "./run";
 // fetched and the model is never reached, so no test touches the network (Art. IX.2).
 const app = vi.hoisted(() => ({ profilesDir: "" }));
 
-vi.mock("@/app/profiles", () => ({
-  profileStore: () => createFsProfileStore(app.profilesDir),
-  readSelectedProfile: async () => "jane-doe",
-}));
-vi.mock("@/adapters/job-fetcher", () => ({
+vi.mock("@/composition/profiles", () => ({ profileRepository: () => createFsProfileRepository(app.profilesDir) }));
+vi.mock("@/app/profiles", () => ({ readSelectedProfile: async () => "jane-doe" }));
+vi.mock("@/adapters/http/job-fetcher", () => ({
   createJobFetcher: () => ({ fetchPosting: () => new Promise<FetchedPosting>(() => {}) }),
 }));
-vi.mock("@/app/llm", () => ({
+vi.mock("@/composition/llm", () => ({
   llmClient: () => {
     throw new Error("No model in these tests.");
   },

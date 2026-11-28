@@ -2,8 +2,9 @@ import { Suspense } from "react";
 import { FileProblems } from "@/components/file-problems";
 import { PastePostingBox } from "@/components/paste-posting-box";
 import { ProfilePicker } from "@/components/profile-picker";
-import { profileStore, readSelectedProfile } from "./profiles";
-import { DEFAULT_TEMPLATE, templateStore } from "./templates";
+import { profileRepository } from "@/composition/profiles";
+import { readSelectedProfile } from "./profiles";
+import { DEFAULT_TEMPLATE, templateRepository } from "../composition/templates";
 
 // The home page is the main screen with no resume selected (F55): the profile's state and
 // problems, the template's state, and a box for a posting whose link can't be fetched. The
@@ -19,7 +20,7 @@ export default function Home() {
 }
 
 async function ProfileSection() {
-  const store = profileStore();
+  const store = profileRepository();
   const { slugs, invalidNames } = await store.listProfiles();
   const selected = await readSelectedProfile(slugs);
 
@@ -34,7 +35,7 @@ async function ProfileSection() {
 
   const [result, template] = await Promise.all([
     selected ? store.loadProfile(selected) : null,
-    templateStore().loadTemplate(DEFAULT_TEMPLATE),
+    templateRepository().loadTemplate(DEFAULT_TEMPLATE),
   ]);
 
   return (

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import type { RunSummary } from "@/app/runs";
+import type { RunSummary } from "@/use-cases/runs/registry";
 import type { Run } from "@/components/use-run";
 
 /** The run that was working on an application, or waiting for it, when its page was rendered. */

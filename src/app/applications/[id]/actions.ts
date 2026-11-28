@@ -12,15 +12,16 @@ import { checkResume } from "@/domain/verification/checks";
 import { resumeStatus, verificationSchema, type Verification } from "@/domain/verification/schema";
 import { withChecks } from "@/domain/verification/update";
 import { stringifyFrontmatter } from "@/domain/shared/markdown/frontmatter";
-import { profileStore, readSelectedProfile } from "@/app/profiles";
-import { templateStore } from "@/app/templates";
+import { profileRepository } from "@/composition/profiles";
+import { readSelectedProfile } from "@/app/profiles";
+import { templateRepository } from "@/composition/templates";
 
 export type ActionResult<T = object> = ({ ok: true } & T) | { ok: false; problems: string[] };
 
 /** Reads resume.md and verification.md of an application of the selected profile (Art. III.7). */
 async function loadReview(id: string) {
   if (!isApplicationId(id)) throw new Error("Invalid application name");
-  const store = profileStore();
+  const store = profileRepository();
   const slug = await readSelectedProfile((await store.listProfiles()).slugs);
   if (!slug) throw new Error("Choose a profile first.");
 
@@ -95,7 +96,7 @@ export async function previewResume(id: string, yaml: string): Promise<ActionRes
   const parsed = parseContentYaml(yaml);
   if (!parsed.ok) return { ok: false, problems: parsed.error.problems };
   const { resume } = await loadReview(id);
-  const template = await templateStore().loadTemplate(resume.template);
+  const template = await templateRepository().loadTemplate(resume.template);
   if (!template.ok) return { ok: false, problems: template.error.problems };
   const html = renderResume(template.template, {
     content: parsed.content,
@@ -130,7 +131,7 @@ export async function saveResume(id: string, yaml: string): Promise<ActionResult
 }
 
 async function writeVerification(
-  store: ReturnType<typeof profileStore>,
+  store: ReturnType<typeof profileRepository>,
   slug: string,
   id: string,
   previousSource: string | null,

@@ -26,10 +26,11 @@ import { citedFileTexts, listSourcedItems } from "@/domain/resume/sources";
 import { activeRun } from "@/domain/run/reconnect";
 import { verificationSchema } from "@/domain/verification/schema";
 import { readHome } from "@/app/home";
-import { profileStore, readSelectedProfile } from "@/app/profiles";
+import { profileRepository } from "@/composition/profiles";
+import { readSelectedProfile } from "@/app/profiles";
 import { runRegistry } from "@/app/run";
-import type { RunSummary } from "@/app/runs";
-import { templateStore } from "@/app/templates";
+import type { RunSummary } from "@/use-cases/runs/registry";
+import { templateRepository } from "@/composition/templates";
 
 export default function ApplicationPage(props: PageProps<"/applications/[id]">) {
   return (
@@ -46,7 +47,7 @@ async function Application({ params }: { params: Promise<{ id: string }> }) {
   if (!isApplicationId(id)) notFound();
 
   // Applications are always read from the selected profile (Art. III.7).
-  const store = profileStore();
+  const store = profileRepository();
   const slug = await readSelectedProfile((await store.listProfiles()).slugs);
   if (!slug) return <p className="text-sm">Choose a profile on the home page first.</p>;
 
@@ -63,7 +64,7 @@ async function Application({ params }: { params: Promise<{ id: string }> }) {
   const resume = resumeSource === null ? null : validateMarkdownFile(resumeFileSchema, "resume.md", resumeSource);
   const verification =
     verificationSource === null ? null : validateMarkdownFile(verificationSchema, "verification.md", verificationSource);
-  const template = resume?.ok ? await templateStore().loadTemplate(resume.data.template) : null;
+  const template = resume?.ok ? await templateRepository().loadTemplate(resume.data.template) : null;
   const errors: FileError[] = [
     ...[job, analysis, resume, verification].flatMap((file) => (file && !file.ok ? [file.error] : [])),
     ...(template && !template.ok ? [template.error] : []),

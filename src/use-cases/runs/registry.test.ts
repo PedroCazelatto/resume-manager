@@ -4,7 +4,7 @@ import { LlmError, type LlmClient } from "@/ports/llm-client";
 import type { FetchedPosting } from "@/ports/job-fetcher";
 import { waitingToFetch, type QueueEvent } from "@/domain/run/queue";
 import type { PostingStart } from "@/domain/posting/start";
-import { createRunRegistry, FOLDER_FAILED, type AppRun, type ExecuteRun, type RunFolders, type RunRegistry, type RunRequest } from "./runs";
+import { createRunRegistry, FOLDER_FAILED, type AppRun, type ExecuteRun, type RunFolders, type RunRegistry, type RunRequest } from "./registry";
 
 const POSTING = "Globex is hiring a Backend Engineer.";
 const PASTED_LINK = "https://jobs.example.com/pasted";

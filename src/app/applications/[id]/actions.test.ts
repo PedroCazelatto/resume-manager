@@ -2,8 +2,9 @@ import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/pr
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createFsProfileStore, type ProfileStore } from "@/adapters/profile-store";
-import { createFsTemplateStore } from "@/adapters/template-store";
+import { createFsProfileRepository } from "@/adapters/fs/profile-repository";
+import type { ProfileRepository } from "@/ports/profile-repository";
+import { createFsTemplateRepository } from "@/adapters/fs/template-repository";
 import { parseFrontmatter, stringifyFrontmatter } from "@/domain/shared/markdown/frontmatter";
 import { contentYaml } from "@/domain/resume/edit";
 import { resumeFixture } from "@/domain/resume/fixture.testing";
@@ -20,11 +21,9 @@ const app = vi.hoisted(() => ({
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/app/profiles", () => ({
-  profileStore: () => createFsProfileStore(app.profilesDir),
-  readSelectedProfile: async () => app.selected,
-}));
-vi.mock("@/app/templates", () => ({ templateStore: () => createFsTemplateStore(app.templatesDir) }));
+vi.mock("@/composition/profiles", () => ({ profileRepository: () => createFsProfileRepository(app.profilesDir) }));
+vi.mock("@/app/profiles", () => ({ readSelectedProfile: async () => app.selected }));
+vi.mock("@/composition/templates", () => ({ templateRepository: () => createFsTemplateRepository(app.templatesDir) }));
 
 const ACME = "experience/2023-01-acme-senior-developer.md";
 const INITECH = "experience/2019-03-initech-software-developer.md";
@@ -65,7 +64,7 @@ function verification(failures: Failure[] = []): Verification {
 }
 
 describe("application actions", () => {
-  let store: ProfileStore;
+  let store: ProfileRepository;
   let id: string;
 
   /** Creates an application; resume.md also carries a field the app doesn't know (Art. IV.7). */
@@ -98,7 +97,7 @@ describe("application actions", () => {
     });
     await mkdir(app.templatesDir);
     await writeFile(path.join(app.templatesDir, "ireland.html"), TEMPLATE);
-    store = createFsProfileStore(app.profilesDir);
+    store = createFsProfileRepository(app.profilesDir);
   });
 
   afterEach(async () => {

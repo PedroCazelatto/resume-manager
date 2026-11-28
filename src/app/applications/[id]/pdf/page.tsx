@@ -11,8 +11,9 @@ import { printBlockers } from "@/domain/resume/print";
 import { renderResume } from "@/domain/resume/render";
 import { resumeFileSchema } from "@/domain/resume/schema";
 import { verificationSchema } from "@/domain/verification/schema";
-import { profileStore, readSelectedProfile } from "@/app/profiles";
-import { templateStore } from "@/app/templates";
+import { profileRepository } from "@/composition/profiles";
+import { readSelectedProfile } from "@/app/profiles";
+import { templateRepository } from "@/composition/templates";
 
 /**
  * The printable resume of an application, which the home page's "View PDF" opens in a new page
@@ -34,7 +35,7 @@ async function Printable({ params }: { params: Promise<{ id: string }> }) {
   if (!isApplicationId(id)) notFound();
 
   // Applications are always read from the selected profile (Art. III.7).
-  const store = profileStore();
+  const store = profileRepository();
   const slug = await readSelectedProfile((await store.listProfiles()).slugs);
   if (!slug) return <p className="text-sm">Choose a profile on the home page first.</p>;
 
@@ -49,7 +50,7 @@ async function Printable({ params }: { params: Promise<{ id: string }> }) {
   const resume = resumeSource === null ? null : validateMarkdownFile(resumeFileSchema, "resume.md", resumeSource);
   const verification =
     verificationSource === null ? null : validateMarkdownFile(verificationSchema, "verification.md", verificationSource);
-  const template = resume?.ok ? await templateStore().loadTemplate(resume.data.template) : null;
+  const template = resume?.ok ? await templateRepository().loadTemplate(resume.data.template) : null;
   const errors: FileError[] = [
     ...[job, resume, verification].flatMap((file) => (file && !file.ok ? [file.error] : [])),
     ...(template && !template.ok ? [template.error] : []),

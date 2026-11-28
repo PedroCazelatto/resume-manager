@@ -6,7 +6,7 @@ import { jobSchema, type JobDetails } from "./schemas";
 // job.md is written as soon as an application's folder is made, holding the posting's link and
 // its platform. The posting's text, when it arrived (`fetched_at`) and the details read from its
 // page are written once they are known (Art. IV.5, F50). These functions only compute the file;
-// the app writes it through ProfileStore, atomically (Art. IV.8).
+// the app writes it through ProfileRepository, atomically (Art. IV.8).
 
 export type JobFileChange = { ok: true; source: string } | { ok: false; error: FileError };
 

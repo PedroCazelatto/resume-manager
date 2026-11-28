@@ -1,14 +1,13 @@
-import { randomUUID } from "node:crypto";
 import { applicationFolderName } from "@/domain/job-application/folder";
 import { fetchedJobFile, newJobFile, pastedJobFile, type JobFileChange } from "@/domain/job-application/job-file";
-import type { ProfileStore } from "@/adapters/profile-store";
-import type { RunFolders } from "@/app/runs";
+import type { ProfileRepository } from "@/ports/profile-repository";
+import type { RunFolders } from "@/use-cases/runs/registry";
 
 // An application's folder and job.md are made and written before its run reaches the model
 // (F50): when its link's fetch starts, when an Indeed link or pasted text is added, and when the
-// posting's text is pasted. Everything goes through ProfileStore, in the run's profile only
-// (Art. III.7), and every write is atomic (Art. IV.8). The UUID and the clock are made here,
-// outside core (Art. V.3).
+// posting's text is pasted. Everything goes through ProfileRepository, in the run's profile only
+// (Art. III.7), and every write is atomic (Art. IV.8). The UUID and the clock come from the
+// composition (Art. V.3).
 
 export interface ApplicationFolders extends RunFolders {
   /**
@@ -23,12 +22,11 @@ export interface ApplicationFolders extends RunFolders {
   pasted(profile: string, id: string, text: string): Promise<string | null>;
 }
 
-/** `store` gives the profile store each time, so a test can point it at a scratch copy of the profiles. */
-export function createApplicationFolders(
-  store: () => ProfileStore,
-  now: () => Date = () => new Date(),
-  newId: () => string = randomUUID,
-): ApplicationFolders {
+/**
+ * `store` gives the profile repository each time, so a test can point it at a scratch copy of the
+ * profiles. The clock and the new IDs come from the composition (Art. V.3).
+ */
+export function createApplicationFolders(store: () => ProfileRepository, now: () => Date, newId: () => string): ApplicationFolders {
   /** Rewrites job.md, unless it is missing or not valid: then it is left as it is and named. */
   async function changeJob(profile: string, id: string, change: (source: string, file: string) => JobFileChange) {
     const file = `applications/${id}/job.md`;

@@ -2,7 +2,7 @@ import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/pr
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createFsProfileStore } from "@/adapters/profile-store";
+import { createFsProfileRepository } from "@/adapters/fs/profile-repository";
 import type { FetchedPosting } from "@/ports/job-fetcher";
 import type { ListedLink } from "@/domain/posting/links";
 import { isUuidApplicationId } from "@/domain/job-application/folder";
@@ -19,11 +19,9 @@ const app = vi.hoisted(() => ({
   answers: new Map<string, (result: FetchedPosting) => void>(),
 }));
 
-vi.mock("@/app/profiles", () => ({
-  profileStore: () => createFsProfileStore(app.profilesDir),
-  readSelectedProfile: async () => "jane-doe",
-}));
-vi.mock("@/adapters/job-fetcher", () => ({
+vi.mock("@/composition/profiles", () => ({ profileRepository: () => createFsProfileRepository(app.profilesDir) }));
+vi.mock("@/app/profiles", () => ({ readSelectedProfile: async () => "jane-doe" }));
+vi.mock("@/adapters/http/job-fetcher", () => ({
   createJobFetcher: () => ({
     fetchPosting: (url: string) => {
       app.asked.push(url);
@@ -31,7 +29,7 @@ vi.mock("@/adapters/job-fetcher", () => ({
     },
   }),
 }));
-vi.mock("@/app/llm", () => ({
+vi.mock("@/composition/llm", () => ({
   llmClient: () => {
     if (!app.modelHangs) throw new Error("No model in these tests.");
     // A model call that never returns, so the run stays running and the next one waits.
@@ -357,7 +355,7 @@ describe("application folders (F50)", () => {
     // A restart: the runs in memory are gone, the folders aren't (Art. IV.1).
     delete (globalThis as { resumeRuns?: unknown }).resumeRuns;
     expect(runRegistry().list("jane-doe")).toEqual([]);
-    expect(await createFsProfileStore(app.profilesDir).listApplications("jane-doe")).toEqual(expect.arrayContaining([failed, cancelled]));
+    expect(await createFsProfileRepository(app.profilesDir).listApplications("jane-doe")).toEqual(expect.arrayContaining([failed, cancelled]));
     expect((await job(failed)).data).toEqual({ url: A, source: "jobs.example.com" });
     expect(await job(cancelled)).toMatchObject({ data: { url: B, source: "jobs.example.com" }, body: "Initech is hiring.\n" });
   });
@@ -465,7 +463,7 @@ describe("one application per link (F50)", () => {
 
   it("skips a link whose application finished, and one whose application has a run going", async () => {
     const finished = "9c0d4e2a-7b1f-4a3c-8e5d-6f2a1b0c9d8e";
-    await createFsProfileStore(app.profilesDir).createApplication("jane-doe", finished, {
+    await createFsProfileRepository(app.profilesDir).createApplication("jane-doe", finished, {
       "job.md": `---\nurl: ${B}\nsource: jobs.example.com\n---\nInitech is hiring.\n`,
       "resume.md": "---\n---\n",
       "verification.md": "---\n---\n",

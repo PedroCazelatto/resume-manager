@@ -1,11 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { profileStore, readSelectedProfile, writeSelectedProfile } from "./profiles";
+import { profileRepository } from "@/composition/profiles";
+import { readSelectedProfile, writeSelectedProfile } from "./profiles";
 import { applyUpdate, type ShownUpdate } from "./update";
 
 export async function selectProfile(slug: string): Promise<void> {
-  const { slugs } = await profileStore().listProfiles();
+  const { slugs } = await profileRepository().listProfiles();
   if (!slugs.includes(slug)) throw new Error("Unknown profile");
   await writeSelectedProfile(slug);
 }
@@ -19,7 +20,7 @@ export async function updateApplications(shown: ShownUpdate): Promise<{ ok: true
   if (!lists.every((list) => Array.isArray(list) && list.every((id) => typeof id === "string"))) {
     throw new Error("Invalid update");
   }
-  const slug = await readSelectedProfile((await profileStore().listProfiles()).slugs);
+  const slug = await readSelectedProfile((await profileRepository().listProfiles()).slugs);
   if (!slug) return { ok: false, problems: ["Choose a profile first."] };
   const result = await applyUpdate(slug, shown);
   revalidatePath("/");

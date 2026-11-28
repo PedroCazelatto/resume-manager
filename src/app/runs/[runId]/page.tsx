@@ -2,7 +2,8 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ResumeTop } from "@/components/resume-top";
 import { readHome } from "@/app/home";
-import { profileStore, readSelectedProfile } from "@/app/profiles";
+import { profileRepository } from "@/composition/profiles";
+import { readSelectedProfile } from "@/app/profiles";
 
 /**
  * The main screen of a link that has no application yet, a link waiting to fetch (F55): its
@@ -22,7 +23,7 @@ export default function RunPage(props: PageProps<"/runs/[runId]">) {
 
 async function Run({ params }: { params: Promise<{ runId: string }> }) {
   const { runId } = await params;
-  const slug = await readSelectedProfile((await profileStore().listProfiles()).slugs);
+  const slug = await readSelectedProfile((await profileRepository().listProfiles()).slugs);
   if (!slug) return <p className="text-sm">Choose a profile first.</p>;
 
   const { runs, list } = await readHome(slug);

@@ -71,7 +71,7 @@ export interface RunRequest {
 
 /**
  * The application folders the fetch queue makes and writes, in the run's profile only
- * (Art. III.7, F50). The app writes them through ProfileStore; tests may leave them out, and
+ * (Art. III.7, F50). The app writes them through ProfileRepository; tests may leave them out, and
  * then nothing is saved before the pipeline.
  */
 export interface RunFolders {

@@ -4,7 +4,8 @@ import { AddLinkDialog } from "@/components/add-link-dialog";
 import { ProfilePicker } from "@/components/profile-picker";
 import { ResumeList } from "@/components/resume-list";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { profileStore, readSelectedProfile } from "@/app/profiles";
+import { profileRepository } from "@/composition/profiles";
+import { readSelectedProfile } from "@/app/profiles";
 
 /** The app's name; it links home. */
 export function AppName() {
@@ -42,11 +43,11 @@ export function SidebarContent() {
 
 /** The profile picker, then "Add link" once a valid profile is chosen (F03, F55). */
 async function SidebarProfile() {
-  const { slugs } = await profileStore().listProfiles();
+  const { slugs } = await profileRepository().listProfiles();
   if (slugs.length === 0) return null;
   const selected = await readSelectedProfile(slugs);
   // Links are added only to a valid profile, as before (F26).
-  const valid = selected !== null && (await profileStore().loadProfile(selected)).ok;
+  const valid = selected !== null && (await profileRepository().loadProfile(selected)).ok;
   return (
     <div className="space-y-4">
       <div className="space-y-1.5 px-2">

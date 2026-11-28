@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { applicationFolderName } from "@/domain/job-application/folder";
 import { planUpdate, type UpdatePlan } from "@/domain/job-application/update";
-import { profileStore } from "@/app/profiles";
+import { profileRepository } from "@/composition/profiles";
 import { runRegistry } from "@/app/run";
 
 // The one-time update of the applications saved before F50 (Art. IV.8). The home page shows
 // what it will do; nothing changes until the user confirms. Everything goes through
-// ProfileStore, in the selected profile only (Art. III.7): job.md is replaced atomically, and a
+// ProfileRepository, in the selected profile only (Art. III.7): job.md is replaced atomically, and a
 // folder is renamed in one `rename` (Art. IV.8). The new UUIDs are made here, outside core.
 
 /** What the user was shown and confirmed: the folder names in each list. */
@@ -18,7 +18,7 @@ export interface ShownUpdate {
 
 /** What the update will do to the profile's applications. */
 export async function readUpdate(slug: string): Promise<UpdatePlan> {
-  const store = profileStore();
+  const store = profileRepository();
   const ids = await store.listApplications(slug);
   return planUpdate(await Promise.all(ids.map(async (id) => ({ id, job: await store.readApplicationFile(slug, id, "job.md") }))));
 }
@@ -53,7 +53,7 @@ export async function applyUpdate(slug: string, shown: ShownUpdate): Promise<{ o
     return { ok: false, problems: ["An application to update has a run waiting or running. Confirm the update once it has ended."] };
   }
 
-  const store = profileStore();
+  const store = profileRepository();
   for (const id of plan.delete) {
     await store.deleteApplication(slug, id);
     registry.forget(slug, id);

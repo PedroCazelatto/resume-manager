@@ -2,7 +2,7 @@ import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/pr
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createFsProfileStore } from "@/adapters/profile-store";
+import { createFsProfileRepository } from "@/adapters/fs/profile-repository";
 import { isUuidApplicationId } from "@/domain/job-application/folder";
 import { parseFrontmatter } from "@/domain/shared/markdown/frontmatter";
 import type { FetchedPosting } from "@/ports/job-fetcher";
@@ -14,14 +14,12 @@ import { applyUpdate, readUpdate, shownUpdate } from "./update";
 // reached and nothing is fetched (Art. IX.2).
 const app = vi.hoisted(() => ({ profilesDir: "", modelHangs: false }));
 
-vi.mock("@/app/profiles", () => ({
-  profileStore: () => createFsProfileStore(app.profilesDir),
-  readSelectedProfile: async () => "jane-doe",
-}));
-vi.mock("@/adapters/job-fetcher", () => ({
+vi.mock("@/composition/profiles", () => ({ profileRepository: () => createFsProfileRepository(app.profilesDir) }));
+vi.mock("@/app/profiles", () => ({ readSelectedProfile: async () => "jane-doe" }));
+vi.mock("@/adapters/http/job-fetcher", () => ({
   createJobFetcher: () => ({ fetchPosting: () => new Promise<FetchedPosting>(() => {}) }),
 }));
-vi.mock("@/app/llm", () => ({
+vi.mock("@/composition/llm", () => ({
   llmClient: () => {
     if (!app.modelHangs) throw new Error("No model in these tests.");
     return { model: "fake-model", contextTokens: 1_000_000, generate: () => new Promise(() => {}) };

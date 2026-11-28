@@ -1,11 +1,11 @@
 import { archivedJob, deletable, restoredJob, type JobChange } from "@/domain/job-application/archive";
 import { APPLICATION_FILES, isApplicationId } from "@/domain/job-application/folder";
 import type { ArchiveTarget } from "@/domain/run/queue";
-import { profileStore } from "@/app/profiles";
+import { profileRepository } from "@/composition/profiles";
 import { runRegistry, selectedProfile } from "@/app/run";
 
 // Archiving and restoring a row (F48). An application keeps its archived state as `archived_at`
-// in its job.md, written through ProfileStore, atomically, for the selected profile only
+// in its job.md, written through ProfileRepository, atomically, for the selected profile only
 // (Art. III.7, IV.7, IV.8); a run without an application keeps it in memory. Nothing is deleted,
 // so no confirmation is asked. Deleting is only for an archived application that never finished,
 // once the user confirmed it (F26). Every answer is 204 when it worked.
@@ -24,7 +24,7 @@ type JobResult = "changed" | "unchanged" | Response;
  */
 async function changeJob(slug: string, id: string, change: (source: string, file: string) => JobChange): Promise<JobResult> {
   if (!isApplicationId(id)) return unknownApplication();
-  const store = profileStore();
+  const store = profileRepository();
   const source = await store.readApplicationFile(slug, id, "job.md");
   if (source === null) return unknownApplication();
   const changed = change(source, `applications/${id}/job.md`);
@@ -128,7 +128,7 @@ export async function restoreApplication(id: string): Promise<Response> {
  * Deletes an archived application of the selected profile that never finished, once the user
  * confirmed it in the dialog that says it can't be recovered (Art. IV.8, F26): its whole folder
  * goes, job.md, analysis.md, resume.md, verification.md and archive/ included, and its runs leave
- * the list. Only the selected profile's applications/ is touched, through ProfileStore, which
+ * the list. Only the selected profile's applications/ is touched, through ProfileRepository, which
  * refuses anything that isn't an application's name and a symlinked folder (Art. III.7). 404 for
  * an unknown application; 409 when it isn't archived, finished, has a run waiting or running, or
  * its job.md isn't valid (named with its path and problems, Art. IV.6).
@@ -138,7 +138,7 @@ export async function deleteApplication(id: string): Promise<Response> {
   if ("error" in selected) return selected.error;
   if (!isApplicationId(id)) return unknownApplication();
 
-  const store = profileStore();
+  const store = profileRepository();
   const files = await Promise.all(
     APPLICATION_FILES.map(async (file) => ({ file, source: await store.readApplicationFile(selected.slug, id, file) })),
   );

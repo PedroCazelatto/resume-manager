@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { restoredJob } from "@/domain/job-application/archive";
 import { APPLICATION_FILES, generationFinished, isApplicationId } from "@/domain/job-application/folder";
 import { hasPostingText } from "@/domain/job-application/job-file";
@@ -11,16 +12,17 @@ import type { ListedLink } from "@/domain/posting/links";
 import { isIndeedLink } from "@/domain/posting/sites";
 import { readNewRunStart, type PastedStart } from "@/domain/posting/start";
 import type { RunKind } from "@/domain/run/queue";
-import { createJobFetcher } from "@/adapters/job-fetcher";
-import { createApplicationFolders } from "@/app/folders";
-import { llmClient } from "@/app/llm";
-import { profileStore, readSelectedProfile } from "@/app/profiles";
-import { createRunRegistry, type AppRun, type ExecuteRun, type RunRegistry, type RunRequest } from "@/app/runs";
-import { DEFAULT_TEMPLATE, templateStore } from "@/app/templates";
+import { createJobFetcher } from "@/adapters/http/job-fetcher";
+import { createApplicationFolders } from "@/use-cases/runs/folders";
+import { llmClient } from "@/composition/llm";
+import { profileRepository } from "@/composition/profiles";
+import { readSelectedProfile } from "@/app/profiles";
+import { createRunRegistry, type AppRun, type ExecuteRun, type RunRegistry, type RunRequest } from "@/use-cases/runs/registry";
+import { DEFAULT_TEMPLATE, templateRepository } from "@/composition/templates";
 
 /** Does the work of one queued run for its profile: the pipeline, or "Verify again" (F42). */
 const executeRun: ExecuteRun = async (run: AppRun, send, signal) => {
-  const store = profileStore();
+  const store = profileRepository();
   const slug = run.profile;
   const loaded = await store.loadProfile(slug);
   if (!loaded.ok) throw new Error("Fix the profile's problems first.");
@@ -42,7 +44,7 @@ const executeRun: ExecuteRun = async (run: AppRun, send, signal) => {
         llm: llmClient(),
         profile: loaded.profile,
         files,
-        loadTemplate: (country) => templateStore().loadTemplate(country),
+        loadTemplate: (country) => templateRepository().loadTemplate(country),
         template: DEFAULT_TEMPLATE,
         start: { id },
         now: () => new Date(),
@@ -58,7 +60,7 @@ const executeRun: ExecuteRun = async (run: AppRun, send, signal) => {
 };
 
 /** The selected profile's application folders, made and written before a run reaches the model (F50). */
-const folders = createApplicationFolders(profileStore);
+const folders = createApplicationFolders(profileRepository, () => new Date(), randomUUID);
 
 // One registry for the whole server, kept on globalThis so hot reload doesn't duplicate it.
 const server = globalThis as typeof globalThis & { resumeRuns?: RunRegistry };
@@ -74,7 +76,7 @@ export function runRegistry(): RunRegistry {
 
 /** The selected profile, or the response that says there is none. */
 export async function selectedProfile(): Promise<{ slug: string } | { error: Response }> {
-  const slug = await readSelectedProfile((await profileStore().listProfiles()).slugs);
+  const slug = await readSelectedProfile((await profileRepository().listProfiles()).slugs);
   return slug ? { slug } : { error: Response.json({ error: "Choose a profile first." }, { status: 400 }) };
 }
 
@@ -82,7 +84,7 @@ export async function selectedProfile(): Promise<{ slug: string } | { error: Res
 async function readyProfile(): Promise<{ slug: string } | { error: Response }> {
   const selected = await selectedProfile();
   if ("error" in selected) return selected;
-  const loaded = await profileStore().loadProfile(selected.slug);
+  const loaded = await profileRepository().loadProfile(selected.slug);
   if (!loaded.ok) return { error: Response.json({ error: "Fix the profile's problems first." }, { status: 400 }) };
   return selected;
 }
@@ -163,7 +165,7 @@ async function pasteInto(slug: string, id: string, posting: string, hasText: str
   const refused = (error: string) => Response.json({ error }, { status: 409 });
   if (!isApplicationId(id)) return unknown();
   const file = `applications/${id}/job.md`;
-  const source = await profileStore().readApplicationFile(slug, id, "job.md");
+  const source = await profileRepository().readApplicationFile(slug, id, "job.md");
   if (source === null) return unknown();
   const job = validateMarkdownFile(jobSchema, file, source);
   if (!job.ok) return refused(`${job.error.file} has problems: ${job.error.problems.join("; ")}`);
@@ -238,7 +240,7 @@ export async function enqueueLinks(links: readonly ListedLink[]): Promise<Respon
  * one's generation finished (Art. III.7, F50).
  */
 async function readSavedLinks(slug: string): Promise<ReturnType<typeof savedLinks>> {
-  const store = profileStore();
+  const store = profileRepository();
   const ids = await store.listApplications(slug);
   const files = await Promise.all(
     ids.map(async (id) => {
@@ -259,7 +261,7 @@ async function readSavedLinks(slug: string): Promise<ReturnType<typeof savedLink
  * a job.md that is missing or not valid, which is left as it is (Art. IV.6).
  */
 async function startAgain(slug: string, id: string, unarchive: boolean): Promise<{ runId: string } | { error: FileError }> {
-  const store = profileStore();
+  const store = profileRepository();
   const file = `applications/${id}/job.md`;
   const source = await store.readApplicationFile(slug, id, "job.md");
   if (source === null) return { error: { file, problems: ["the file doesn't exist"] } };

@@ -2,12 +2,12 @@ import { cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "n
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createFsProfileStore } from "./profile-store";
+import { createFsProfileRepository } from "./profile-repository";
 
 const EXAMPLE_PROFILES = path.resolve("example-profiles");
 
-describe("createFsProfileStore with example-profiles", () => {
-  const store = createFsProfileStore(EXAMPLE_PROFILES);
+describe("createFsProfileRepository with example-profiles", () => {
+  const store = createFsProfileRepository(EXAMPLE_PROFILES);
 
   it("lists the example profile", async () => {
     expect(await store.listProfiles()).toEqual({ slugs: ["jane-doe"], invalidNames: [] });
@@ -27,7 +27,7 @@ describe("createFsProfileStore with example-profiles", () => {
   });
 });
 
-describe("createFsProfileStore in a scratch folder", () => {
+describe("createFsProfileRepository in a scratch folder", () => {
   let profilesDir: string;
   let profileDir: string;
 
@@ -42,7 +42,7 @@ describe("createFsProfileStore in a scratch folder", () => {
   });
 
   it("returns no profiles when the profiles folder does not exist", async () => {
-    const store = createFsProfileStore(path.join(profilesDir, "missing"));
+    const store = createFsProfileRepository(path.join(profilesDir, "missing"));
 
     expect(await store.listProfiles()).toEqual({ slugs: [], invalidNames: [] });
   });
@@ -52,14 +52,14 @@ describe("createFsProfileStore in a scratch folder", () => {
     await mkdir(path.join(profilesDir, ".trash"));
     await writeFile(path.join(profilesDir, "notes.md"), "");
 
-    expect(await createFsProfileStore(profilesDir).listProfiles()).toEqual({
+    expect(await createFsProfileRepository(profilesDir).listProfiles()).toEqual({
       slugs: ["jane-doe"],
       invalidNames: ["John Smith"],
     });
   });
 
   it.each(["../jane-doe", "Jane-Doe", "jane/doe", ""])("refuses the profile name %j", async (slug) => {
-    await expect(createFsProfileStore(profilesDir).loadProfile(slug)).rejects.toThrow("Invalid profile name");
+    await expect(createFsProfileRepository(profilesDir).loadProfile(slug)).rejects.toThrow("Invalid profile name");
   });
 
   it("skips imports and applications", async () => {
@@ -68,14 +68,14 @@ describe("createFsProfileStore in a scratch folder", () => {
     await mkdir(path.join(profileDir, "applications", "2026-11-05-globex-dev"), { recursive: true });
     await writeFile(path.join(profileDir, "applications", "2026-11-05-globex-dev", "job.md"), "not frontmatter");
 
-    expect((await createFsProfileStore(profilesDir).loadProfile("jane-doe")).ok).toBe(true);
+    expect((await createFsProfileRepository(profilesDir).loadProfile("jane-doe")).ok).toBe(true);
   });
 
   it("reports invalid files and symlinks with their paths", async () => {
     await writeFile(path.join(profileDir, "experience", "2020-01-x.md"), "---\nrole: Dev\n---\n");
     await symlink(path.join(profileDir, "personal.md"), path.join(profileDir, "extras", "link.md"));
 
-    expect(await createFsProfileStore(profilesDir).loadProfile("jane-doe")).toEqual({
+    expect(await createFsProfileRepository(profilesDir).loadProfile("jane-doe")).toEqual({
       ok: false,
       errors: [
         {
@@ -89,7 +89,7 @@ describe("createFsProfileStore in a scratch folder", () => {
 
   describe("replaceProfileFile", () => {
     it("replaces a profile file and leaves no temp file and no other change behind", async () => {
-      const store = createFsProfileStore(profilesDir);
+      const store = createFsProfileRepository(profilesDir);
       const before = await readdir(profileDir, { recursive: true });
       const summary = await readFile(path.join(profileDir, "summary.md"), "utf8");
 
@@ -101,7 +101,7 @@ describe("createFsProfileStore in a scratch folder", () => {
     });
 
     it("replaces a file in an item folder", async () => {
-      const store = createFsProfileStore(profilesDir);
+      const store = createFsProfileRepository(profilesDir);
       const [file] = await readdir(path.join(profileDir, "experience"));
 
       await store.replaceProfileFile("jane-doe", `experience/${file}`, "changed");
@@ -125,14 +125,14 @@ describe("createFsProfileStore in a scratch folder", () => {
       await mkdir(path.join(profilesDir, "other"));
       await writeFile(path.join(profilesDir, "other", "skills.md"), "theirs");
 
-      await expect(createFsProfileStore(profilesDir).replaceProfileFile("jane-doe", file, "x")).rejects.toThrow(
+      await expect(createFsProfileRepository(profilesDir).replaceProfileFile("jane-doe", file, "x")).rejects.toThrow(
         "Not a profile file",
       );
       expect(await readFile(path.join(profilesDir, "other", "skills.md"), "utf8")).toBe("theirs");
     });
 
     it("refuses an invalid profile name", async () => {
-      await expect(createFsProfileStore(profilesDir).replaceProfileFile("../other", "skills.md", "x")).rejects.toThrow(
+      await expect(createFsProfileRepository(profilesDir).replaceProfileFile("../other", "skills.md", "x")).rejects.toThrow(
         "Invalid profile name",
       );
     });
@@ -140,7 +140,7 @@ describe("createFsProfileStore in a scratch folder", () => {
     it("doesn't create a file that doesn't exist", async () => {
       await rm(path.join(profileDir, "skills.md"));
 
-      await expect(createFsProfileStore(profilesDir).replaceProfileFile("jane-doe", "skills.md", "x")).rejects.toThrow(
+      await expect(createFsProfileRepository(profilesDir).replaceProfileFile("jane-doe", "skills.md", "x")).rejects.toThrow(
         "skills.md doesn't exist",
       );
       expect(await readdir(profileDir)).not.toContain("skills.md");
@@ -155,7 +155,7 @@ describe("createFsProfileStore in a scratch folder", () => {
       await symlink(path.join(other, "skills.md"), path.join(profileDir, "skills.md"));
       await rm(path.join(profileDir, "experience"), { recursive: true });
       await symlink(path.join(other, "experience"), path.join(profileDir, "experience"));
-      const store = createFsProfileStore(profilesDir);
+      const store = createFsProfileRepository(profilesDir);
 
       await expect(store.replaceProfileFile("jane-doe", "skills.md", "x")).rejects.toThrow("doesn't exist");
       await expect(store.replaceProfileFile("jane-doe", "experience/2020-01-x.md", "x")).rejects.toThrow("doesn't exist");
@@ -170,7 +170,7 @@ describe("createFsProfileStore in a scratch folder", () => {
     const OTHER = "9c0d4e2a-7b1f-4a3c-8e5d-6f2a1b0c9d8e";
 
     it("creates the folder named by its UUID with its files", async () => {
-      const store = createFsProfileStore(profilesDir);
+      const store = createFsProfileRepository(profilesDir);
 
       await store.createApplication("jane-doe", ID, files);
 
@@ -180,7 +180,7 @@ describe("createFsProfileStore in a scratch folder", () => {
     });
 
     it("never reuses an existing folder (F50)", async () => {
-      const store = createFsProfileStore(profilesDir);
+      const store = createFsProfileRepository(profilesDir);
       await store.createApplication("jane-doe", ID, files);
 
       await expect(store.createApplication("jane-doe", ID, { "job.md": "replacement" })).rejects.toThrow(`Application ${ID} already exists`);
@@ -190,20 +190,20 @@ describe("createFsProfileStore in a scratch folder", () => {
     it("creates the applications folder when the profile has none yet", async () => {
       await rm(path.join(profileDir, "applications"), { recursive: true, force: true });
 
-      await createFsProfileStore(profilesDir).createApplication("jane-doe", ID, files);
+      await createFsProfileRepository(profilesDir).createApplication("jane-doe", ID, files);
 
       expect(await readdir(path.join(profileDir, "applications"))).toEqual([ID]);
     });
 
     it("leaves the profile itself valid", async () => {
-      const store = createFsProfileStore(profilesDir);
+      const store = createFsProfileRepository(profilesDir);
       await store.createApplication("jane-doe", ID, files);
 
       expect((await store.loadProfile("jane-doe")).ok).toBe(true);
     });
 
     it("lists the saved applications' folders, new and old names, never a file, a symlink or another name", async () => {
-      const store = createFsProfileStore(profilesDir);
+      const store = createFsProfileRepository(profilesDir);
       const applications = path.join(profileDir, "applications");
       await rm(applications, { recursive: true, force: true });
       expect(await store.listApplications("jane-doe")).toEqual([]);
@@ -222,7 +222,7 @@ describe("createFsProfileStore in a scratch folder", () => {
     });
 
     it("reads a file back, or null when it doesn't exist, under a new or an old name", async () => {
-      const store = createFsProfileStore(profilesDir);
+      const store = createFsProfileRepository(profilesDir);
       await store.createApplication("jane-doe", ID, files);
       const old = "2026-11-08-globex-dev";
       await mkdir(path.join(profileDir, "applications", old));
@@ -235,7 +235,7 @@ describe("createFsProfileStore in a scratch folder", () => {
     });
 
     it("adds a file to an existing application", async () => {
-      const store = createFsProfileStore(profilesDir);
+      const store = createFsProfileRepository(profilesDir);
       await store.createApplication("jane-doe", ID, files);
 
       await store.addApplicationFile("jane-doe", ID, "resume.md", "---\nstatus: draft\n---\n");
@@ -249,7 +249,7 @@ describe("createFsProfileStore in a scratch folder", () => {
     });
 
     it("never overwrites an existing file", async () => {
-      const store = createFsProfileStore(profilesDir);
+      const store = createFsProfileRepository(profilesDir);
       await store.createApplication("jane-doe", ID, files);
 
       await expect(store.addApplicationFile("jane-doe", ID, "job.md", "replacement")).rejects.toThrow(
@@ -260,7 +260,7 @@ describe("createFsProfileStore in a scratch folder", () => {
     });
 
     it("replaces an existing file and leaves no temp file behind", async () => {
-      const store = createFsProfileStore(profilesDir);
+      const store = createFsProfileRepository(profilesDir);
       await store.createApplication("jane-doe", ID, files);
 
       await store.replaceApplicationFile("jane-doe", ID, "analysis.md", "---\nmodel: other\n---\n");
@@ -270,7 +270,7 @@ describe("createFsProfileStore in a scratch folder", () => {
     });
 
     it("doesn't create a file when asked to replace one that doesn't exist", async () => {
-      const store = createFsProfileStore(profilesDir);
+      const store = createFsProfileRepository(profilesDir);
       await store.createApplication("jane-doe", ID, files);
 
       await expect(store.replaceApplicationFile("jane-doe", ID, "resume.md", "x")).rejects.toThrow(
@@ -280,14 +280,14 @@ describe("createFsProfileStore in a scratch folder", () => {
     });
 
     it.each(["../../other/x", "2026-11-09-Globex", "jane-doe", `../${ID}`, ID.toUpperCase()])("refuses the application name %j", async (id) => {
-      const store = createFsProfileStore(profilesDir);
+      const store = createFsProfileRepository(profilesDir);
 
       await expect(store.readApplicationFile("jane-doe", id, "job.md")).rejects.toThrow("Invalid application name");
       await expect(store.createApplication("jane-doe", id, files)).rejects.toThrow("Invalid application name");
     });
 
     it("makes a new folder only under a UUID, never under an old dated name", async () => {
-      await expect(createFsProfileStore(profilesDir).createApplication("jane-doe", "2026-11-09-globex-dev", files)).rejects.toThrow(
+      await expect(createFsProfileRepository(profilesDir).createApplication("jane-doe", "2026-11-09-globex-dev", files)).rejects.toThrow(
         "Invalid application name",
       );
       expect(await readdir(path.join(profileDir, "applications"))).not.toContain("2026-11-09-globex-dev");
@@ -295,7 +295,7 @@ describe("createFsProfileStore in a scratch folder", () => {
 
     describe("deleting and renaming (F50)", () => {
       /** An application with a file in its archive/, like one whose resume was regenerated. */
-      async function withArchive(store: ReturnType<typeof createFsProfileStore>, id: string) {
+      async function withArchive(store: ReturnType<typeof createFsProfileRepository>, id: string) {
         await store.createApplication("jane-doe", id, files);
         await mkdir(path.join(profileDir, "applications", id, "archive", "01"), { recursive: true });
         await writeFile(path.join(profileDir, "applications", id, "archive", "01", "resume.md"), "earlier");
@@ -310,7 +310,7 @@ describe("createFsProfileStore in a scratch folder", () => {
       }
 
       it("deletes an application's folder with everything in it, and nothing else", async () => {
-        const store = createFsProfileStore(profilesDir);
+        const store = createFsProfileRepository(profilesDir);
         await withArchive(store, ID);
         await store.createApplication("jane-doe", OTHER, files);
         const before = await store.listApplications("jane-doe");
@@ -323,7 +323,7 @@ describe("createFsProfileStore in a scratch folder", () => {
       });
 
       it("deletes an old dated folder too", async () => {
-        const store = createFsProfileStore(profilesDir);
+        const store = createFsProfileRepository(profilesDir);
         await mkdir(path.join(profileDir, "applications", "2026-11-08-globex-dev"));
         await writeFile(path.join(profileDir, "applications", "2026-11-08-globex-dev", "job.md"), "old");
 
@@ -333,7 +333,7 @@ describe("createFsProfileStore in a scratch folder", () => {
       });
 
       it("renames a folder to a new UUID with everything in it, its archive/ included", async () => {
-        const store = createFsProfileStore(profilesDir);
+        const store = createFsProfileRepository(profilesDir);
         const old = "2026-11-08-globex-dev";
         await mkdir(path.join(profileDir, "applications", old, "archive", "01"), { recursive: true });
         await writeFile(path.join(profileDir, "applications", old, "job.md"), "job");
@@ -348,7 +348,7 @@ describe("createFsProfileStore in a scratch folder", () => {
       });
 
       it("never renames over an existing folder, or to a name that isn't a UUID", async () => {
-        const store = createFsProfileStore(profilesDir);
+        const store = createFsProfileRepository(profilesDir);
         await withArchive(store, ID);
         await mkdir(path.join(profileDir, "applications", OTHER));
 
@@ -359,14 +359,14 @@ describe("createFsProfileStore in a scratch folder", () => {
       });
 
       it.each(["../../john-roe/applications/x", `../${ID}`, "jane-doe", ""])("refuses the application name %j", async (id) => {
-        const store = createFsProfileStore(profilesDir);
+        const store = createFsProfileRepository(profilesDir);
 
         await expect(store.deleteApplication("jane-doe", id)).rejects.toThrow("Invalid application name");
         await expect(store.renameApplication("jane-doe", id, OTHER)).rejects.toThrow("Invalid application name");
       });
 
       it("refuses an application that doesn't exist, and another profile's name", async () => {
-        const store = createFsProfileStore(profilesDir);
+        const store = createFsProfileRepository(profilesDir);
 
         await expect(store.deleteApplication("jane-doe", ID)).rejects.toThrow(`Application ${ID} doesn't exist`);
         await expect(store.renameApplication("jane-doe", ID, OTHER)).rejects.toThrow(`Application ${ID} doesn't exist`);
@@ -374,7 +374,7 @@ describe("createFsProfileStore in a scratch folder", () => {
       });
 
       it("never follows a symlinked application folder into another profile", async () => {
-        const store = createFsProfileStore(profilesDir);
+        const store = createFsProfileRepository(profilesDir);
         const target = await theirs();
         await symlink(target, path.join(profileDir, "applications", OTHER));
 
@@ -384,7 +384,7 @@ describe("createFsProfileStore in a scratch folder", () => {
       });
 
       it("never follows a symlinked applications folder into another profile", async () => {
-        const store = createFsProfileStore(profilesDir);
+        const store = createFsProfileRepository(profilesDir);
         const target = await theirs();
         await rm(path.join(profileDir, "applications"), { recursive: true, force: true });
         await symlink(path.dirname(target), path.join(profileDir, "applications"));

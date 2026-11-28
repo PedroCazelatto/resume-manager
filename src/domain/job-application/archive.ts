@@ -5,7 +5,7 @@ import { jobSchema } from "./schemas";
 
 // An application keeps its archived state in its job.md, as `archived_at`, so it stays archived
 // after a restart (F48). These functions only compute the new file; the app writes it through
-// ProfileStore, atomically (Art. IV.8).
+// ProfileRepository, atomically (Art. IV.8).
 
 export type JobChange =
   | { ok: true; source: string }

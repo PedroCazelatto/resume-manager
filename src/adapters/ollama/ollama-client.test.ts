@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { LlmError } from "@/ports/llm-client";
-import type { OllamaSettings } from "./config";
+import type { OllamaSettings } from "../config";
 import { createOllamaClient } from "./ollama-client";
 
 const settings: OllamaSettings = {

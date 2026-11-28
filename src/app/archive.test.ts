@@ -2,7 +2,7 @@ import { cp, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createFsProfileStore } from "@/adapters/profile-store";
+import { createFsProfileRepository } from "@/adapters/fs/profile-repository";
 import { parseFrontmatter } from "@/domain/shared/markdown/frontmatter";
 import type { FetchedPosting } from "@/ports/job-fetcher";
 import { archiveApplication, archiveRun, deleteApplication, restoreApplication, restoreRun } from "./archive";
@@ -12,14 +12,12 @@ import { enqueueLinks, runRegistry } from "./run";
 // reached and nothing is fetched, so no test touches the network (Art. IX.2).
 const app = vi.hoisted(() => ({ profilesDir: "", modelHangs: false }));
 
-vi.mock("@/app/profiles", () => ({
-  profileStore: () => createFsProfileStore(app.profilesDir),
-  readSelectedProfile: async () => "jane-doe",
-}));
-vi.mock("@/adapters/job-fetcher", () => ({
+vi.mock("@/composition/profiles", () => ({ profileRepository: () => createFsProfileRepository(app.profilesDir) }));
+vi.mock("@/app/profiles", () => ({ readSelectedProfile: async () => "jane-doe" }));
+vi.mock("@/adapters/http/job-fetcher", () => ({
   createJobFetcher: () => ({ fetchPosting: () => new Promise<FetchedPosting>(() => {}) }),
 }));
-vi.mock("@/app/llm", () => ({
+vi.mock("@/composition/llm", () => ({
   llmClient: () => {
     if (!app.modelHangs) throw new Error("No model in these tests.");
     // A model call that never returns, so the run stays running and the next one waits.

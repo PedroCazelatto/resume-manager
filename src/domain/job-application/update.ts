@@ -8,7 +8,7 @@ import { jobSchema } from "./schemas";
 // (Art. IV.8, F50): each old job.md is rewritten to the new fields (F46), each application
 // without a link is deleted, and each folder named <YYYY-MM-DD>-<company>-<role> is renamed to
 // a new random UUID. These functions only list what the update will do and compute each new
-// job.md; the app deletes, rewrites and renames through ProfileStore, in the selected profile
+// job.md; the app deletes, rewrites and renames through ProfileRepository, in the selected profile
 // only (Art. III.7).
 
 /** A saved application as the update reads it: its folder name and its job.md, null when it has none. */
