@@ -136,18 +136,8 @@ function ActionButton({
 }) {
   const variant = main ? "default" : "outline";
   if (action === "view-pdf") {
-    const blockers = card.printBlockers ?? [];
-    // A resume that can't be printed yet doesn't open as a printable PDF (Art. VI.7), as the
-    // resume's "Print / Save as PDF" stays disabled.
-    if (blockers.length > 0) {
-      return (
-        <span title={`Printing unlocks when: ${blockers.join("; ")}.`}>
-          <Button variant={variant} size="sm" disabled>
-            View PDF
-          </Button>
-        </span>
-      );
-    }
+    // Offered only once the resume can be printed (Art. VI.7, F60); the editor's disabled
+    // "Print / Save as PDF" says why until then.
     return (
       <Button
         variant={variant}

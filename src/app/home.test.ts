@@ -51,7 +51,8 @@ describe("readHome (F55)", () => {
     expect(runs).toEqual([]);
     expect(list).toEqual([NEWEST, OLDEST].map((key) => expect.objectContaining({ key })));
     expect(list.find((card) => card.key === UNFINISHED)).toMatchObject({ title: "Senior Backend Engineer", company: "Globex Corporation", state: "cancelled", main: "try-again" });
-    expect(list.find((card) => card.key === FINISHED)).toMatchObject({ title: "Senior Backend Engineer", company: "Globex Ltd", state: "draft", main: "view-pdf" });
+    // The example's draft has a pending implied skill and open failed checks, so no View PDF yet (F60).
+    expect(list.find((card) => card.key === FINISHED)).toMatchObject({ title: "Senior Backend Engineer", company: "Globex Ltd", state: "draft", tone: "blue", actions: [], main: null });
   });
 
   it("adds the runs in memory: an Indeed link that needs its text comes first", async () => {

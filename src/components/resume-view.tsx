@@ -45,12 +45,12 @@ export function InferenceList({ id, inferences, options, files }: Props) {
             <SourceFiles sources={inference.sources} files={files} />
             <div className="mt-1 flex flex-wrap gap-2">
               <form action={decideInference.bind(null, id, inference.skill, "approved")}>
-                <Button type="submit" variant="outline" size="sm" disabled={inference.status === "approved"}>
+                <Button type="submit" variant="success" size="sm" disabled={inference.status === "approved"}>
                   Approve
                 </Button>
               </form>
               <form action={decideInference.bind(null, id, inference.skill, "rejected")}>
-                <Button type="submit" variant="outline" size="sm" disabled={inference.status === "rejected"}>
+                <Button type="submit" variant="destructive" size="sm" disabled={inference.status === "rejected"}>
                   Reject
                 </Button>
               </form>

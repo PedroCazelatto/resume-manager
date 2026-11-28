@@ -3,6 +3,7 @@ import { ArchiveIcon } from "@phosphor-icons/react/dist/ssr/Archive";
 import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr/CaretDown";
 import { CaretUpIcon } from "@phosphor-icons/react/dist/ssr/CaretUp";
 import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check";
+import { InfoIcon } from "@phosphor-icons/react/dist/ssr/Info";
 import { ListIcon } from "@phosphor-icons/react/dist/ssr/List";
 import { MoonIcon } from "@phosphor-icons/react/dist/ssr/Moon";
 import { PlusIcon } from "@phosphor-icons/react/dist/ssr/Plus";
@@ -19,6 +20,7 @@ const ICONS = {
   "caret-down": CaretDownIcon,
   "caret-up": CaretUpIcon,
   check: CheckIcon,
+  info: InfoIcon,
   list: ListIcon,
   moon: MoonIcon,
   plus: PlusIcon,

@@ -42,8 +42,11 @@ export type CardState =
   | "ready"
   | "has problems";
 
-/** The status colours (F35): running and finished green, failed red, needing the posting's text amber, the others grey. */
-export type CardTone = "green" | "amber" | "red" | "neutral";
+/**
+ * The status colours (F35, F60): running and ready green; blue while it waits for the user
+ * (a draft to review, or the posting's text to paste); failed and has problems red; the others grey.
+ */
+export type CardTone = "green" | "blue" | "red" | "neutral";
 
 /**
  * What a resume can do: remove a link of the fetch queue, cancel a waiting run, try it again,
@@ -86,8 +89,6 @@ export interface ResumeCard {
    * to its application, when no run of it is in memory (after a restart).
    */
   pasteTo?: "run" | "application";
-  /** Why "View PDF" can't open the printable resume yet; empty once it can (Art. VI.7). */
-  printBlockers?: string[];
 }
 
 const KIND_LABELS: Partial<Record<RunKind, ResumeCard["label"]>> = { retry: "Try again", verify: "Verify again" };
@@ -111,9 +112,10 @@ function deriveCard(key: string, app: ApplicationSummary | undefined, run: HomeR
   } else if (hasProblems) {
     [state, tone] = ["has problems", "red"];
   } else if (finished) {
-    [state, tone] = [app?.resumeStatus ?? "draft", "green"];
+    state = app?.resumeStatus ?? "draft";
+    tone = state === "ready" ? "green" : "blue";
   } else if (run?.status === "failed") {
-    [state, tone] = run.fetchFailed ? ["needs the posting's text", "amber"] : ["failed", "red"];
+    [state, tone] = run.fetchFailed ? ["needs the posting's text", "blue"] : ["failed", "red"];
   } else {
     // Cancelled, or not in memory any more: nothing restarts by itself after a restart (F50).
     [state, tone] = ["cancelled", "neutral"];
@@ -128,7 +130,8 @@ function deriveCard(key: string, app: ApplicationSummary | undefined, run: HomeR
   // fetch its link; its text is pasted instead. An Indeed link was never requested anyway (F47).
   if (usable && !finished && !needsText && (app ? true : run?.retryable === true)) can.add("try-again");
   if (needsText) can.add("paste");
-  if (finished && !hasProblems) can.add("view-pdf");
+  // "View PDF" is offered only once the resume can be printed (Art. VI.7, F60).
+  if (finished && !hasProblems && (app?.printBlockers ?? []).length === 0) can.add("view-pdf");
 
   const main = mainAction(state, can, finished);
   const actions = [...(main ? [main] : []), ...ACTION_ORDER.filter((action) => can.has(action) && action !== main)];
@@ -153,7 +156,6 @@ function deriveCard(key: string, app: ApplicationSummary | undefined, run: HomeR
     actions,
     main,
     ...(can.has("paste") ? { pasteTo: run?.fetchFailed ? "run" : "application" } : {}),
-    ...(can.has("view-pdf") && app?.printBlockers ? { printBlockers: app.printBlockers } : {}),
   };
 }
 

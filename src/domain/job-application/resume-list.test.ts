@@ -55,21 +55,25 @@ describe("resumeList (F55)", () => {
       warnings: {},
       actions: ["view-pdf"],
       main: "view-pdf",
-      printBlockers: [],
     });
   });
 
-  it("names a draft and why it can't be printed yet (Art. VI.7)", () => {
+  it("shows a draft in blue, waiting for the user, with no View PDF while it can't be printed (Art. VI.7, F60)", () => {
     const [draft] = resumeList([finishedApp("a", { resumeStatus: "draft", printBlockers: ["you approve or reject every implied skill"] })], []);
 
-    expect(draft).toMatchObject({ state: "draft", tone: "green", main: "view-pdf", printBlockers: ["you approve or reject every implied skill"] });
+    expect(draft).toMatchObject({ state: "draft", tone: "blue", actions: [], main: null });
+  });
+
+  it("offers View PDF once the resume can be printed, even while it is still a draft", () => {
+    const [draft] = resumeList([finishedApp("a", { resumeStatus: "draft", printBlockers: [] })], []);
+
+    expect(draft).toMatchObject({ state: "draft", tone: "blue", actions: ["view-pdf"], main: "view-pdf" });
   });
 
   it("offers nothing on an application with an invalid file, whose page names it (Art. IV.6)", () => {
     const [broken] = resumeList([finishedApp("a", { problems: [PROBLEM("a", "verification.md")] })], []);
 
     expect(broken).toMatchObject({ state: "has problems", tone: "red", actions: [], main: null });
-    expect(broken.printBlockers).toBeUndefined();
   });
 
   it("never offers Open, Archive, Restore or Delete, and ignores archived_at (F56)", () => {
@@ -123,7 +127,7 @@ describe("resumeList (F55)", () => {
     it("asks for the posting's text after a failed fetch, sent to the run, with no Try again while fetching is off (F61)", () => {
       const [card] = resumeList([app("a", { hasText: false })], [run("r1", { applicationId: "a", status: "failed", fetchFailed: true })]);
 
-      expect(card).toMatchObject({ state: "needs the posting's text", tone: "amber", actions: ["paste"], main: "paste", pasteTo: "run" });
+      expect(card).toMatchObject({ state: "needs the posting's text", tone: "blue", actions: ["paste"], main: "paste", pasteTo: "run" });
     });
 
     it("never tries an Indeed link again: Cancel while it waits for its text, then Paste the text (F47, F26)", () => {

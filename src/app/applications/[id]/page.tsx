@@ -5,9 +5,7 @@ import { FileProblems } from "@/components/file-problems";
 import { ResumeTop } from "@/components/resume-top";
 import { ResumeEditor } from "@/components/resume-editor";
 import { InferenceList } from "@/components/resume-view";
-import { SectionCard } from "@/components/section-card";
 import { SourceList } from "@/components/source-list";
-import { StatusBadge } from "@/components/status-badge";
 import type { ActiveRun } from "@/components/use-active-run";
 import { Card, CardContent } from "@/components/ui/card";
 import { VerificationView } from "@/components/verification-view";
@@ -160,20 +158,13 @@ async function Application({ params }: { params: Promise<{ id: string }> }) {
           />
         </div>
         <div className="space-y-6">
-          <SectionCard
-            title="Resume"
-            description={languageName(resume.data.language)}
-            action={
-              <StatusBadge tone={resume.data.status === "ready" ? "green" : "amber"}>{resume.data.status}</StatusBadge>
-            }
-          />
           <InferenceList
             id={id}
             inferences={resume.data.inferences}
             options={profile?.ok ? skillOptions(resume.data, profile.profile) : {}}
             files={citedFiles}
           />
-          {verification?.ok && <VerificationView id={id} verification={verification.data} />}
+          {verification?.ok && <VerificationView id={id} verification={verification.data} resume={resume.data} />}
           <SourceList items={sourcedItems} files={citedFiles} />
           {details}
         </div>

@@ -1,5 +1,6 @@
 import { StatusBadge, type Tone } from "@/components/status-badge";
 import { SectionCard } from "@/components/section-card";
+import { SourcesTooltip } from "@/components/sources-tooltip";
 import type { Analysis, Requirement } from "@/domain/job-application/schemas";
 
 const STATUS_TONE: Record<Requirement["status"], Tone> = {
@@ -8,7 +9,7 @@ const STATUS_TONE: Record<Requirement["status"], Tone> = {
   missing: "red",
 };
 
-/** The fit/gap table: must-haves first, each with its match, sources and note (F12). */
+/** The fit/gap table: must-haves first, each with its match and note, its sources behind an 'i' (F12, F60). */
 export function AnalysisView({ analysis }: { analysis: Analysis }) {
   const requirements = [...analysis.requirements].sort(
     (a, b) => Number(a.importance === "nice-to-have") - Number(b.importance === "nice-to-have"),
@@ -43,9 +44,7 @@ export function AnalysisView({ analysis }: { analysis: Analysis }) {
                 </td>
                 <td className="py-2">
                   {r.note}
-                  {r.sources.length > 0 && (
-                    <div className="font-mono text-xs break-all text-muted-foreground">{r.sources.join(", ")}</div>
-                  )}
+                  {r.sources.length > 0 && <SourcesTooltip sources={r.sources} />}
                 </td>
               </tr>
             ))}

@@ -13,7 +13,8 @@ export interface SourcedItem {
   sources: string[];
 }
 
-const EXTRA_SECTIONS: Record<keyof ResumeContent["extras"], string> = {
+/** The name of each kind of extra, as the Sources list and the verification's places say it. */
+export const EXTRA_SECTIONS: Record<keyof ResumeContent["extras"], string> = {
   volunteering: "Volunteering",
   award: "Award",
   publication: "Publication",
