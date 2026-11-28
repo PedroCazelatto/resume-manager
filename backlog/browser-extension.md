@@ -63,4 +63,4 @@ Indeed is one of the two job sites that must work. It blocks every request the a
 - Decided 2026-11-17 (the user): "We will use the browser extension (until I build a way to bypass the Indeed automation blocker)."
 - Decided 2026-11-21 (the user, Indeed rows and "Try again"): "Without the extension, an Indeed row offers only 'Paste the text' and the archive button, with no 'Try again'. With the extension installed, it also offers 'Try again', which asks the extension to read the page again. A link the extension fails to read becomes that same row, showing the reason."
 - Decided 2026-11-21 (the user): moved to the future version. Until it is built, Indeed links become rows that need their text, with "Paste the text" (F47 (Link handling changes decided on 2026-11-17)).
-- Decided 2026-11-28 (the user): fetching is off for the MVP (F61 fetching off); this task stays in the future version ("Stay in the future version").
+- Decided 2026-11-28 (the user): fetching is off for the MVP (F61 (Turn fetching off, and start a resume from a posting's text)); this task stays in the future version ("Stay in the future version").

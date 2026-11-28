@@ -16,11 +16,10 @@ Every task decided on 2026-11-21 is implemented.
 
 Decided 2026-11-28 (the user): the next version simplifies the app and its code. It carries five tasks, built one at a time in this order: "Fix, UI, then restructure", then the profile view in the new structure. All five are since implemented: implied-skill-other-name (F54), sidebar-resume-list (F55), disable-archive-and-update (F56), layered-structure (F57) and view-profile (F58).
 
-Added 2026-11-28 (the user), built in this order: the backlog's migration (Art. X.2, docs only), then F61, then F60. When F59 is built isn't decided yet.
+Added 2026-11-28 (the user), built in this order: the backlog's migration (Art. X.2, docs only), then F61, then F60; both of the first are done. When F59 is built isn't decided yet.
 
-1. [fetching-off.md](fetching-off.md) — Turn fetching off, and start a resume from a posting's text (F61)
-2. [resume-page-changes.md](resume-page-changes.md) — Resume page changes (F60)
-3. [step-timers.md](step-timers.md) — Time each step of a run, and the run's total (F59)
+1. [resume-page-changes.md](resume-page-changes.md) — Resume page changes (F60)
+2. [step-timers.md](step-timers.md) — Time each step of a run, and the run's total (F59)
 
 ## Future version
 
@@ -86,6 +85,7 @@ Finished tasks, by ID and title. Their files are deleted once they are done (con
 - F56 — Disable archiving and the one-time update of old applications
 - F57 — Reorganize the code into domain, use cases, ports and adapters
 - F58 — View the selected profile in the app
+- F61 — Turn fetching off, and start a resume from a posting's text
 - F54 — Keep a run going when an implied skill is named differently in the skills list
 
 ## Out of scope
