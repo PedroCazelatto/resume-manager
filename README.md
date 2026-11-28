@@ -13,7 +13,8 @@ Resumes tailored to each job, written by a local AI model from your own data. No
 - **Verifies every claim.** Code checks employers, institutions, dates, and numbers against your profile, then the model reviews each claim against the files it cites. You fix what failed, or dismiss a false alarm.
 - **Lets you edit and print.** You edit the resume's content with a live preview and save it as a PDF through the browser's print dialog, once nothing is left to review.
 - **Saves every application** in its own folder, and a run that fails can be tried again from its last saved step.
-- **Lists every application on one page,** in three tabs: Ready, Generating (the queue, with the run in progress above it) and Archived. Each row has its main action as a button (View PDF, Try again, Cancel, …) and the others in a menu. Archiving deletes nothing; only an archived application that never finished can be deleted, after you confirm.
+- **Lists every resume in the sidebar,** as cards under your profile and the "Add link" button, newest first. Clicking a card shows that resume's progress and actions (View PDF, Try again, Cancel, Paste the text) at the top of the screen, and the resume, its checks and its analysis below. The home page shows your profile's state and a box for pasting a posting whose link can't be read.
+- **Shows your profile** read-only, from "View profile" under the profile picker: each section's files, with their fields and their text.
 - **Supports multiple profiles** on the same machine.
 
 Planned later: a browser extension that reads Indeed postings, editing a posting or adding a note before trying again, one-click PDF, a profile editor, and CV import.
