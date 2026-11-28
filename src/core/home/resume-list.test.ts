@@ -1,0 +1,188 @@
+import { describe, expect, it } from "vitest";
+import type { ApplicationSummary } from "../application/summary";
+import { resumeList, type HomeRun, type ResumeCard } from "./resume-list";
+
+// Fictional applications and runs (Art. III.5). The IDs stand for application folders' UUIDs.
+
+const app = (id: string, fields: Partial<ApplicationSummary> = {}): ApplicationSummary => ({
+  id,
+  hasText: true,
+  indeed: false,
+  finished: false,
+  problems: [],
+  ...fields,
+});
+const finishedApp = (id: string, fields: Partial<ApplicationSummary> = {}) =>
+  app(id, { finished: true, resumeStatus: "ready", printBlockers: [], ...fields });
+
+const run = (runId: string, fields: Partial<HomeRun> = {}): HomeRun => ({
+  runId,
+  kind: "new",
+  status: "queued",
+  steps: [],
+  warnings: {},
+  retryable: false,
+  fetchFailed: false,
+  stop: null,
+  ...fields,
+});
+const fetching = (runId: string, fields: Partial<HomeRun> = {}) => run(runId, { status: "fetching", stop: "remove", ...fields });
+const waiting = (runId: string, fields: Partial<HomeRun> = {}) => run(runId, { status: "queued", stop: "cancel", ...fields });
+
+const keys = (cards: readonly ResumeCard[]) => cards.map((card) => card.key);
+const card = (cards: readonly ResumeCard[], key: string) => cards.find((c) => c.key === key)!;
+const INDEED = "https://ie.indeed.com/viewjob?jk=1";
+const PROBLEM = (id: string, file: string) => ({ file: `applications/${id}/${file}`, problems: ["must be text"] });
+
+describe("resumeList (F55)", () => {
+  it("makes a card of a finished application, with View PDF as its only action", () => {
+    const [ready] = resumeList(
+      [finishedApp("a", { title: "Backend Engineer", company: "Globex", source: "LinkedIn", url: "https://globex.example/jobs/1", date: "2026-11-21T10:00:00Z" })],
+      [],
+    );
+
+    expect(ready).toEqual({
+      key: "a",
+      applicationId: "a",
+      title: "Backend Engineer",
+      company: "Globex",
+      url: "https://globex.example/jobs/1",
+      date: "2026-11-21T10:00:00Z",
+      state: "ready",
+      tone: "green",
+      active: false,
+      steps: [],
+      warnings: {},
+      actions: ["view-pdf"],
+      main: "view-pdf",
+      printBlockers: [],
+    });
+  });
+
+  it("names a draft and why it can't be printed yet (Art. VI.7)", () => {
+    const [draft] = resumeList([finishedApp("a", { resumeStatus: "draft", printBlockers: ["you approve or reject every implied skill"] })], []);
+
+    expect(draft).toMatchObject({ state: "draft", tone: "green", main: "view-pdf", printBlockers: ["you approve or reject every implied skill"] });
+  });
+
+  it("offers nothing on an application with an invalid file, whose page names it (Art. IV.6)", () => {
+    const [broken] = resumeList([finishedApp("a", { problems: [PROBLEM("a", "verification.md")] })], []);
+
+    expect(broken).toMatchObject({ state: "has problems", tone: "red", actions: [], main: null });
+    expect(broken.printBlockers).toBeUndefined();
+  });
+
+  it("never offers Open, Archive, Restore or Delete, and ignores archived_at (F56)", () => {
+    const cards = resumeList(
+      [finishedApp("finished", { archivedAt: "2026-11-22T11:00:00Z" }), app("cancelled", { archivedAt: "2026-11-22T12:00:00Z" })],
+      [],
+    );
+
+    expect(card(cards, "finished")).toMatchObject({ state: "ready", actions: ["view-pdf"] });
+    expect(card(cards, "cancelled")).toMatchObject({ state: "cancelled", actions: ["try-again"], main: "try-again" });
+    for (const c of cards) expect(c.actions.every((action) => ["remove", "cancel", "try-again", "paste", "view-pdf"].includes(action))).toBe(true);
+  });
+
+  describe("runs in memory", () => {
+    it("shows a link waiting to fetch, then being fetched, with Remove link", () => {
+      const cards = resumeList([], [fetching("r1", { url: "https://acme.example/jobs/1" })]);
+      expect(cards).toEqual([
+        expect.objectContaining({ key: "r1", runId: "r1", url: "https://acme.example/jobs/1", state: "waiting to fetch", tone: "neutral", active: true, actions: ["remove"], main: "remove" }),
+      ]);
+      expect(cards[0].applicationId).toBeUndefined();
+
+      const [started] = resumeList([], [fetching("r1", { steps: [{ step: "fetch", status: "running" }] })]);
+      expect(started).toMatchObject({ state: "fetching the posting", actions: ["remove"], steps: [{ step: "fetch", status: "running" }] });
+    });
+
+    it("shows a waiting run with Cancel and its kind's label", () => {
+      const [card] = resumeList([app("a")], [waiting("r1", { applicationId: "a", kind: "retry" })]);
+
+      expect(card).toMatchObject({ key: "a", runId: "r1", label: "Try again", state: "waiting", tone: "neutral", active: true, actions: ["cancel"], main: "cancel" });
+    });
+
+    it("shows the running run in green, cancelled with the X of its progress rather than an action", () => {
+      const [card] = resumeList([app("a")], [run("r1", { applicationId: "a", status: "running", stop: "cancel", steps: [{ step: "tailor", status: "running" }] })]);
+
+      expect(card).toMatchObject({ state: "running", tone: "green", active: true, actions: [], main: null, steps: [{ step: "tailor", status: "running" }] });
+    });
+
+    it("keeps a failed generation's steps, warnings and error, with Try again (decision 5)", () => {
+      const steps = [
+        { step: "analyse" as const, status: "done" as const },
+        { step: "tailor" as const, status: "running" as const },
+      ];
+      const [card] = resumeList(
+        [app("a")],
+        [run("r1", { applicationId: "a", status: "failed", steps, warnings: { tailor: "This step's prompt is long." }, error: "The model stopped." })],
+      );
+
+      expect(card).toMatchObject({ state: "failed", tone: "red", active: false, steps, warnings: { tailor: "This step's prompt is long." }, error: "The model stopped.", actions: ["try-again"], main: "try-again" });
+    });
+
+    it("asks for the posting's text after a failed fetch, sent to the run, with Try again first", () => {
+      const [card] = resumeList([app("a", { hasText: false })], [run("r1", { applicationId: "a", status: "failed", fetchFailed: true })]);
+
+      expect(card).toMatchObject({ state: "needs the posting's text", tone: "amber", actions: ["try-again", "paste"], main: "try-again", pasteTo: "run" });
+    });
+
+    it("never tries an Indeed link again: Cancel while it waits for its text, then Paste the text (F47, F26)", () => {
+      const needing = resumeList([app("a", { hasText: false, indeed: true, url: INDEED })], [run("r1", { applicationId: "a", url: INDEED, status: "failed", fetchFailed: true, stop: "cancel" })]);
+      expect(needing[0]).toMatchObject({ state: "needs the posting's text", actions: ["cancel", "paste"], main: "cancel" });
+
+      const cancelled = resumeList([app("a", { hasText: false, indeed: true, url: INDEED })], [run("r1", { applicationId: "a", url: INDEED, status: "cancelled", fetchFailed: true })]);
+      expect(cancelled[0]).toMatchObject({ state: "cancelled", actions: ["paste"], main: "paste", pasteTo: "run" });
+    });
+
+    it("lists an unfinished application with no run in memory as cancelled, its text pasted on the application", () => {
+      const cards = resumeList([app("with-text"), app("without-text", { hasText: false })], []);
+
+      expect(card(cards, "with-text")).toMatchObject({ state: "cancelled", actions: ["try-again"], main: "try-again" });
+      expect(card(cards, "without-text")).toMatchObject({ state: "cancelled", actions: ["try-again", "paste"], pasteTo: "application" });
+      expect(card(cards, "without-text").runId).toBeUndefined();
+    });
+
+    it("tries a run without an application again only when the run allows it", () => {
+      const cards = resumeList([], [run("r1", { status: "failed", retryable: true }), run("r2", { status: "failed" })]);
+
+      expect(card(cards, "r1")).toMatchObject({ state: "failed", actions: ["try-again"] });
+      expect(card(cards, "r2")).toMatchObject({ state: "failed", actions: [], main: null });
+    });
+
+    it("shows an application's latest run, and a finished one's Verify again while it runs, keeping View PDF", () => {
+      const cards = resumeList(
+        [finishedApp("a")],
+        [run("r2", { applicationId: "a", kind: "verify", status: "running", stop: "cancel" }), run("r1", { applicationId: "a", status: "done" })],
+      );
+
+      expect(cards).toEqual([expect.objectContaining({ key: "a", runId: "r2", label: "Verify again", state: "running", active: true, actions: ["view-pdf"] })]);
+    });
+  });
+
+  describe("order", () => {
+    it("puts undated cards first, the fetch queue newest added first, then the dated ones newest first", () => {
+      const cards = resumeList(
+        [
+          finishedApp("old", { date: "2026-11-10T10:00:00Z" }),
+          finishedApp("new", { date: "2026-11-21T10:00:00Z" }),
+          app("failed-fetch", { hasText: false }),
+          app("after-restart", { hasText: false }),
+          finishedApp("undated-b"),
+        ],
+        [
+          waiting("r-wait", { applicationId: "new" }),
+          fetching("r-first"),
+          fetching("r-second"),
+          run("r-failed", { applicationId: "failed-fetch", status: "failed", fetchFailed: true }),
+        ],
+      );
+
+      expect(keys(cards)).toEqual(["r-second", "r-first", "failed-fetch", "after-restart", "undated-b", "new", "old"]);
+    });
+
+    it("orders cards with the same date by key", () => {
+      const date = "2026-11-21T10:00:00Z";
+      expect(keys(resumeList([finishedApp("b", { date }), finishedApp("a", { date })], []))).toEqual(["a", "b"]);
+    });
+  });
+});

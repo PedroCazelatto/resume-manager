@@ -1,17 +1,16 @@
 import { Suspense } from "react";
-import { AddLinksDialog } from "@/components/add-links-dialog";
 import { FileProblems } from "@/components/file-problems";
-import { HomeTable } from "@/components/home-table";
+import { PastePostingBox } from "@/components/paste-posting-box";
 import { ProfilePicker } from "@/components/profile-picker";
-import { readHome } from "./home";
 import { profileStore, readSelectedProfile } from "./profiles";
 import { DEFAULT_TEMPLATE, templateStore } from "./templates";
 
-// The home page is one table of the selected profile's applications, with the queue in tabs and
-// a button that adds links (F26).
+// The home page is the main screen with no resume selected (F55): the profile's state and
+// problems, the template's state, and a box for a posting whose link can't be fetched. The
+// resumes are listed in the sidebar. The one-time update of old applications is disabled (F56).
 export default function Home() {
   return (
-    <main className="mx-auto max-w-5xl space-y-6 p-4 md:p-8">
+    <main className="mx-auto max-w-3xl space-y-6 p-4 md:p-8">
       <Suspense fallback={<p className="text-sm text-muted-foreground">Loading profiles…</p>}>
         <ProfileSection />
       </Suspense>
@@ -23,34 +22,23 @@ async function ProfileSection() {
   const store = profileStore();
   const { slugs, invalidNames } = await store.listProfiles();
   const selected = await readSelectedProfile(slugs);
-  const heading = <h1 className="text-2xl font-semibold tracking-tight">Resumes</h1>;
 
   if (slugs.length === 0) {
     return (
-      <div className="space-y-6">
-        {heading}
-        <p className="text-sm">
-          No profiles found in <code className="font-mono">profiles/</code>. Copy{" "}
-          <code className="font-mono">example-profiles/jane-doe</code> there, rename the folder and edit the files.
-        </p>
-      </div>
+      <p className="text-sm">
+        No profiles found in <code className="font-mono">profiles/</code>. Copy{" "}
+        <code className="font-mono">example-profiles/jane-doe</code> there, rename the folder and edit the files.
+      </p>
     );
   }
 
-  // The one-time update of old applications (F50) is disabled in the UI, its code kept (F56).
-  const [result, template, home] = await Promise.all([
+  const [result, template] = await Promise.all([
     selected ? store.loadProfile(selected) : null,
     templateStore().loadTemplate(DEFAULT_TEMPLATE),
-    selected ? readHome(selected) : null,
   ]);
 
   return (
     <div className="space-y-6">
-      {/* The button that adds links sits at the top right (F26). */}
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        {heading}
-        {result?.ok && <AddLinksDialog />}
-      </header>
       {/* The sidebar holds the picker; the page shows it too while no profile is chosen (F35). */}
       {!selected && (
         <div className="max-w-64">
@@ -69,7 +57,7 @@ async function ProfileSection() {
           errors={result.errors}
         />
       )}
-      {result?.ok && home && (
+      {result?.ok && (
         <>
           <div className="space-y-1">
             <p className="text-sm">
@@ -89,8 +77,7 @@ async function ProfileSection() {
               errors={[template.error]}
             />
           )}
-          {/* A new key empties the table when the profile changes (Art. III.7). */}
-          <HomeTable key={selected} initial={home} />
+          <PastePostingBox />
         </>
       )}
     </div>

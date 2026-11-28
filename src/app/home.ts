@@ -1,21 +1,21 @@
 import { APPLICATION_FILES } from "@/core/application/folder";
 import { summarizeApplication, type ApplicationSources } from "@/core/application/summary";
-import { homeTable, type HomeTable } from "@/core/home/table";
+import { resumeList, type ResumeCard } from "@/core/home/resume-list";
 import { profileStore } from "@/app/profiles";
 import { runRegistry } from "@/app/run";
 import type { RunSummary } from "@/app/runs";
 
-// The home page's table (F26), read for the selected profile only (Art. III.7): its applications'
-// files through ProfileStore, and its runs in memory. `GET /api/runs` answers it every time the
-// table refreshes, and the page renders it first.
+// The sidebar's list of resumes (F55), read for the selected profile only (Art. III.7): its
+// applications' files through ProfileStore, and its runs in memory. `GET /api/runs` answers it
+// every time the list refreshes, and a resume's page reads its own card from it first.
 
-/** What the home page shows: the profile's runs, which the notifications follow (F38), and its table. */
+/** What the list shows: the profile's runs, which the notifications follow (F38), and its cards. */
 export interface Home {
   runs: RunSummary[];
-  table: HomeTable;
+  list: ResumeCard[];
 }
 
-/** The profile's runs and table. */
+/** The profile's runs and list of resumes. Archived runs aren't listed while archiving is disabled (F56). */
 export async function readHome(slug: string): Promise<Home> {
   const store = profileStore();
   const ids = await store.listApplications(slug);
@@ -26,7 +26,6 @@ export async function readHome(slug: string): Promise<Home> {
       return summarizeApplication(id, files);
     }),
   );
-  const registry = runRegistry();
-  const runs = registry.list(slug);
-  return { runs, table: homeTable(summaries.filter((summary) => summary !== null), runs, registry.listArchived(slug)) };
+  const runs = runRegistry().list(slug);
+  return { runs, list: resumeList(summaries.filter((summary) => summary !== null), runs) };
 }

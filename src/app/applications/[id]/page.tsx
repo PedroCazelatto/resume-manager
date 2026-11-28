@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AnalysisView } from "@/components/analysis-view";
 import { FileProblems } from "@/components/file-problems";
-import { RetryRun } from "@/components/retry-run";
+import { ResumeTop } from "@/components/resume-top";
 import { ResumeEditor } from "@/components/resume-editor";
 import { InferenceList } from "@/components/resume-view";
 import { SectionCard } from "@/components/section-card";
@@ -25,6 +25,7 @@ import { resumeFileSchema, type ResumeFile } from "@/core/resume/schema";
 import { citedFileTexts, listSourcedItems } from "@/core/resume/sources";
 import { activeRun } from "@/core/runs/reconnect";
 import { verificationSchema } from "@/core/verification/schema";
+import { readHome } from "@/app/home";
 import { profileStore, readSelectedProfile } from "@/app/profiles";
 import { runRegistry } from "@/app/run";
 import type { RunSummary } from "@/app/runs";
@@ -86,11 +87,14 @@ async function Application({ params }: { params: Promise<{ id: string }> }) {
       ? citedFileTexts([...sourcedItems, ...resume.data.inferences], listProfileFiles(profile.profile))
       : null;
 
-  // A run that is working on this application, or waiting for it, is followed again (F39).
-  // Only the selected profile's runs are looked at (Art. III.7).
+  // A "Verify again" that is working on this application, or waiting for it, keeps the editor
+  // busy (F39). Only the selected profile's runs are looked at (Art. III.7).
   const runs = runRegistry().list(slug);
-  const generating = followed(activeRun(runs, id, "resume"));
   const verifying = followed(activeRun(runs, id, "verification"));
+  // The top of the page: the resume's state, its run's progress and its actions, as its card
+  // in the sidebar says them (F55).
+  const card = (await readHome(slug)).list.find((c) => c.applicationId === id) ?? null;
+  const top = <ResumeTop id={id} by="application" initial={card} />;
 
   const header = (
     <header className="space-y-1">
@@ -102,9 +106,6 @@ async function Application({ params }: { params: Promise<{ id: string }> }) {
         {[job.data.location, job.data.language && languageName(job.data.language)].filter(Boolean).join(" · ")}
       </p>
     </header>
-  );
-  const retry = (resume === null || verification === null) && (
-    <RetryRun id={id} needsResume={resume === null} active={generating} />
   );
   const details = (
     <>
@@ -128,7 +129,7 @@ async function Application({ params }: { params: Promise<{ id: string }> }) {
     return (
       <div className="max-w-3xl space-y-6">
         {header}
-        {retry}
+        {top}
         {details}
       </div>
     );
@@ -138,6 +139,7 @@ async function Application({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="space-y-6">
       {header}
+      {top}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start">
         <div className="xl:sticky xl:top-8 xl:max-h-[calc(100svh-4rem)] xl:overflow-y-auto xl:[scrollbar-gutter:stable]">
           <ResumeEditor
@@ -164,7 +166,6 @@ async function Application({ params }: { params: Promise<{ id: string }> }) {
               <StatusBadge tone={resume.data.status === "ready" ? "green" : "amber"}>{resume.data.status}</StatusBadge>
             }
           />
-          {retry}
           <InferenceList
             id={id}
             inferences={resume.data.inferences}
