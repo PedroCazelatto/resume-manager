@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFsProfileRepository } from "@/adapters/fs/profile-repository";
 import type { FetchedPosting } from "@/ports/job-fetcher";
 import { archiveApplication } from "./archive";
-import { readHome } from "./home";
-import { enqueueLinks, runRegistry } from "./run";
+import { readHome, runRegistry } from "@/composition/runs";
+import { enqueueLinks } from "./run";
 
 // The list of resumes read from a scratch copy of the fictional profile (Art. III.5). Nothing is
 // fetched and the model is never reached, so no test touches the network (Art. IX.2).

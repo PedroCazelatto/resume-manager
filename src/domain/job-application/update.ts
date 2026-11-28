@@ -86,3 +86,15 @@ export function planUpdate(applications: readonly SavedApplication[]): UpdatePla
   }
   return plan;
 }
+
+/** What the user was shown and confirmed: the folder names in each list. */
+export interface ShownUpdate {
+  rewrite: string[];
+  rename: string[];
+  delete: string[];
+}
+
+/** The lists of a plan as the page shows them: folder names only. */
+export function shownUpdate(plan: UpdatePlan): ShownUpdate {
+  return { rewrite: plan.rewrite.map(({ id }) => id), rename: plan.rename, delete: plan.delete };
+}

@@ -8,7 +8,8 @@ import type { ListedLink } from "@/domain/posting/links";
 import { isUuidApplicationId } from "@/domain/job-application/folder";
 import { parseFrontmatter, patchFrontmatter } from "@/domain/shared/markdown/frontmatter";
 import { archiveRun } from "./archive";
-import { enqueueLinks, enqueuePasted, enqueueRun, pasteApplication, pasteRun, retryApplication, runRegistry } from "./run";
+import { runRegistry } from "@/composition/runs";
+import { enqueueLinks, enqueuePasted, enqueueRun, pasteApplication, pasteRun, retryApplication } from "./run";
 
 // enqueueLinks runs against a scratch copy of the fictional profile (Art. III.5). The fetcher
 // is answered by hand and the model is never reached, so no test touches the network (Art. IX.2).

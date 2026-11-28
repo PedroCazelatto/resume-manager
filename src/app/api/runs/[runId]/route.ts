@@ -1,4 +1,6 @@
-import { retryRun, runRegistry, selectedProfile } from "@/app/run";
+import { retryRun } from "@/app/run";
+import { runRegistry } from "@/composition/runs";
+import { selectedProfile } from "@/app/http";
 
 /**
  * Stops a run of the selected profile (F48): a link in the fetch queue leaves it and the list,

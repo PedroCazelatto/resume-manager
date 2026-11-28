@@ -6,7 +6,8 @@ import { createFsProfileRepository } from "@/adapters/fs/profile-repository";
 import { parseFrontmatter } from "@/domain/shared/markdown/frontmatter";
 import type { FetchedPosting } from "@/ports/job-fetcher";
 import { archiveApplication, archiveRun, deleteApplication, restoreApplication, restoreRun } from "./archive";
-import { enqueueLinks, runRegistry } from "./run";
+import { runRegistry } from "@/composition/runs";
+import { enqueueLinks } from "./run";
 
 // Archiving runs against a scratch copy of the fictional profile (Art. III.5). The model is never
 // reached and nothing is fetched, so no test touches the network (Art. IX.2).

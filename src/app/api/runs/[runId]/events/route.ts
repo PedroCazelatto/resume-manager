@@ -1,4 +1,5 @@
-import { runRegistry, selectedProfile } from "@/app/run";
+import { runRegistry } from "@/composition/runs";
+import { selectedProfile } from "@/app/http";
 
 /**
  * Streams a run of the selected profile, one JSON event per line: the events so far,

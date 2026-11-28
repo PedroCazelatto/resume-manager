@@ -25,10 +25,10 @@ import { resumeFileSchema, type ResumeFile } from "@/domain/resume/schema";
 import { citedFileTexts, listSourcedItems } from "@/domain/resume/sources";
 import { activeRun } from "@/domain/run/reconnect";
 import { verificationSchema } from "@/domain/verification/schema";
-import { readHome } from "@/app/home";
+import { readHome } from "@/composition/runs";
 import { profileRepository } from "@/composition/profiles";
 import { readSelectedProfile } from "@/app/profiles";
-import { runRegistry } from "@/app/run";
+import { runRegistry } from "@/composition/runs";
 import type { RunSummary } from "@/use-cases/runs/registry";
 import { templateRepository } from "@/composition/templates";
 

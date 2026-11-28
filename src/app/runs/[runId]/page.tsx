@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ResumeTop } from "@/components/resume-top";
-import { readHome } from "@/app/home";
+import { readHome } from "@/composition/runs";
 import { profileRepository } from "@/composition/profiles";
 import { readSelectedProfile } from "@/app/profiles";
 

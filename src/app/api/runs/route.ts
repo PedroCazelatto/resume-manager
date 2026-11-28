@@ -1,5 +1,5 @@
-import { readHome } from "@/app/home";
-import { selectedProfile } from "@/app/run";
+import { readHome } from "@/composition/runs";
+import { selectedProfile } from "@/app/http";
 
 /**
  * The selected profile's runs (the active one, the waiting ones in order, then the finished ones,

@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { profileRepository } from "@/composition/profiles";
 import { readSelectedProfile, writeSelectedProfile } from "./profiles";
-import { applyUpdate, type ShownUpdate } from "./update";
+import type { ShownUpdate } from "@/domain/job-application/update";
+import { updateOperations } from "@/composition/runs";
 
 export async function selectProfile(slug: string): Promise<void> {
   const { slugs } = await profileRepository().listProfiles();
@@ -22,7 +23,7 @@ export async function updateApplications(shown: ShownUpdate): Promise<{ ok: true
   }
   const slug = await readSelectedProfile((await profileRepository().listProfiles()).slugs);
   if (!slug) return { ok: false, problems: ["Choose a profile first."] };
-  const result = await applyUpdate(slug, shown);
+  const result = await updateOperations.applyUpdate(slug, shown);
   revalidatePath("/");
   return result;
 }

@@ -6,8 +6,10 @@ import { createFsProfileRepository } from "@/adapters/fs/profile-repository";
 import { isUuidApplicationId } from "@/domain/job-application/folder";
 import { parseFrontmatter } from "@/domain/shared/markdown/frontmatter";
 import type { FetchedPosting } from "@/ports/job-fetcher";
-import { runRegistry } from "./run";
-import { applyUpdate, readUpdate, shownUpdate } from "./update";
+import { shownUpdate } from "@/domain/job-application/update";
+import { runRegistry, updateOperations } from "@/composition/runs";
+
+const { applyUpdate, readUpdate } = updateOperations;
 
 // The one-time update runs against a scratch copy of the fictional profile (Art. III.5), whose
 // applications are replaced by ones written here, copied from the example's. The model is never

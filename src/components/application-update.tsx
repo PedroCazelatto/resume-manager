@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { updateApplications } from "@/app/actions";
-import type { ShownUpdate } from "@/app/update";
+import type { ShownUpdate } from "@/domain/job-application/update";
 import type { FileError } from "@/domain/shared/markdown/validate";
 import { SectionCard } from "@/components/section-card";
 import { Button } from "@/components/ui/button";

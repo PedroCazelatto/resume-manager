@@ -1,0 +1,57 @@
+import type { LlmClient } from "@/ports/llm-client";
+import { LlmError } from "@/ports/llm-client";
+import type { ProfileRepository } from "@/ports/profile-repository";
+import type { TemplateRepository } from "@/ports/template-repository";
+import { runApplication } from "@/use-cases/pipeline/run";
+import { verifyApplication } from "@/use-cases/pipeline/verify";
+import type { AppRun, ExecuteRun } from "@/use-cases/runs/registry";
+
+export interface ExecuteRunDeps {
+  profiles: () => ProfileRepository;
+  templates: () => TemplateRepository;
+  llm: () => LlmClient;
+  /** The country template every resume uses for now (F11). */
+  template: string;
+  now: () => Date;
+}
+
+/** Does the work of one queued run for its profile: the pipeline, or "Verify again" (F42). */
+export function createExecuteRun({ profiles, templates, llm, template, now }: ExecuteRunDeps): ExecuteRun {
+  return async (run: AppRun, send, signal) => {
+    const store = profiles();
+    const slug = run.profile;
+    const loaded = await store.loadProfile(slug);
+    if (!loaded.ok) throw new Error("Fix the profile's problems first.");
+    // Every file belongs to the run's profile (Art. III.7).
+    const files = {
+      read: (id, file) => store.readApplicationFile(slug, id, file),
+      add: (id, file, content) => store.addApplicationFile(slug, id, file, content),
+      replace: (id, file, content) => store.replaceApplicationFile(slug, id, file, content),
+    } satisfies Parameters<typeof runApplication>[0]["files"];
+    // The application's folder and job.md were made before the run reached the model (F50).
+    const id = run.applicationId;
+
+    try {
+      if (id === undefined) throw new Error("This run has no application folder. Add its link again.");
+      if (run.kind === "verify") {
+        await verifyApplication({ llm: llm(), profile: loaded.profile, files, id, now, send, signal });
+      } else {
+        await runApplication({
+          llm: llm(),
+          profile: loaded.profile,
+          files,
+          loadTemplate: (country) => templates().loadTemplate(country),
+          template,
+          start: { id },
+          now,
+          send,
+          signal,
+        });
+      }
+    } catch (error) {
+      // Unexpected errors carry file paths at most, never profile or posting text (Art. III.4).
+      if (!(error instanceof LlmError)) console.error(error);
+      throw error;
+    }
+  };
+}
