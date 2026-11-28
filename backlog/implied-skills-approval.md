@@ -10,11 +10,11 @@ version: implemented
 - Each source file opens a dialog with that file's current text from the selected profile, as in the Sources list ([show-line-sources](show-line-sources.md)): a file that is no longer in the profile is shown as missing and can't be opened, and the names are plain text when the profile has problems.
 - It stays out of the rendered resume until approved; rejected ones never appear.
 - Approve and Reject buttons sit on each one, and the decision can be changed.
-- A reply where an implied skill is named differently in the skills list is rejected, so a pending skill can't slip into the resume under another spelling.
+- When the skills list lacks an implied skill, the app adds it to the group the model names for it, still pending. A skill the model wrote under another name stays in the list and goes through the model review like any other skill, so it can't reach the PDF unchecked ([implied-skill-other-name](implied-skill-other-name.md)).
 
 ## Where it lives
 
-- `src/core/pipeline/tailor-resume.ts`: collects inferences as `pending` and rejects mismatched names.
+- `src/core/pipeline/tailor-resume.ts`: collects inferences as `pending`, and adds an implied skill the skills list lacks (`placeImpliedSkills`, F54).
 - `src/core/resume/render.ts`: hides skills that are pending or rejected.
 - `src/components/resume-view.tsx`: `InferenceList`.
 - `src/components/source-list.tsx`: `SourceFiles`, the file names and the dialog, shared with the Sources list.

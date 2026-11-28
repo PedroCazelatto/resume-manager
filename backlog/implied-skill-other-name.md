@@ -1,45 +1,27 @@
 ---
 title: Keep a run going when an implied skill is named differently in the skills list
 id: F54
-version: next version
+version: implemented
 reported: 2026-11-28
 ---
 
-## Problem
+## What it does
 
-The tailoring step fails with "The model flagged 1 implied skill(s) under a different name than the one it wrote in the skills list. Try again." The check exists so that a pending implied skill can't reach the PDF under another spelling (Art. II.3), but it throws the whole resume away for a naming slip, and the user has to start the run again. The user, on 2026-11-28: "I don't want to get an error just because the model used another skill name, it should be available."
+- The tailoring step no longer fails when an implied skill isn't written the same way in the skills list.
+- The model names each implied skill's skills group in `category`. When no item of `skills` matches the implied skill (trimmed, case-insensitive), the app adds the skill at the end of the group whose `category` matches (trimmed, case-insensitive), or in a new group with that `category` at the end of `skills`. The inference stays `pending`, so the skill stays out of the rendered resume and the PDF until the user approves it.
+- A skill the model wrote under another name stays in `skills` and goes through the model review of every claim, like any skill that isn't implied ([model-claim-review](model-claim-review.md)). If the profile doesn't support it, the review fails it and printing stays blocked until that failure is cleared or dismissed.
+- `category` is not saved: `resume.md`'s `inferences` keep `skill`, `sources`, `reason` and `status`.
 
-## Behaviour
+## Where it lives
 
-- **No error for a name mismatch.** The tailoring step no longer refuses a reply whose implied skill isn't written the same way in the skills list.
-- **The model names each implied skill's group.** Each entry of `inferences` in the model's reply also carries `category`: the skills group (the `category` of an entry of `skills`) the skill belongs in. The tailoring prompt asks for it.
-- **A missing implied skill is added, pending.** When no item of the reply's `skills` matches an implied skill's name (trimmed, case-insensitive, the comparison used today), the app adds the skill as an item at the end of the group whose `category` matches the inference's `category` (trimmed, case-insensitive). When no group matches, the app adds a new group with that `category` at the end of `skills`. The inference stays `pending`, so the skill stays out of the rendered resume and the PDF until the user approves it (Art. II.3), exactly like any other implied skill.
-- **The other spelling is checked like any skill.** An item of `skills` that the model wrote under another name is not an implied skill for the app: it goes through the model review of every claim, like every skill that isn't an implied one ([model-claim-review](model-claim-review.md)). If the profile doesn't support it, the review fails it, and printing stays blocked until that failure is cleared or dismissed (Art. II.5, VI.7).
-- **`category` is not saved.** `resume.md`'s `inferences` keep the fields of Art. IV.5 (skill, sources, status) plus what is saved today; the category only places the skill in the list.
+- `src/core/pipeline/tailor-resume.ts`: `tailorReplySchema` (each inference's `category`), `placeImpliedSkills` (the placing, pure), and `tailorResume` (places the skills and drops `category` before the inferences are saved).
+- `src/core/prompts/tailor-resume.ts`: the implied-skills rule also asks for the group in `category`.
+- Unchanged: `src/core/resume/render.ts` hides pending and rejected inferences by name, and `src/core/verification/claims.ts` (`resumeClaims`) reviews every skill that isn't implied.
 
-## Acceptance criteria
+## Tests
 
-- [ ] A reply whose implied skill isn't in `skills` no longer fails: the skill is added at the end of the group named by its `category`, or in a new group with that name at the end of `skills`, and the inference is `pending`.
-- [ ] A reply whose implied skill is already in `skills` (any case, surrounding spaces ignored) is saved as today, with nothing added.
-- [ ] The rendered resume leaves out the added skill while it is pending or rejected, and shows it once approved (`src/core/resume/render.ts`, unchanged rule).
-- [ ] A skill written under another name stays in `skills` and is among the claims the model review checks (`resumeClaims`).
-- [ ] `resume.md` holds no `category` in its `inferences`.
-- [ ] The tailoring prompt asks for `category` on each implied skill, naming it as the group the skill goes in.
-- [ ] Tests cover the cases above with the model mocked (Art. IX.2).
-- [ ] `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` pass.
-- [ ] This file says `version: implemented` in the implemented format, `backlog/index.md` lists it under Implemented, and [implied-skills-approval](implied-skills-approval.md) no longer says a mismatched name is rejected.
-
-## Technical notes
-
-- `src/core/pipeline/tailor-resume.ts`: `tailorReplySchema` (add `category: z.string().min(1)` to each inference), and `tailorResume` (replace the `unmatched` check that throws `LlmError("invalid-output", …)` with the placing described above; strip `category` before the inferences are saved). Keep the placing in a small pure function in the same file or in `src/core/resume/`, so it is unit-tested on its own.
-- `src/core/prompts/tailor-resume.ts`: the rule that reads "Write it in "inferences" exactly as it is written in "skills"" also asks for the group in `category` (Art. V.7).
-- `src/core/resume/render.ts` (hides pending and rejected inferences by name) and `src/core/verification/claims.ts` (leaves implied skills out of the review, reviews every other skill) already do the rest; they need no change.
-- `src/core/pipeline/tailor-resume.test.ts`: the test that expects "under a different name" becomes the tests of the new behaviour.
-- The step is core code, with no I/O (Art. V.3).
-
-## Depends on
-
-- [tailored-resume](tailored-resume.md), [implied-skills-approval](implied-skills-approval.md), [model-claim-review](model-claim-review.md) (all implemented).
+- `src/core/pipeline/tailor-resume.test.ts`: the prompt and the reply schema ask for `category`; a skill written under another name is kept and the implied one added in a new group, pending; a missing skill added at the end of the matching group; nothing added when the list already holds the skill in any case; no `category` in the saved inferences; the added skill rendered only once approved; the other spelling among the review's claims and the implied skill not; `placeImpliedSkills` on its own (matching group, new group, already listed in another group, two skills sharing a new group, the given list unchanged).
+- `src/core/pipeline/run.test.ts`: its tailoring reply carries `category`.
 
 ## Rules it follows
 
@@ -47,4 +29,6 @@ The tailoring step fails with "The model flagged 1 implied skill(s) under a diff
 
 ## Notes
 
+- Reported 2026-11-28: the step failed with "The model flagged 1 implied skill(s) under a different name than the one it wrote in the skills list. Try again." The user: "I don't want to get an error just because the model used another skill name, it should be available."
 - Decided 2026-11-28 (the user), choosing among: adding the skill and keeping it pending, keeping it only in the implied-skills list, and looser name matching: "Add it, keep it pending". The option as put to the user: "No error. The model also names the skills group of each implied skill; if the list lacks it, the app adds it there as pending. The other spelling stays in the list and goes through the model review like any skill, so it still can't reach the PDF unchecked."
+- As built, choices the decision above doesn't settle, not yet confirmed by the user: implied skills are placed one after another in the reply's order, so two that name the same missing group share one new group, and an implied skill listed twice is added once; when several groups share the category, the skill goes in the first; the skill and the new group's name are added as the model wrote them, without trimming.

@@ -14,13 +14,12 @@ Also decided 2026-11-21 (the user): the next version keeps only link-handling-ch
 
 Every task decided on 2026-11-21 is implemented.
 
-Decided 2026-11-28 (the user): the next version simplifies the app and its code. It carries the five tasks below, built one at a time in this order: "Fix, UI, then restructure", then the profile view in the new structure.
+Decided 2026-11-28 (the user): the next version simplifies the app and its code. It carries five tasks, built one at a time in this order: "Fix, UI, then restructure", then the profile view in the new structure. The first, implied-skill-other-name (F54), is since implemented; the four below remain.
 
-1. [implied-skill-other-name.md](implied-skill-other-name.md) — Keep a run going when an implied skill is named differently in the skills list (F54)
-2. [sidebar-resume-list.md](sidebar-resume-list.md) — The sidebar lists the resumes as cards, and the main screen shows the selected one (F55)
-3. [disable-archive-and-update.md](disable-archive-and-update.md) — Disable archiving and the one-time update of old applications (F56), built together with F55
-4. [layered-structure.md](layered-structure.md) — Reorganize the code into domain, use cases, ports and adapters (F57); waits for the constitution's amendment to 13.0.0
-5. [view-profile.md](view-profile.md) — View the selected profile in the app (F58)
+1. [sidebar-resume-list.md](sidebar-resume-list.md) — The sidebar lists the resumes as cards, and the main screen shows the selected one (F55)
+2. [disable-archive-and-update.md](disable-archive-and-update.md) — Disable archiving and the one-time update of old applications (F56), built together with F55
+3. [layered-structure.md](layered-structure.md) — Reorganize the code into domain, use cases, ports and adapters (F57); waits for the constitution's amendment to 13.0.0
+4. [view-profile.md](view-profile.md) — View the selected profile in the app (F58)
 
 ## Future version
 
@@ -80,6 +79,7 @@ Decided 2026-11-28 (the user): the next version simplifies the app and its code.
 - [application-uuids.md](application-uuids.md) — Name application folders with a UUID, and update old applications (F50)
 - [job-posting-details.md](job-posting-details.md) — Job posting details: title, company, source and more (F46)
 - [home-applications-table.md](home-applications-table.md) — Home page as one table of all applications, with the queue in tabs (F26)
+- [implied-skill-other-name.md](implied-skill-other-name.md) — Keep a run going when an implied skill is named differently in the skills list (F54)
 
 ## Out of scope
 
