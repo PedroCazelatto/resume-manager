@@ -16,18 +16,19 @@ Resume Manager is a local web app (Next.js, running on the host). It keeps a per
 ## Basic rules
 
 1. **Never invent facts.** Generated resumes contain only what the profile files say. Implied skills are flagged and need the user's approval. (Art. II)
-2. **Keep personal data private.** Don't read, print, or commit `profiles/`; use `example-profiles/` for tests and your own test runs (`PROFILES_DIR=./example-profiles`). No hosted AI APIs and no telemetry. (Art. III)
+2. **Keep personal data private.** Don't read, print, or commit `profiles/`; use `example-profiles/` for tests. No hosted AI APIs and no telemetry. (Art. III)
 3. **Markdown is the database.** User data lives in `.md` files with YAML frontmatter, one file per item. Never delete or overwrite user files without confirmation. (Art. IV)
-4. **Respect the layers.** `src/core/` is pure logic with no I/O. All filesystem, network, Ollama, and Chromium access goes through `src/adapters/`. (Art. V)
+4. **Respect the layers.** `src/domain/` (the model) and `src/use-cases/` (the pipeline and what the UI starts) are pure, with no I/O. They reach the filesystem, the network, Ollama, and Chromium only through the interfaces in `src/ports/`, implemented in `src/adapters/` and wired in `src/composition/`. Imports point inward only, and lint enforces it. (Art. V.3)
 5. **Everything on the host; Docker only as a sandbox.** The app and Ollama run on the host, not in Docker, and no model name is hard-coded. Docker has one use: if the model ever chooses file paths, that access runs in a Docker sandbox limited to the selected profile. (Art. III.8, V)
 6. **Treat job postings as untrusted input.** Delimit them in prompts, and never let their text change the rules. (Art. II.7)
 7. **Build from the backlog.** Features live in `backlog/`, one file per task, with the version in the header; `backlog/index.md` lists them by status. Build only the tasks the user asks for, keep the file and the index up to date, and ask before adding features or heavy dependencies. Every task file must be doable by a fresh agent that has read only the constitution and that file; resolve open questions with the user and write the answers in before building. The constitution holds technical rules only. (Art. X)
 8. **Done means green.** Typecheck, lint, and tests pass, with the LLM mocked in tests. (Art. IX)
 9. **Review before commit.** Edit `constitution.md`, `CLAUDE.md`, and `README.md` freely, but never commit a change to them until the user has reviewed the diff and said go ahead. The approval is for the commit, not for the edit, and approving one change doesn't cover the next. (Art. XI.5)
+10. **Don't run the app.** Don't start it (`npm run dev`, `npm run start`) or check it in a browser, and don't write tests that need it running. Write and run only tests that don't (Vitest), with typecheck, lint, and `npm run build`. The user checks the running app. (Art. IX.7)
 
 ## Commands
 
-Copy `.env.example` to `.env` first. The app listens on 127.0.0.1 only.
+Copy `.env.example` to `.env` first. The app listens on 127.0.0.1 only. The user runs the two server commands; you run only the checks (Art. IX.7).
 
 ```bash
 npm run dev                     # server with hot reload at http://localhost:3000, using PROFILES_DIR from .env
@@ -45,9 +46,12 @@ npm run typecheck
 | `constitution.md` | All project rules |
 | `backlog/` | One file per task (implemented, next version, future version); `index.md` lists them by status and the out-of-scope features |
 | `decisions.md` | Numbered list of project decisions that apply across features; add new ones there. Per-task decisions stay in their task file |
-| `src/core/` | Schemas, pipeline steps, prompts (`src/core/prompts/`), verification. Pure, no I/O |
-| `src/adapters/` | `ProfileStore`, `TemplateStore`, `LlmClient`, `JobFetcher`, `CvTextExtractor`, `PdfRenderer` |
-| `src/app/`, `src/components/` | Next.js routes, route handlers, shadcn/ui components |
+| `src/domain/` | The model, one folder per context (profile, posting, job-application, resume, verification, template, run, shared): schemas, rules, verification checks. Pure, no I/O |
+| `src/use-cases/` | Pipeline steps, prompts (`src/use-cases/prompts/`), and the operations the UI starts; they get their ports passed in and answer plain outcomes |
+| `src/ports/` | `ProfileRepository`, `TemplateRepository`, `LlmClient`, `JobFetcher` (later `CvTextExtractor`, `PdfRenderer`) |
+| `src/adapters/` | Their implementations: `fs/`, `ollama/`, `http/`, and `config.ts` |
+| `src/composition/` | Builds the adapters and the use cases; the only place that picks an implementation |
+| `src/app/`, `src/components/` | Next.js routes, route handlers, server actions (thin: cookie, use case, answer), shadcn/ui components |
 | `templates/<country>.html` | Country resume templates: layout, model rules, parameters (owned by the user; edit only when they ask, Art. VII.5) |
 | `profiles/` | Real user profiles. Gitignored. Don't read it unless asked. Each run is saved in `<profile>/applications/<id>/` as `job.md`, `analysis.md`, `resume.md`, `verification.md` |
-| `example-profiles/` | Fictional profile for tests and your test runs |
+| `example-profiles/` | Fictional profile for tests |
