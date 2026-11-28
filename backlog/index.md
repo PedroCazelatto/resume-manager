@@ -14,9 +14,7 @@ Also decided 2026-11-21 (the user): the next version keeps only link-handling-ch
 
 Every task decided on 2026-11-21 is implemented.
 
-Decided 2026-11-28 (the user): the next version simplifies the app and its code. It carries five tasks, built one at a time in this order: "Fix, UI, then restructure", then the profile view in the new structure. implied-skill-other-name (F54), sidebar-resume-list (F55), disable-archive-and-update (F56) and layered-structure (F57) are since implemented; the one below remains.
-
-1. [view-profile.md](view-profile.md) — View the selected profile in the app (F58)
+Decided 2026-11-28 (the user): the next version simplifies the app and its code. It carries five tasks, built one at a time in this order: "Fix, UI, then restructure", then the profile view in the new structure. All five are since implemented: implied-skill-other-name (F54), sidebar-resume-list (F55), disable-archive-and-update (F56), layered-structure (F57) and view-profile (F58).
 
 ## Future version
 
@@ -79,6 +77,7 @@ Decided 2026-11-28 (the user): the next version simplifies the app and its code.
 - [sidebar-resume-list.md](sidebar-resume-list.md) — The sidebar lists the resumes as cards, and the main screen shows the selected one (F55)
 - [disable-archive-and-update.md](disable-archive-and-update.md) — Disable archiving and the one-time update of old applications (F56)
 - [layered-structure.md](layered-structure.md) — Reorganize the code into domain, use cases, ports and adapters (F57)
+- [view-profile.md](view-profile.md) — View the selected profile in the app (F58)
 - [implied-skill-other-name.md](implied-skill-other-name.md) — Keep a run going when an implied skill is named differently in the skills list (F54)
 
 ## Out of scope

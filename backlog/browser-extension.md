@@ -28,7 +28,7 @@ Indeed is one of the two job sites that must work. It blocks every request the a
 - [ ] A page that doesn't finish loading within 30 seconds fails with a clear reason and its tab is closed.
 - [ ] Without the extension, Indeed links ask for their text as in [link-handling-changes](link-handling-changes.md), with the install instructions, and non-Indeed links still work.
 - [ ] The extension reads pages only on `indeed.com` (and its country subdomains), only links the user pasted, and sends text only to the page of the local app that asked for it. It makes no other request.
-- [ ] The extension is checked by hand on a real Indeed job link, and the result is written under Decisions. If Indeed blocks background tabs every time, stop and report to the user instead of working around it.
+- [ ] The user checks the extension by hand on a real Indeed job link (the assistant doesn't run the app, Art. IX.7), and the result is written under Decisions. If Indeed blocks background tabs every time, the work stops there instead of working around it.
 - [ ] Recognising Indeed links, detecting a blocked page and picking the text are pure functions with unit tests.
 
 ## Technical notes

@@ -25,7 +25,7 @@ The Runs list (`src/components/runs-list.tsx`) and the sidebar's runs count (`sr
 - [ ] The running step's token progress sends no list (registry test).
 - [ ] Another profile's runs never reach the connection (registry test), and switching the profile shows the new profile's runs.
 - [ ] Restarting the app: an open page connects again by itself and shows the list.
-- [ ] A notification still comes when a run ends while the tab is in the background, a run that waited in the queue included (checked by hand with the model mocked or a short posting).
+- [ ] A notification still comes when a run ends while the tab is in the background, a run that waited in the queue included (checked by the user by hand, with the model mocked or a short posting; the assistant doesn't run the app, Art. IX.7).
 - [ ] The registry's change notification has unit tests in `src/use-cases/runs/registry.test.ts`. `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` pass.
 - [ ] This file says `version: implemented` in the implemented format, `backlog/index.md` lists it under Implemented, and [run-queue](run-queue.md), [visual-pass](visual-pass.md), [notify-when-run-ends](notify-when-run-ends.md) and [home-applications-table](home-applications-table.md) describe the pushed list instead of the 2-second refresh.
 
