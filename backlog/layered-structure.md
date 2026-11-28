@@ -102,7 +102,7 @@ The names in this table are the intent; a file that doesn't fit it (for example 
 
 ## Technical notes
 
-- **Needs the constitution amended first** (Art. X.4): Art. V.3, V.4, V.7 and IX.2 name `src/core/` and `src/adapters/`. The amendment (version 13.0.0) is in `constitution.md`; this task waits until the user has approved and committed it.
+- **Needs the constitution amended first** (Art. X.4): Art. V.3, V.4, V.7 and IX.2 name `src/core/` and `src/adapters/`. The amendment (version 13.0.0) was approved by the user and committed on 2026-11-28 (`96dfd1f`).
 - Move files with `git mv`, so the history follows them, one layer per commit where it keeps the checks green (e.g. domain, then ports, then use cases, then adapters and composition, then the lint rule), each commit passing typecheck, lint and tests.
 - Imports use the `@/` alias (`tsconfig.json`), e.g. `@/domain/profile/schemas`.
 - Tests that copy `example-profiles/` to a scratch folder keep doing so; the example applications they rely on are not in git (open questions 14 and 26), so they stay where they are.
@@ -111,7 +111,7 @@ The names in this table are the intent; a file that doesn't fit it (for example 
 
 ## Depends on
 
-- The amendment of the constitution to 13.0.0, approved by the user and committed.
+- The amendment of the constitution to 13.0.0 (committed 2026-11-28).
 - Built after [implied-skill-other-name](implied-skill-other-name.md), [sidebar-resume-list](sidebar-resume-list.md) and [disable-archive-and-update](disable-archive-and-update.md) (the user, 2026-11-28: "Fix, UI, then restructure"), so the table's code is gone before the move.
 
 ## Rules it follows

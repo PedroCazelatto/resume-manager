@@ -18,7 +18,7 @@ Decided 2026-11-28 (the user): the next version simplifies the app and its code.
 
 1. [sidebar-resume-list.md](sidebar-resume-list.md) — The sidebar lists the resumes as cards, and the main screen shows the selected one (F55)
 2. [disable-archive-and-update.md](disable-archive-and-update.md) — Disable archiving and the one-time update of old applications (F56), built together with F55
-3. [layered-structure.md](layered-structure.md) — Reorganize the code into domain, use cases, ports and adapters (F57); waits for the constitution's amendment to 13.0.0
+3. [layered-structure.md](layered-structure.md) — Reorganize the code into domain, use cases, ports and adapters (F57); the constitution's amendment to 13.0.0 it needs is committed
 4. [view-profile.md](view-profile.md) — View the selected profile in the app (F58)
 
 ## Future version
