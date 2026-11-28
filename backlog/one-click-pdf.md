@@ -22,7 +22,7 @@ Saving the PDF goes through the browser's print dialog, and the file isn't kept 
 - [ ] A draft resume can't be rendered, also when the route is called directly.
 - [ ] The browser engine is closed after each render.
 - [ ] `npm run typecheck`, `npm run lint` and `npm test` pass; new core logic has unit tests with the model mocked (Art. IX).
-- [ ] This file's header says `version: implemented` and `backlog/index.md` lists it under Implemented.
+- [ ] This task is marked done as the backlog's rules say (Art. X.2): its decisions that still hold move to `decisions.md`, links to it become plain text, its file is deleted, and `backlog/index.md` lists it among the finished tasks.
 
 ## Technical notes
 

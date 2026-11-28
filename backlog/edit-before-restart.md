@@ -7,12 +7,12 @@ reported: 2026-11-17
 
 ## Problem
 
-The user cancels a generation so it "can be restarted with something edited" ([runs-list-changes](runs-list-changes.md)). "Try again" today starts the run again with the same posting and nothing else.
+The user cancels a generation so it "can be restarted with something edited" (F48 (Remove, cancel and archive runs, and other Runs list changes decided on 2026-11-17)). "Try again" today starts the run again with the same posting and nothing else.
 
 ## Behaviour
 
 - **"Try again" starts at once**, on cancelled and failed runs, as it does today. To change something first, the user presses "Edit", then "Try again".
-- **An "Edit" button** sits next to "Try again" on cancelled runs and failed generations, in the Runs list and on the application page. A row with no posting text yet (its fetch failed, Indeed included) has "Paste the text" ([runs-list-changes](runs-list-changes.md)) instead of "Edit".
+- **An "Edit" button** sits next to "Try again" on cancelled runs and failed generations, in the Runs list and on the application page. A row with no posting text yet (its fetch failed, Indeed included) has "Paste the text" (F48 (Remove, cancel and archive runs, and other Runs list changes decided on 2026-11-17)) instead of "Edit".
 - **The dialog** has three fields: the posting's text, filled with the current text and editable; a note for the analysis; and a note for the resume. Both notes are optional and show the notes already saved, if any. "Save" stores the changes without starting the run; "Cancel" closes the dialog and changes nothing.
 - **An edited posting text** replaces the posting: the body of `job.md` once the application exists, otherwise the text the run keeps in memory. Pressing "Save" is the user's confirmation (Art. IV.8); the write keeps the frontmatter and is atomic. The next run starts again from the analysis, because the saved analysis was made from the old text.
 - **The two notes.** The analysis note reaches only the analysis prompt, and the resume note only the resume (tailoring) prompt, each inside its own delimited block. A note can steer what is chosen and how it is worded; it can never add a fact the profile doesn't hold (Art. II.1), and the prompt says so.
@@ -30,7 +30,7 @@ The user cancels a generation so it "can be restarted with something edited" ([r
 - [ ] With nothing changed, "Try again" continues from the first step that has no saved output.
 - [ ] Another profile's runs and applications can't be restarted this way (Art. III.7).
 - [ ] `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` pass.
-- [ ] This file says `version: implemented` in the implemented format, `backlog/index.md` lists it under Implemented, and [try-again-failed-run](try-again-failed-run.md) describes the dialog.
+- [ ] This task is marked done as the backlog's rules say (Art. X.2): its decisions that still hold move to `decisions.md`, links to it become plain text, its file is deleted, and `backlog/index.md` lists it among the finished tasks. Also: `decisions.md` (decision 20, cancelling and trying again) mentions the dialog.
 
 ## Technical notes
 
@@ -38,13 +38,13 @@ The user cancels a generation so it "can be restarted with something edited" ([r
 - `analysisSchema` and `resumeSchema` in `src/domain/job-application/schemas.ts`: `analysis.md` gains an optional `note`; `resume.md` already has `change_request` ([regenerate-application](regenerate-application.md) uses it the same way).
 - The steps and what each saves: `src/use-cases/pipeline/run.ts`; prompts in `src/use-cases/prompts/` (`analyse-posting.ts`, `tailor-resume.ts`), one per step (Art. V.7).
 - The posting's text is never logged, listed or streamed (Art. III.4); the notes follow the same rule.
-- The dialog is `src/components/ui/dialog.tsx`; icons come through the app's icon component ([runs-list-changes](runs-list-changes.md)).
+- The dialog is `src/components/ui/dialog.tsx`; icons come through the app's icon component (F48 (Remove, cancel and archive runs, and other Runs list changes decided on 2026-11-17)).
 
 ## Depends on
 
-- [runs-list-changes](runs-list-changes.md): the X that cancels a waiting or running generation.
-- [english-only-resumes](english-only-resumes.md): the dialog has no language field.
-- [home-applications-table](home-applications-table.md) is built before this task: the Runs list becomes the home page's table, so "Edit" goes in the table rows' actions, the unfinished applications listed as cancelled after a restart included.
+- F48 (Remove, cancel and archive runs, and other Runs list changes decided on 2026-11-17): the X that cancels a waiting or running generation.
+- F51 (Write every resume in English and remove the language choice): the dialog has no language field.
+- F26 (Home page as one table of all applications, with the queue in tabs) is built before this task: the Runs list becomes the home page's table, so "Edit" goes in the table rows' actions, the unfinished applications listed as cancelled after a restart included.
 - Constitution version 12.0.0 (Art. IV.5: `note?` in `analysis.md`, and `change_request?` in `resume.md` also holding the resume note of a run started again).
 
 ## Decisions

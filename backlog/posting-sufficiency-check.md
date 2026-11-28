@@ -21,7 +21,7 @@ A run writes a resume from whatever text it got: a fetched page that holds only 
 - [ ] A run whose analysis says "not enough" never reaches the tailor step, and its row in the Runs list shows the reason.
 - [ ] The behaviour chosen under Decisions is built and tested with the model mocked.
 - [ ] `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` pass.
-- [ ] This file says `version: implemented` in the implemented format, and `backlog/index.md` lists it under Implemented.
+- [ ] This task is marked done as the backlog's rules say (Art. X.2): its decisions that still hold move to `decisions.md`, links to it become plain text, its file is deleted, and `backlog/index.md` lists it among the finished tasks.
 
 ## Technical notes
 
@@ -31,8 +31,8 @@ A run writes a resume from whatever text it got: a fetched page that holds only 
 
 ## Depends on
 
-- [posting-by-url](posting-by-url.md) and [run-queue](run-queue.md) (implemented).
-- [runs-list-changes](runs-list-changes.md), if the run is to ask for the posting's text through the same row.
+- F10 (Give a link to the job posting instead of pasting it) and F42 (Queue runs and track them on the server) (implemented).
+- F48 (Remove, cancel and archive runs, and other Runs list changes decided on 2026-11-17), if the run is to ask for the posting's text through the same row.
 
 ## Decisions
 

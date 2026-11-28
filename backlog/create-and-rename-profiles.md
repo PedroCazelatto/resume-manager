@@ -22,7 +22,7 @@ Today a profile is a folder created by hand.
 - [ ] Creating or renaming to an existing name fails with a message and changes nothing.
 - [ ] A profile with a running or waiting run can't be renamed.
 - [ ] `npm run typecheck`, `npm run lint` and `npm test` pass; new core logic has unit tests with the model mocked (Art. IX).
-- [ ] This file's header says `version: implemented` and `backlog/index.md` lists it under Implemented.
+- [ ] This task is marked done as the backlog's rules say (Art. X.2): its decisions that still hold move to `decisions.md`, links to it become plain text, its file is deleted, and `backlog/index.md` lists it among the finished tasks.
 
 ## Technical notes
 

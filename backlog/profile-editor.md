@@ -24,14 +24,14 @@ Profile files are edited in an external editor.
 - [ ] Delete asks for confirmation and removes exactly one file.
 - [ ] A path outside the profile layout is refused by the server.
 - [ ] `npm run typecheck`, `npm run lint` and `npm test` pass; new core logic has unit tests with the model mocked (Art. IX).
-- [ ] This file's header says `version: implemented` and `backlog/index.md` lists it under Implemented.
+- [ ] This task is marked done as the backlog's rules say (Art. X.2): its decisions that still hold move to `decisions.md`, links to it become plain text, its file is deleted, and `backlog/index.md` lists it among the finished tasks.
 
 ## Technical notes
 
-- `ProfileRepository` already has `replaceProfileFile` (atomic, replaces an existing file; added by [write-back-implied-skills](write-back-implied-skills.md)). It gains `readProfileFile`, a way to create a new file, and `deleteProfileFile`, all limited to paths `profileFileKind` accepts (`src/domain/profile/validate.ts`).
+- `ProfileRepository` already has `replaceProfileFile` (atomic, replaces an existing file; added by F07 (Write approved implied skills back to the profile)). It gains `readProfileFile`, a way to create a new file, and `deleteProfileFile`, all limited to paths `profileFileKind` accepts (`src/domain/profile/validate.ts`).
 - File naming for new items as a pure function in `src/domain/profile/`, following Art. IV.4.
 - Validation reuses `parseProfileFile`.
-- New route `src/app/profile/page.tsx`, with a sidebar entry in `src/components/app-sidebar.tsx` ([visual-pass](visual-pass.md)).
+- New route `src/app/profile/page.tsx`, with a sidebar entry in `src/components/app-sidebar.tsx` (F35 (Make the interface look good)).
 - Art. IV.6–IV.8 (validation, unknown fields kept, atomic writes, delete only after confirmation), Art. III.7.
 
 ## Depends on

@@ -25,19 +25,19 @@ The first resume for a posting may not be what the user wants, and the only way 
 - [ ] An archived version can be viewed and, if ready, printed; it can't be edited or restored.
 - [ ] If the run fails after archiving, the application shows as incomplete and "Try again" finishes the regeneration.
 - [ ] `npm run typecheck`, `npm run lint` and `npm test` pass; new core logic has unit tests with the model mocked (Art. IX).
-- [ ] This file's header says `version: implemented` and `backlog/index.md` lists it under Implemented.
+- [ ] This task is marked done as the backlog's rules say (Art. X.2): its decisions that still hold move to `decisions.md`, links to it become plain text, its file is deleted, and `backlog/index.md` lists it among the finished tasks.
 
 ## Technical notes
 
 - New prompt `src/use-cases/prompts/revise-resume.ts` and step `src/use-cases/pipeline/revise-resume.ts`, with the same reply schema as `tailorResume` (`src/use-cases/pipeline/tailor-resume.ts`).
 - `ProfileRepository` gains a method that moves the two files into the next `archive/<NN>/` (two digits, starting at `01`) and one that reads an archived file.
-- Runs through the queue as a new run kind ([run-queue](run-queue.md)); keep the change request with the run so "Try again" can reuse it.
+- Runs through the queue as a new run kind (F42 (Queue runs and track them on the server)); keep the change request with the run so "Try again" can reuse it.
 - New route `src/app/applications/[id]/versions/[n]/page.tsx` for the read-only view.
 - Art. IV.3 and IV.5 (the `archive/` folder and `change_request`), Art. VI (regeneration archives first; Article II applies to the request), Art. II.1, II.7 (the change request is delimited in the prompt).
 
 ## Depends on
 
-- [run-queue](run-queue.md).
+- F42 (Queue runs and track them on the server).
 
 ## Decisions
 

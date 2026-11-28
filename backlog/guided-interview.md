@@ -22,20 +22,20 @@ Writing a complete profile is a lot of work, and people forget what they did.
 - [ ] Leaving the interview writes nothing.
 - [ ] The conversation is not saved anywhere and never reaches logs.
 - [ ] `npm run typecheck`, `npm run lint` and `npm test` pass; new core logic has unit tests with the model mocked (Art. IX).
-- [ ] This file's header says `version: implemented` and `backlog/index.md` lists it under Implemented.
+- [ ] This task is marked done as the backlog's rules say (Art. X.2): its decisions that still hold move to `decisions.md`, links to it become plain text, its file is deleted, and `backlog/index.md` lists it among the finished tasks.
 
 ## Technical notes
 
 - Two prompts under `src/use-cases/prompts/`: one that returns the next question (or says it has enough), one that returns the file draft. Both use structured output.
 - The conversation lives in the page's state only.
-- Model calls go through the queue ([run-queue](run-queue.md)).
+- Model calls go through the queue (F42 (Queue runs and track them on the server)).
 - Saving uses `writeProfileFile` and the validation of [profile-editor](profile-editor.md).
 - Art. II.1 (no invention: the user's answers are the only new facts), Art. III.4, Art. IV.6–IV.8.
 
 ## Depends on
 
 - [profile-editor](profile-editor.md).
-- [run-queue](run-queue.md).
+- F42 (Queue runs and track them on the server).
 
 ## Decisions
 
