@@ -8,7 +8,7 @@ import type { ListedLink } from "@/core/posting/links";
 import { isUuidApplicationId } from "@/core/application/folder";
 import { parseFrontmatter, patchFrontmatter } from "@/core/markdown/frontmatter";
 import { archiveRun } from "./archive";
-import { enqueueLinks, enqueueRun, pasteApplication, pasteRun, retryApplication, runRegistry } from "./run";
+import { enqueueLinks, enqueuePasted, enqueueRun, pasteApplication, pasteRun, retryApplication, runRegistry } from "./run";
 
 // enqueueLinks runs against a scratch copy of the fictional profile (Art. III.5). The fetcher
 // is answered by hand and the model is never reached, so no test touches the network (Art. IX.2).
@@ -107,7 +107,7 @@ describe("enqueueLinks (F47)", () => {
     await send(listed(A));
 
     const again = await send(listed(A));
-    expect(again).toEqual({ status: 202, runIds: [], skipped: [{ line: 1, text: A, reason: "Skipped: it is already in the Runs list." }], problems: [] });
+    expect(again).toEqual({ status: 202, runIds: [], skipped: [{ line: 1, text: A, reason: "Skipped: it is already in the list of resumes." }], problems: [] });
 
     await vi.waitFor(() => expect(app.answers.has(A)).toBe(true));
     app.answers.get(A)!({ ok: false, reason: "The page answered 403." });
@@ -477,7 +477,7 @@ describe("one application per link (F50)", () => {
       status: 202,
       runIds: [],
       skipped: [
-        { line: 1, text: A, reason: "Skipped: it is already in the Runs list." },
+        { line: 1, text: A, reason: "Skipped: it is already in the list of resumes." },
         { line: 2, text: B, reason: `Skipped: it is already saved in application ${finished}.` },
       ],
       problems: [],
@@ -495,5 +495,66 @@ describe("one application per link (F50)", () => {
     const { runId } = (await reply.json()) as { runId: string };
     await vi.waitFor(() => expect(app.asked).toEqual([A, A]));
     expect(runRegistry().list("jane-doe")).toMatchObject([{ runId, kind: "retry", status: "fetching", applicationId: id }]);
+  });
+});
+
+describe("enqueuePasted, the home page's box (F55)", () => {
+  const POSTING = "Globex is hiring a Backend Engineer.";
+
+  async function paste(url: string, posting = POSTING) {
+    const response = await enqueuePasted({ posting, url });
+    return { status: response.status, body: (await response.json()) as { runId?: string; error?: string } };
+  }
+
+  it("makes a new application from the text and its link", async () => {
+    app.modelHangs = true;
+    const before = await made();
+
+    const answer = await paste(A);
+
+    expect(answer.status).toBe(202);
+    const [id] = (await made()).filter((made) => !before.includes(made));
+    expect((await job(id)).body).toBe(`${POSTING}\n`);
+    expect((await job(id)).data).toMatchObject({ url: A });
+    expect(runRegistry().list("jane-doe")).toMatchObject([{ runId: answer.body.runId, kind: "new", applicationId: id }]);
+    expect(app.asked).toEqual([]);
+  });
+
+  it("puts the text into the application whose fetch failed, and starts it again, with no second folder (decision 14)", async () => {
+    const [runId] = (await send(listed(A))).runIds;
+    await vi.waitFor(() => expect(app.answers.has(A)).toBe(true));
+    app.answers.get(A)!({ ok: false, reason: "The page answered 403." });
+    await vi.waitFor(() => expect(runRegistry().list("jane-doe").find((run) => run.runId === runId)?.status).toBe("failed"));
+    const [id] = await made();
+    app.modelHangs = true;
+
+    const answer = await paste(A);
+
+    expect(answer.status).toBe(202);
+    expect(await made()).toEqual([id]);
+    expect((await job(id)).body).toBe(`${POSTING}\n`);
+    expect(runRegistry().list("jane-doe")[0]).toMatchObject({ runId: answer.body.runId, kind: "retry", applicationId: id });
+    expect(app.asked).toEqual([A]);
+  });
+
+  it("refuses a link whose cancelled application already has its text, leaving its job.md as it is", async () => {
+    app.modelHangs = true;
+    await enqueueRun("new", { start: { posting: "Umbrella is hiring.", url: "https://jobs.example.com/3" } });
+    const { runId } = (await (await enqueueRun("new", { start: { posting: "Initech is hiring.", url: B } })).json()) as { runId: string };
+    runRegistry().remove("jane-doe", runId);
+    const id = runRegistry().list("jane-doe").find((run) => run.runId === runId)!.applicationId!;
+    const before = await readFile(path.join(profileDir, "applications", id, "job.md"), "utf8");
+
+    expect(await paste(B)).toEqual({ status: 409, body: { error: "This application already has its posting's text. Open it and press “Try again”." } });
+    expect(await readFile(path.join(profileDir, "applications", id, "job.md"), "utf8")).toBe(before);
+  });
+
+  it("refuses a link that is in the list, and one whose application finished, saying why", async () => {
+    app.modelHangs = true;
+    await paste(A);
+    expect(await paste(A)).toEqual({ status: 409, body: { error: "Nothing was added: it is already in the list of resumes." } });
+
+    await saveLink(SAVED, B);
+    expect(await paste(B)).toEqual({ status: 409, body: { error: `Nothing was added: it is already saved in application ${SAVED}.` } });
   });
 });

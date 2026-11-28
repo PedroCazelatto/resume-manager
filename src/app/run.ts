@@ -9,7 +9,7 @@ import { verifyApplication } from "@/core/pipeline/verify";
 import { savedLinks, skipKnownLinks } from "@/core/posting/known-links";
 import type { ListedLink } from "@/core/posting/links";
 import { isIndeedLink } from "@/core/posting/sites";
-import { readNewRunStart } from "@/core/posting/start";
+import { readNewRunStart, type PastedStart } from "@/core/posting/start";
 import type { RunKind } from "@/core/runs/queue";
 import { createJobFetcher } from "@/adapters/job-fetcher";
 import { createApplicationFolders } from "@/app/folders";
@@ -151,24 +151,57 @@ export async function pasteApplication(id: string, body: { posting?: unknown; ur
   if ("error" in profile) return profile.error;
   const read = readNewRunStart(body);
   if ("error" in read) return Response.json({ error: read.error }, { status: 400 });
+  return pasteInto(profile.slug, id, read.start.posting, "This application doesn't need the posting's text.");
+}
 
+/**
+ * Writes pasted text into an application of the profile whose text never arrived, and starts
+ * it again (F26). `hasText` is the refusal when it has its text already.
+ */
+async function pasteInto(slug: string, id: string, posting: string, hasText: string): Promise<Response> {
   const unknown = () => Response.json({ error: "Unknown application." }, { status: 404 });
   const refused = (error: string) => Response.json({ error }, { status: 409 });
   if (!isApplicationId(id)) return unknown();
   const file = `applications/${id}/job.md`;
-  const source = await profileStore().readApplicationFile(profile.slug, id, "job.md");
+  const source = await profileStore().readApplicationFile(slug, id, "job.md");
   if (source === null) return unknown();
   const job = validateMarkdownFile(jobSchema, file, source);
   if (!job.ok) return refused(`${job.error.file} has problems: ${job.error.problems.join("; ")}`);
-  if (runRegistry().busy(profile.slug, { applicationId: id })) return refused("This application has a run waiting or running.");
+  if (runRegistry().busy(slug, { applicationId: id })) return refused("This application has a run waiting or running.");
   if (job.data.archived_at !== undefined) return refused("This application is archived. Restore it first.");
-  if (hasPostingText(job.body)) return refused("This application doesn't need the posting's text.");
+  if (hasPostingText(job.body)) return refused(hasText);
 
-  const problem = await folders.pasted(profile.slug, id, read.start.posting);
+  const problem = await folders.pasted(slug, id, posting);
   if (problem !== null) return refused(problem);
-  const started = await startAgain(profile.slug, id, false);
+  const started = await startAgain(slug, id, false);
   if ("error" in started) return refused(`${started.error.file} has problems: ${started.error.problems.join("; ")}`);
   return Response.json(started, { status: 202 });
+}
+
+/**
+ * The home page's box: a posting's text with its link, for a link that can't be fetched (F55).
+ * One application per link (decision 14): a link whose application failed or was cancelled and
+ * has no text yet gets the text, and starts again; one whose application already has its text
+ * is refused, to be tried again from its page; a link that is in the list, or whose application
+ * is waiting, running or finished, is refused with why (409). Any other link makes a new
+ * application, as pasted text does (F09). Answers `{ runId }` with 202.
+ */
+export async function enqueuePasted(start: PastedStart): Promise<Response> {
+  const profile = await readyProfile();
+  if ("error" in profile) return profile.error;
+
+  const { saved } = await readSavedLinks(profile.slug);
+  const kept = skipKnownLinks([{ line: 1, text: start.url, url: start.url }], runRegistry().list(profile.slug), saved);
+  const [skipped] = kept.skipped;
+  if (skipped) return Response.json({ error: `Nothing was added: ${skipped.reason.replace(/^Skipped: i/, "i")}` }, { status: 409 });
+  const [link] = kept.links;
+  if (link?.applicationId === undefined) return enqueueRun("new", { start });
+  return pasteInto(
+    profile.slug,
+    link.applicationId,
+    start.posting,
+    "This application already has its posting's text. Open it and press “Try again”.",
+  );
 }
 
 /**

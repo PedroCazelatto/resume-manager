@@ -20,7 +20,7 @@ describe("skipKnownLinks (F47)", () => {
     for (const status of ["fetching", "queued", "running", "done"] as const) {
       expect(skipKnownLinks(listed(A, B), [run(status, A)], []), status).toEqual({
         links: [{ line: 2, text: B, url: B }],
-        skipped: [{ line: 1, text: A, reason: "Skipped: it is already in the Runs list." }],
+        skipped: [{ line: 1, text: A, reason: "Skipped: it is already in the list of resumes." }],
       });
     }
   });
@@ -42,7 +42,7 @@ describe("skipKnownLinks (F47)", () => {
 
   it("names the Runs list first when both have the link", () => {
     expect(skipKnownLinks(listed(A), [run("done", A)], [{ id: APPLICATION, url: A, finished: true }]).skipped[0].reason).toBe(
-      "Skipped: it is already in the Runs list.",
+      "Skipped: it is already in the list of resumes.",
     );
   });
 
@@ -91,7 +91,7 @@ describe("one application per link (F50)", () => {
     for (const status of ["fetching", "queued", "running"] as const) {
       expect(skipKnownLinks(listed(A), [{ status, applicationId: OTHER }], [unfinished]), status).toEqual({
         links: [],
-        skipped: [{ line: 1, text: A, reason: "Skipped: it is already in the Runs list." }],
+        skipped: [{ line: 1, text: A, reason: "Skipped: it is already in the list of resumes." }],
       });
     }
   });
@@ -139,15 +139,15 @@ describe("savedLinks", () => {
 });
 
 describe("addedMessage", () => {
-  const skipped = [{ line: 2, text: A, reason: "Skipped: it is already in the Runs list." }];
+  const skipped = [{ line: 2, text: A, reason: "Skipped: it is already in the list of resumes." }];
 
   it("tells the count of runs added, then each skipped line", () => {
     expect(addedMessage(1, [])).toBe("Added to the runs below.");
-    expect(addedMessage(3, skipped)).toBe(`Added 3 runs to the runs below.\nLine 2 (${A}): Skipped: it is already in the Runs list.`);
+    expect(addedMessage(3, skipped)).toBe(`Added 3 runs to the runs below.\nLine 2 (${A}): Skipped: it is already in the list of resumes.`);
   });
 
   it("says so when every link was skipped", () => {
-    expect(addedMessage(0, skipped)).toBe(`Nothing was added: every link is already there.\nLine 2 (${A}): Skipped: it is already in the Runs list.`);
+    expect(addedMessage(0, skipped)).toBe(`Nothing was added: every link is already there.\nLine 2 (${A}): Skipped: it is already in the list of resumes.`);
   });
 });
 

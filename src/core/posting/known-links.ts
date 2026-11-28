@@ -77,7 +77,7 @@ export function skipKnownLinks(
     const key = keyOf(link.url);
     const application = key === null ? undefined : applications.get(key);
     if ((key !== null && listed.has(key)) || (application !== undefined && busy.has(application.id))) {
-      skipped.push({ line: link.line, text: link.text, reason: "Skipped: it is already in the Runs list." });
+      skipped.push({ line: link.line, text: link.text, reason: "Skipped: it is already in the list of resumes." });
     } else if (application?.finished) {
       skipped.push({ line: link.line, text: link.text, reason: `Skipped: it is already saved in application ${application.id}.` });
     } else kept.push(application === undefined ? link : { ...link, applicationId: application.id });

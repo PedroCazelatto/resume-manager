@@ -5,7 +5,7 @@ import { POST } from "./route";
 const queued = vi.hoisted(() => ({ run: vi.fn(), links: vi.fn() }));
 
 vi.mock("@/app/run", () => ({
-  enqueueRun: async (...args: unknown[]) => {
+  enqueuePasted: async (...args: unknown[]) => {
     queued.run(...args);
     return Response.json({ runId: "run-1" }, { status: 202 });
   },
@@ -41,11 +41,11 @@ describe("POST /api/applications", () => {
     expect(queued.run).not.toHaveBeenCalled();
   });
 
-  it("queues pasted text with its link as a new run", async () => {
+  it("queues pasted text with its link, one application per link (F55)", async () => {
     const response = await post({ posting: "Globex is hiring.", url: "https://jobs.example.com/7" });
 
     expect(response.status).toBe(202);
-    expect(queued.run).toHaveBeenCalledWith("new", { start: { posting: "Globex is hiring.", url: "https://jobs.example.com/7" } });
+    expect(queued.run).toHaveBeenCalledWith({ posting: "Globex is hiring.", url: "https://jobs.example.com/7" });
   });
 
   it("queues a list of links, each with its line, an Indeed link included (F47)", async () => {
