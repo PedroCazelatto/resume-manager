@@ -27,6 +27,7 @@ The user, on 2026-11-28, about a resume's page and the status light:
     - `skills[g].items[i]` → `Skills, <the group's category>, <the item>` (e.g. `Skills, Frameworks, Django`);
     - an experience item → `Experience, <role> · <company>`; education → `Education, <degree> · <institution>`; a project, certification or language → its section and its `name`; an extra → its type's name (`Volunteering`, `Award`, `Publication`, `Interest`, `Availability`, `Other`) and its `title`;
     - a bullet adds `, bullet <n>` counted from 1; a field adds `, <the field, readable and lowercase>` (e.g. `Education, Bachelor of Science · Universidade de São Paulo, institution`; `Projects, Open Invoice, start`).
+    - the contact block → `Contact, <field>` (`Contact, phone`, `Contact, work authorisation`); `summary_sources` → `Summary, sources`; a skills group's `category` → `Skills, <category>, category`; an item's `sources` → `<section>, <item>, sources` (e.g. `Languages, Spanish, sources`).
   - The rest of the section stays as it is: the count of open checks, the model's name, the warning when the model review is out of date, and the Dismiss and Restore buttons.
 - **No "Resume" card.** The card on a resume's page that shows only "Resume", the resume's language and its status goes. The status stays in the top area and on the sidebar card.
 - **Coloured Approve and Reject.** On each implied skill, "Approve" is tinted green (a light green background with green text) and "Reject" tinted red, as the app's existing red `destructive` buttons are. A button that is disabled, because the skill already has that decision, keeps its colour, dimmed.
@@ -64,6 +65,6 @@ The user, on 2026-11-28, about a resume's page and the status light:
 
 ## Notes
 
-- Decided 2026-11-28 (the user), before the build: one 'i' per requirement ("One per requirement"); blue for `draft` and `needs the posting's text`; tinted green and red buttons ("Tinted green and red"); nothing in place of a locked View PDF ("Nothing"); labelled parts and plain words for where, with item names ("Label each part", "Plain words for where", "Item names"); one task, built now, before F59 ("One task, build it now").
+- Decided 2026-11-28 (the user), before the build: one 'i' per requirement ("One per requirement"); blue for `draft` and `needs the posting's text`; tinted green and red buttons ("Tinted green and red"); nothing in place of a locked View PDF ("Nothing"); labelled parts and plain words for where, with item names ("Label each part", "Plain words for where", "Item names"); one task, built now, before F59 ("One task, build it now"); the contact block, the sources and a group's category follow the same pattern ("Same pattern").
 - The way the verification section works was explained to the user on 2026-11-28; the labels and plain wording above are what the user chose to make it clear.
 - Not asked, filled in when writing this file: a path whose item no longer exists falls back to counting (see Technical notes), and a disabled Approve or Reject keeps its colour, dimmed.
