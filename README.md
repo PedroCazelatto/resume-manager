@@ -7,13 +7,13 @@ Resumes tailored to each job, written by a local AI model from your own data. No
 ## What it does
 
 - **Keeps your whole profile in Markdown.** Experience, education, projects, skills, languages, and personal details live in plain `.md` files, one file per job, degree, or project. You write them in any editor, starting from the fictional example in `example-profiles/`.
-- **Reads a job posting from its link**, or from a list of links at once, which wait in a queue and run one after another. When a page can't be read (Indeed blocks the app), you paste the posting's text instead, and it keeps its link.
+- **Starts from a job posting's text.** You paste the posting with its link through "New resume" in the sidebar. Postings you add while one runs wait in a queue and run one after another. Reading postings from their links is turned off for now.
 - **Shows how well you fit.** A fit/gap analysis marks each requirement as matched, partial, or missing.
 - **Writes a tailored resume** following a country's resume template (Ireland first), in English, whatever the posting's language. It never invents anything. Skills that your experience only implies are flagged for you to approve or reject.
 - **Verifies every claim.** Code checks employers, institutions, dates, and numbers against your profile, then the model reviews each claim against the files it cites. You fix what failed, or dismiss a false alarm.
 - **Lets you edit and print.** You edit the resume's content with a live preview and save it as a PDF through the browser's print dialog, once nothing is left to review.
 - **Saves every application** in its own folder, and a run that fails can be tried again from its last saved step.
-- **Lists every resume in the sidebar,** as cards under your profile and the "Add link" button, newest first. Clicking a card shows that resume's progress and actions (View PDF, Try again, Cancel, Paste the text) at the top of the screen, and the resume, its checks and its analysis below. The home page shows your profile's state and a box for pasting a posting whose link can't be read.
+- **Lists every resume in the sidebar,** as cards under your profile and the "New resume" button, newest first. Clicking a card shows that resume's progress and actions (View PDF, Try again, Cancel, Paste the text) at the top of the screen, and the resume, its checks and its analysis below. The home page shows your profile's state and the template's.
 - **Shows your profile** read-only, from "View profile" under the profile picker: each section's files, with their fields and their text.
 - **Supports multiple profiles** on the same machine.
 
@@ -22,7 +22,7 @@ Planned later: a browser extension that reads Indeed postings, editing a posting
 ## How it works
 
 ```
- job posting's link (or its pasted text)
+ job posting's text, with its link
           │
           ▼
  1. Ingest ─▶ 2. Analyse posting ─▶ 3. Fit/gap ─▶ 4. Tailor ─▶ 5. Verify ─▶ 6. You review ─▶ 7. Print to PDF
