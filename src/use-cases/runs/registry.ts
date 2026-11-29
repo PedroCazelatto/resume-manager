@@ -160,7 +160,10 @@ function linkToFetch(start: RunRequest["start"]): string | null {
 /** Used where no run starts from a link. */
 const noFetcher: JobFetcher["fetchPosting"] = async () => ({ ok: false, reason: "Links can't be fetched here." });
 
-/** `now` is the clock that says when a run started; `folders` saves what the fetch queue gets (F50). */
+/**
+ * `now` is the clock that says when a run started, and when each of its steps started and ended
+ * (F39, F59); `folders` saves what the fetch queue gets (F50).
+ */
 export function createRunRegistry(
   execute: ExecuteRun,
   fetchPosting: JobFetcher["fetchPosting"] = noFetcher,
@@ -178,6 +181,12 @@ export function createRunRegistry(
   function publish(runId: string) {
     const event = runs.find((run) => run.runId === runId)?.events.at(-1);
     if (event) for (const follower of followers.get(runId) ?? []) follower.event(event);
+  }
+
+  /** Notes when a run ended, so a step it was in stops there (F59), and tells its followers. */
+  function ended(runId: string) {
+    runs = recordEvent(runs, runId, { type: "ended", at: now() });
+    publish(runId);
   }
 
   function close(runId: string) {
@@ -198,7 +207,8 @@ export function createRunRegistry(
         await execute(
           run,
           (event) => {
-            runs = recordEvent(runs, runId, event);
+            // A step is timed from when it is recorded here (F59).
+            runs = recordEvent(runs, runId, event.type === "step" ? { ...event, at: now() } : event);
             publish(runId);
           },
           cancel.signal,
@@ -210,6 +220,7 @@ export function createRunRegistry(
       // A run that stopped after the user cancelled it didn't fail. One that still got
       // to its end is finished.
       const cancelled = error !== null && cancel.signal.aborted;
+      ended(runId);
       runs = cancelled ? cancelRun(runs, runId) : finishRun(runs, runId, error);
       if (error !== null) publish(runId);
       close(runId);
@@ -229,7 +240,7 @@ export function createRunRegistry(
       const { runId, profile, input } = run;
       const cancel = new AbortController();
       fetching = { runId, cancel };
-      runs = startFetch(runs, runId);
+      runs = startFetch(runs, runId, now());
       publish(runId);
       const link = linkToFetch(input.start) ?? "";
       const removed = () => !runs.some((other) => other.runId === runId);
@@ -258,11 +269,12 @@ export function createRunRegistry(
         continue;
       }
       if (failure !== null || read === null || "error" in read) {
+        ended(runId);
         runs = failFetch(runs, runId, failure ?? (read && "error" in read ? read.error : FOLDER_FAILED));
         publish(runId);
         close(runId);
       } else {
-        runs = fetchDone(runs, runId, { ...input, start: read.start });
+        runs = fetchDone(runs, runId, { ...input, start: read.start }, now());
         publish(runId);
         void work();
       }

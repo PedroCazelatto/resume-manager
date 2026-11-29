@@ -1,5 +1,6 @@
 import type { JobSummary } from "../job-application/job";
 import type { RunEvent, RunStep } from "./events";
+import { endSteps, stepEvent, type RunStepState } from "./timing";
 
 // The run queue (F42): one run uses the model at a time, the others wait in order. A run
 // started from a link first passes through the fetch queue (F10): its posting is fetched,
@@ -19,6 +20,8 @@ export type QueueEvent =
   /** Told to a page that starts following a run that hasn't started yet; never kept in the run's history. */
   | { type: "waiting" }
   | { type: "started"; at: number }
+  /** The run ended at `at`, however it ended: a step still running stopped then (F59). */
+  | { type: "ended"; at: number }
   | { type: "removed" }
   | { type: "cancelled" };
 
@@ -60,11 +63,7 @@ export interface QueuedRun<Input = unknown> {
   archivedAt?: string;
 }
 
-/** A step of a run and how far it got. */
-export interface RunStepState {
-  step: RunStep;
-  status: "running" | "done";
-}
+export type { RunStepState };
 
 export const MAX_FINISHED_RUNS = 50;
 
@@ -117,8 +116,8 @@ export function nextFetch<I>(runs: readonly QueuedRun<I>[]): QueuedRun<I> | null
 }
 
 /** Notes that a run's fetch has begun; the run stays in the fetch queue until it ends. */
-export function startFetch<I>(runs: readonly QueuedRun<I>[], runId: string): QueuedRun<I>[] {
-  return recordEvent(runs, runId, { type: "step", step: "fetch", status: "running" });
+export function startFetch<I>(runs: readonly QueuedRun<I>[], runId: string, at?: number): QueuedRun<I>[] {
+  return recordEvent(runs, runId, { type: "step", step: "fetch", status: "running", ...(at === undefined ? {} : { at }) });
 }
 
 /**
@@ -133,9 +132,9 @@ export function madeApplication<I>(runs: readonly QueuedRun<I>[], runId: string,
  * The fetch worked: the run joins the end of the run queue with `input`, which now holds
  * the fetched posting, and from here on it is a run like one from pasted text (F10).
  */
-export function fetchDone<I>(runs: readonly QueuedRun<I>[], runId: string, input: I): QueuedRun<I>[] {
+export function fetchDone<I>(runs: readonly QueuedRun<I>[], runId: string, input: I, at?: number): QueuedRun<I>[] {
   const waiting = moveToEnd(runs, runId, (run) => ({ ...run, input, status: "queued" }));
-  return recordEvent(waiting, runId, { type: "step", step: "fetch", status: "done" });
+  return recordEvent(waiting, runId, { type: "step", step: "fetch", status: "done", ...(at === undefined ? {} : { at }) });
 }
 
 /**
@@ -388,21 +387,20 @@ export function pasteText<I>(
 }
 
 /**
- * The steps a run went through, in the order they started, and the context-size warning of
- * each (F40), read from its events. A step the run didn't finish stays `running`.
+ * The steps a run went through, in the order they started, with their times (F59), and the
+ * context-size warning of each (F40), read from its events. A step the run didn't finish stays
+ * `running`, with the time it stopped once the run ended.
  */
 export function runSteps(events: readonly QueueEvent[]): {
   steps: RunStepState[];
   warnings: Partial<Record<RunStep, string>>;
 } {
-  const steps: RunStepState[] = [];
+  let steps: RunStepState[] = [];
   const warnings: Partial<Record<RunStep, string>> = {};
   for (const event of events) {
     if (event.type === "warning") warnings[event.step] = event.message;
-    if (event.type !== "step") continue;
-    const known = steps.find((state) => state.step === event.step);
-    if (known) known.status = event.status;
-    else steps.push({ step: event.step, status: event.status });
+    if (event.type === "step") steps = stepEvent(steps, event);
+    if (event.type === "ended") steps = endSteps(steps, event.at);
   }
   return { steps, warnings };
 }

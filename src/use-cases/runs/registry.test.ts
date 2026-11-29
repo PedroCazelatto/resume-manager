@@ -3,6 +3,7 @@ import { z } from "zod";
 import { LlmError, type LlmClient } from "@/ports/llm-client";
 import type { FetchedPosting } from "@/ports/job-fetcher";
 import { waitingToFetch, type QueueEvent } from "@/domain/run/queue";
+import { stepSeconds, totalSeconds } from "@/domain/run/timing";
 import type { PostingStart } from "@/domain/posting/start";
 import { createRunRegistry, FOLDER_FAILED, type AppRun, type ExecuteRun, type RunFolders, type RunRegistry, type RunRequest } from "./registry";
 
@@ -153,13 +154,15 @@ describe("run registry", () => {
     send({ type: "done", id: ID });
     ends.get(runId)!.resolve();
 
+    // Each step is stamped with the registry's clock, and the run's end is told (F59).
     const replayed: QueueEvent[] = [
       STARTED_EVENT,
-      { type: "step", step: "analyse", status: "running" },
+      { type: "step", step: "analyse", status: "running", at: STARTED },
       { type: "progress", step: "analyse", phase: "thinking", tokens: 9 },
-      { type: "step", step: "analyse", status: "done" },
+      { type: "step", step: "analyse", status: "done", at: STARTED },
       { type: "saved", id: ID },
       { type: "done", id: ID },
+      { type: "ended", at: STARTED },
     ];
     // Whoever was following got every progress event; a replay only has the latest.
     expect(await fromTheQueue).toEqual([
@@ -190,12 +193,12 @@ describe("run registry", () => {
       [first, STARTED],
       [second, undefined],
     ]);
-    expect(registry.list("jane-doe")[0].steps).toEqual([{ step: "analyse", status: "running" }]);
+    expect(registry.list("jane-doe")[0].steps).toEqual([{ step: "analyse", status: "running", startedAt: STARTED }]);
     const late: QueueEvent[] = [];
     registry.follow("jane-doe", first, { event: (e) => late.push(e), close: () => {} });
     expect(late).toEqual([
       { type: "started", at: STARTED },
-      { type: "step", step: "analyse", status: "running" },
+      { type: "step", step: "analyse", status: "running", at: STARTED },
       { type: "progress", step: "analyse", phase: "writing", tokens: 120 },
     ]);
 
@@ -232,7 +235,7 @@ describe("run registry", () => {
     const events = followed(registry, "jane-doe", first);
     ends.get(first)!.reject(new Error("Can't reach Ollama."));
 
-    expect(await events).toEqual([STARTED_EVENT, { type: "error", message: "Can't reach Ollama." }]);
+    expect(await events).toEqual([STARTED_EVENT, { type: "ended", at: STARTED }, { type: "error", message: "Can't reach Ollama." }]);
     expect(registry.list("jane-doe")).toMatchObject([
       { runId: second, status: "running" },
       { runId: first, status: "failed", error: "Can't reach Ollama." },
@@ -315,6 +318,97 @@ describe("run registry", () => {
     expect(statuses(registry)).toEqual(["done"]);
   });
 
+  describe("step times (F59)", () => {
+    const at = (seconds: number) => STARTED + seconds * 1000;
+
+    it("times each step with the registry's clock, and leaves the wait in the queue out of the total", async () => {
+      const { execute, ends, sends } = manualRuns();
+      let clock = at(0);
+      const registry = createRunRegistry(execute, undefined, () => clock);
+      const first = registry.enqueue("jane-doe", "new", posting());
+      const second = registry.enqueue("jane-doe", "new", posting());
+      // The second waits 30 s in the queue while the first runs.
+      clock = at(30);
+      ends.get(first)!.resolve();
+      await followed(registry, "jane-doe", first);
+
+      const send = sends.get(second)!;
+      send({ type: "step", step: "analyse", status: "running" });
+      clock = at(78);
+      send({ type: "step", step: "analyse", status: "done" });
+      send({ type: "step", step: "tailor", status: "running" });
+      clock = at(90);
+
+      const running = registry.list("jane-doe").find((run) => run.runId === second)!;
+      expect(running.steps).toEqual([
+        { step: "analyse", status: "done", startedAt: at(30), endedAt: at(78) },
+        { step: "tailor", status: "running", startedAt: at(78) },
+      ]);
+      // While it works, the running step and the total count until now.
+      expect(totalSeconds(running.steps, at(90))).toBe(60);
+
+      clock = at(150);
+      send({ type: "step", step: "tailor", status: "done" });
+      ends.get(second)!.resolve();
+      await followed(registry, "jane-doe", second);
+      const done = registry.list("jane-doe").find((run) => run.runId === second)!;
+      expect(done.steps.map((state) => stepSeconds(state, at(9999)))).toEqual([48, 72]);
+      // Once it ended, the total stays.
+      expect(totalSeconds(done.steps, at(9999))).toBe(120);
+    });
+
+    it("keeps the time a failed step ran until the run ended, and tells the end to its followers", async () => {
+      const { execute, ends, sends } = manualRuns();
+      let clock = at(0);
+      const registry = createRunRegistry(execute, undefined, () => clock);
+      const runId = registry.enqueue("jane-doe", "new", posting());
+      const events = followed(registry, "jane-doe", runId);
+      sends.get(runId)!({ type: "step", step: "analyse", status: "running" });
+      clock = at(25);
+      ends.get(runId)!.reject(new Error("Can't reach Ollama."));
+
+      expect(await events).toContainEqual({ type: "ended", at: at(25) });
+      const [failed] = registry.list("jane-doe");
+      expect(failed.steps).toEqual([{ step: "analyse", status: "running", startedAt: at(0), endedAt: at(25) }]);
+      expect(totalSeconds(failed.steps, at(9999))).toBe(25);
+    });
+
+    it("keeps the time a cancelled step ran until it was cancelled", async () => {
+      let clock = at(0);
+      const registry = createRunRegistry(untilCancelled, undefined, () => clock);
+      const runId = registry.enqueue("jane-doe", "new", posting());
+      const events = followed(registry, "jane-doe", runId);
+      clock = at(12);
+      registry.remove("jane-doe", runId);
+      await events;
+
+      const [cancelled] = registry.list("jane-doe");
+      expect(cancelled.status).toBe("cancelled");
+      expect(cancelled.steps).toEqual([{ step: "analyse", status: "running", startedAt: at(0), endedAt: at(12) }]);
+      expect(totalSeconds(cancelled.steps, at(9999))).toBe(12);
+    });
+
+    it("gives a \"Try again\" a new total, with no time on the steps it skips", async () => {
+      const { execute, ends, sends } = manualRuns();
+      let clock = at(0);
+      const registry = createRunRegistry(execute, undefined, () => clock);
+      const runId = registry.enqueue("jane-doe", "retry", { start: { id: ID }, applicationId: ID });
+      const send = sends.get(runId)!;
+      // The analysis is saved already, so the pipeline only tells it as done.
+      send({ type: "step", step: "analyse", status: "done" });
+      send({ type: "step", step: "save", status: "done" });
+      send({ type: "step", step: "tailor", status: "running" });
+      clock = at(40);
+      send({ type: "step", step: "tailor", status: "done" });
+      ends.get(runId)!.resolve();
+      await followed(registry, "jane-doe", runId);
+
+      const [retried] = registry.list("jane-doe");
+      expect(retried.steps.map((state) => stepSeconds(state, at(9999)))).toEqual([null, null, 40]);
+      expect(totalSeconds(retried.steps, at(9999))).toBe(40);
+    });
+  });
+
   describe("cancelling the running run (F32)", () => {
     it("aborts the run's signal, ends it as cancelled and starts the next one", async () => {
       const started: string[] = [];
@@ -331,7 +425,8 @@ describe("run registry", () => {
       // Cancelling is not an error: no error event, no error in the list.
       expect(await events).toEqual([
         STARTED_EVENT,
-        { type: "step", step: "analyse", status: "running" },
+        { type: "step", step: "analyse", status: "running", at: STARTED },
+        { type: "ended", at: STARTED },
         { type: "cancelled" },
       ]);
       expect(registry.list("jane-doe")).toMatchObject([
@@ -564,7 +659,7 @@ describe("run registry", () => {
           runId,
           kind: "new",
           status: "fetching",
-          steps: [{ step: "fetch", status: "running" }],
+          steps: [{ step: "fetch", status: "running", startedAt: STARTED }],
           warnings: {},
           retryable: false,
           url: LINK,
@@ -579,7 +674,7 @@ describe("run registry", () => {
       await settled();
 
       // It waits its turn for the model like a pasted posting.
-      expect(registry.list("jane-doe")[1]).toMatchObject({ runId, status: "queued", steps: [{ step: "fetch", status: "done" }], url: PAGE });
+      expect(registry.list("jane-doe")[1]).toMatchObject({ runId, status: "queued", steps: [{ step: "fetch", status: "done", startedAt: STARTED, endedAt: STARTED }], url: PAGE });
       expect(started.map((run) => run.runId)).toEqual([busy]);
     });
 
@@ -717,7 +812,8 @@ describe("run registry", () => {
 
       expect(started).toEqual([]);
       expect(events).toEqual([
-        { type: "step", step: "fetch", status: "running" },
+        { type: "step", step: "fetch", status: "running", at: expect.any(Number) },
+        { type: "ended", at: expect.any(Number) },
         { type: "error", message: "The page answered 403." },
       ]);
       expect(registry.list("jane-doe")).toEqual([
@@ -726,7 +822,7 @@ describe("run registry", () => {
           kind: "new",
           status: "failed",
           error: "The page answered 403.",
-          steps: [{ step: "fetch", status: "running" }],
+          steps: [{ step: "fetch", status: "running", startedAt: expect.any(Number), endedAt: expect.any(Number) }],
           warnings: {},
           retryable: true,
           url: LINK,

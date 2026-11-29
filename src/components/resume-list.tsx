@@ -7,8 +7,10 @@ import type { ResumeCard } from "@/domain/job-application/resume-list";
 import { Icon } from "@/components/icon";
 import { useResumeList } from "@/components/resume-list-provider";
 import { StatusBall } from "@/components/status-ball";
+import { useNow } from "@/components/use-now";
+import { totalSeconds } from "@/domain/run/timing";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn, formatElapsed } from "@/lib/utils";
 
 /** Where a card opens its resume: its application's page, or its run's while it has none (F55). */
 export function cardHref(card: Pick<ResumeCard, "applicationId" | "runId" | "key">): string {
@@ -25,6 +27,8 @@ export function ResumeList() {
   const { list, refresh } = useResumeList();
   const pathname = usePathname();
   const [problem, setProblem] = useState<{ key: string; error: string } | null>(null);
+  // The totals tick while a run works (F59).
+  const now = useNow(list?.some((card) => card.active) ?? false);
 
   if (list === null) return <p className="px-2 text-sm text-muted-foreground">Loading resumes…</p>;
   if (list.length === 0) return <p className="px-2 text-sm text-muted-foreground">No resumes yet.</p>;
@@ -45,6 +49,7 @@ export function ResumeList() {
         const href = cardHref(card);
         const current = pathname === href;
         const name = card.title ?? card.url ?? card.applicationId ?? card.key;
+        const total = totalSeconds(card.steps, now);
         return (
           <li key={card.key}>
             <div
@@ -69,6 +74,7 @@ export function ResumeList() {
                 </Link>
                 {card.company && <p className="text-xs break-words text-muted-foreground">{card.company}</p>}
                 <p className="text-xs text-muted-foreground">{card.state}</p>
+                {total !== null && <p className="text-xs text-muted-foreground tabular-nums">{formatElapsed(total)}</p>}
                 {problem?.key === card.key && <p className="text-xs text-destructive">{problem.error}</p>}
               </div>
               {card.state === "waiting to fetch" && card.actions.includes("remove") && (

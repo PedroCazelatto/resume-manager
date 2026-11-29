@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useActiveRun } from "@/components/use-active-run";
+import { useNow } from "@/components/use-now";
 import { enqueueRun, RunProgress, RunSteps, useRun } from "@/components/use-run";
 
 /** What each action reads (F26, F55). */
@@ -47,6 +48,8 @@ export function ResumeTop({ id, by, initial }: Props) {
   const [pasting, setPasting] = useState<ResumeCard | null>(null);
 
   const run = useRun();
+  // The card's own steps tick while its run works and this page doesn't follow it yet (F59).
+  const now = useNow(card?.active === true && !run.running);
   useActiveRun(run, card?.active && card.runId && card.kind ? { runId: card.runId, kind: card.kind } : null);
 
   // The link's fetch started and its application exists: the main screen shows that one.
@@ -98,7 +101,7 @@ export function ResumeTop({ id, by, initial }: Props) {
         {run.running ? (
           <RunProgress run={run} />
         ) : (
-          card.steps.length > 0 && <RunSteps steps={card.steps} warnings={card.warnings} ended={!card.active} />
+          card.steps.length > 0 && <RunSteps steps={card.steps} warnings={card.warnings} ended={!card.active} now={now} />
         )}
         {card.error && !run.running && <p className="text-destructive">{card.error}</p>}
         {run.error && run.running && <p className="text-destructive">{run.error}</p>}

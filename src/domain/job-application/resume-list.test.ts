@@ -152,6 +152,16 @@ describe("resumeList (F55)", () => {
       expect(card).toMatchObject({ state: "needs the posting's text", actions: ["paste"], main: "paste", pasteTo: "run" });
     });
 
+    it("carries its run's step times, which its total is counted from (F59)", () => {
+      const steps = [
+        { step: "analyse" as const, status: "done" as const, startedAt: 1_000, endedAt: 49_000 },
+        { step: "tailor" as const, status: "running" as const, startedAt: 49_000 },
+      ];
+      const [card] = resumeList([app("a")], [run("r1", { applicationId: "a", status: "running", steps })]);
+
+      expect(card.steps).toEqual(steps);
+    });
+
     it("tries a run without an application again only when the run allows it", () => {
       const cards = resumeList([], [run("r1", { status: "failed", retryable: true }), run("r2", { status: "failed" })]);
 

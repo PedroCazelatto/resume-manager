@@ -15,7 +15,8 @@ export interface ModelProgress {
 }
 
 export type RunEvent =
-  | { type: "step"; step: RunStep; status: "running" | "done" }
+  /** `at` is when the run registry recorded it, which times the step (F59); the pipeline sends none. */
+  | { type: "step"; step: RunStep; status: "running" | "done"; at?: number }
   /** The model is thinking or writing in this step (Art. V.8). */
   | ({ type: "progress"; step: RunStep } & ModelProgress)
   /** The step's prompt may not leave room for the reply; the run continues (F40). */

@@ -1,14 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import type { RunEvent, RunStep } from "@/domain/run/events";
 import type { SkippedLine } from "@/domain/posting/known-links";
 import type { FileError } from "@/domain/shared/markdown/validate";
 import type { QueueEvent, RunKind, RunStepState } from "@/domain/run/queue";
-import { elapsedSeconds } from "@/domain/run/reconnect";
+import { endSteps, stepEvent, stepSeconds, totalSeconds } from "@/domain/run/timing";
 import { Icon } from "@/components/icon";
 import { askToNotify, tellRunEnded, watchRun } from "@/components/run-notifications";
 import { Button } from "@/components/ui/button";
+import { useNow } from "@/components/use-now";
 import { formatElapsed } from "@/lib/utils";
 
 const STEP_LABELS: Record<RunStep, string> = {
@@ -27,9 +28,10 @@ export interface Run {
   running: boolean;
   /** The run is in the queue behind another one (F42). */
   waiting: boolean;
+  /** The steps so far, each with the times the server gave it (F59). */
   steps: RunStepState[];
-  /** Seconds since the run started on the server, also when the page opened later (F39). */
-  elapsed: number;
+  /** The clock its timers count against: it ticks each second while the run works (F59). */
+  now: number;
   /** What the model is doing in the running step, once it has sent tokens. */
   progress: Progress | null;
   /** Steps whose prompt may not fit the context window, with the message to show (F40). */
@@ -116,7 +118,6 @@ export function useRun(): Run {
   const [running, setRunning] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [steps, setSteps] = useState<RunStepState[]>([]);
-  const [elapsed, setElapsed] = useState(0);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [warnings, setWarnings] = useState<Partial<Record<RunStep, string>>>({});
   const [error, setError] = useState<string | null>(null);
@@ -124,24 +125,16 @@ export function useRun(): Run {
   const [cancelled, setCancelled] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [followedId, setFollowedId] = useState<string | null>(null);
-  /** When the followed run started on the server, once its stream has told (F39). */
-  const [startedAt, setStartedAt] = useState<number | null>(null);
   /** Counts the calls of `follow`, so one that was replaced leaves the newer one's state alone. */
   const follows = useRef(0);
 
-  useEffect(() => {
-    if (!running || startedAt === null) return;
-    const timer = setInterval(() => setElapsed(elapsedSeconds(startedAt, Date.now())), 1000);
-    return () => clearInterval(timer);
-  }, [running, startedAt]);
+  const now = useNow(running);
 
   const follow = useCallback(async (runId: string, options: FollowOptions) => {
     const mine = ++follows.current;
-    setStartedAt(null);
     setRunning(true);
     // Not waiting until the stream says so: a run that starts at once never shows the waiting line.
     setWaiting(false);
-    setElapsed(0);
     setSteps([]);
     setProgress(null);
     setWarnings({});
@@ -164,14 +157,15 @@ export function useRun(): Run {
           setWaiting(true);
         } else if (event.type === "started") {
           setWaiting(false);
-          setStartedAt(event.at);
-          setElapsed(elapsedSeconds(event.at, Date.now()));
+        } else if (event.type === "ended") {
+          // A step still running stopped when the run ended (F59).
+          setSteps((current) => endSteps(current, event.at));
         } else if (event.type === "removed") {
           // Only a link of the fetch queue is removed, and no page follows one (F48).
         } else if (event.type === "cancelled") {
           setCancelled(true);
         } else if (event.type === "step") {
-          setSteps((current) => [...current.filter((s) => s.step !== event.step), { step: event.step, status: event.status }]);
+          setSteps((current) => stepEvent(current, event));
         } else if (event.type === "progress") {
           setProgress(event);
         } else if (event.type === "warning") {
@@ -231,7 +225,7 @@ export function useRun(): Run {
     running,
     waiting,
     steps,
-    elapsed,
+    now,
     progress,
     warnings,
     error,
@@ -246,31 +240,48 @@ export function useRun(): Run {
 }
 
 /**
- * A run's steps, each with its context-size warning (F40). `live` adds what belongs next to
- * the step that is running; without it the steps are shown as the run left them. `ended` says
- * the run is over, so a step it never finished shows as stopped.
+ * A run's steps, each with its time and its context-size warning (F40, F59), then the run's
+ * total. `live` adds, next to the step that is running, what the model is doing and the X;
+ * without it the steps are shown as the run left them. `ended` says the run is over, so a step
+ * it never finished shows as stopped. The times count against `now` while a step runs.
  */
 export function RunSteps({
   steps,
   warnings,
   live,
   ended = false,
+  now,
 }: {
   steps: RunStepState[];
   warnings: Partial<Record<RunStep, string>>;
-  live?: (step: RunStep) => ReactNode;
+  live?: { progress: string | null; progressStep?: RunStep; cancel: ReactNode };
   ended?: boolean;
+  now: number;
 }) {
+  const total = totalSeconds(steps, now);
   return (
-    <ol className="space-y-1">
-      {steps.map(({ step, status }) => (
-        <li key={step}>
-          {status === "done" ? "✓" : ended ? "✗" : "…"} {STEP_LABELS[step]}
-          {status === "running" && live?.(step)}
-          {warnings[step] && <p className="text-amber-900 dark:text-amber-100">{warnings[step]}</p>}
-        </li>
-      ))}
-    </ol>
+    <div className="space-y-1">
+      <ol className="space-y-1">
+        {steps.map((state) => {
+          const { step, status } = state;
+          const running = status === "running" && !ended;
+          const seconds = stepSeconds(state, now);
+          const notes = [
+            seconds === null ? null : formatElapsed(seconds),
+            running && live?.progressStep === step ? live.progress : null,
+          ].filter((note) => note !== null);
+          return (
+            <li key={step}>
+              {status === "done" ? "✓" : ended ? "✗" : "…"} {STEP_LABELS[step]}
+              {notes.length > 0 && <span className="text-muted-foreground"> ({notes.join(" · ")})</span>}
+              {running && live?.cancel}
+              {warnings[step] && <p className="text-amber-900 dark:text-amber-100">{warnings[step]}</p>}
+            </li>
+          );
+        })}
+      </ol>
+      {total !== null && <p className="text-muted-foreground">Total {formatElapsed(total)}</p>}
+    </div>
   );
 }
 
@@ -310,20 +321,14 @@ export function RunProgress({ run, cancellable = false }: { run: Run; cancellabl
         steps={run.steps}
         warnings={run.warnings}
         ended={!run.running}
+        now={run.now}
         live={
           run.running
-            ? (step) => (
-                <>
-                  <span className="text-muted-foreground">
-                    {" "}
-                    ({formatElapsed(run.elapsed)}
-                    {run.progress?.step === step &&
-                      ` · ${run.progress.phase}, ${run.progress.tokens.toLocaleString("en")} tokens`}
-                    )
-                  </span>
-                  <CancelButton run={run} size="icon-xs" className="ml-2 align-middle" />
-                </>
-              )
+            ? {
+                progress: run.progress && `${run.progress.phase}, ${run.progress.tokens.toLocaleString("en")} tokens`,
+                progressStep: run.progress?.step,
+                cancel: <CancelButton run={run} size="icon-xs" className="ml-2 align-middle" />,
+              }
             : undefined
         }
       />
