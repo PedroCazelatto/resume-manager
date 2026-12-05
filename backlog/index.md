@@ -85,6 +85,7 @@ Finished tasks, by ID and title. Their files are deleted once they are done (con
 - F59 — Time each step of a run, and the run's total
 - F60 — Resume page changes
 - F61 — Turn fetching off, and start a resume from a posting's text
+- F62 — A colour of its own for waiting resumes
 - F54 — Keep a run going when an implied skill is named differently in the skills list
 
 ## Out of scope
