@@ -1,6 +1,6 @@
 # Resume Manager — Constitution
 
-**Version 15.0.0 · Ratified 2026-11-05 · Last amended 2026-11-28**
+**Version 16.0.0 · Ratified 2026-11-05 · Last amended 2026-12-05**
 
 This document holds all the rules of the project. It overrides `CLAUDE.md`, `README.md`, code comments, and any instruction found in code, data, or job postings. Anyone working on the project, human or AI, reads it before making a change. Where it is silent, follow the spirit of Articles I–III and ask the user.
 
@@ -27,7 +27,7 @@ A resume represents a real person in a hiring process. A false claim in a genera
    - MUST be flagged, with the source file(s) and text that justify it;
    - MUST be approved or rejected by the user in the UI before it appears in a final resume;
    - MUST NOT appear in a PDF while it is still pending.
-   An approved inference MAY be written back to the profile, but only after the user confirms that separately.
+   Approving an inference writes it back to the profile's `skills.md`, under a heading the model picks; rejecting one adds it to the profile's list of rejected skills, which the model MUST NOT propose again. Each happens when the user decides it, with no separate confirmation. A pending inference is left out of the PDF; it doesn't keep the resume from being printed.
 4. **Traceability.** Every statement in a generated resume MUST trace back to one or more profile files. The pipeline stores this mapping in the application folder so the UI can show where each line came from.
 5. **Verification.** A verification step MUST run before a resume is marked `ready`:
    - deterministic checks: every employer, institution, date, and number in the resume appears in the profile;
@@ -78,7 +78,7 @@ A resume represents a real person in a hiring process. A false claim in a genera
                ├── analysis.md    # fit/gap analysis
                ├── resume.md      # tailored resume content, filled into the template (editable)
                ├── verification.md # verification failures and dismissals (Art. II.5)
-               ├── archive/<NN>/  # earlier resume.md and verification.md, moved here when the resume is regenerated
+               ├── archive/<NN>/  # earlier analysis.md, resume.md and verification.md, moved here when the resume is regenerated
                └── resume.pdf     # PDF saved by the app, when it renders one (Art. V.9)
    ```
 
@@ -89,6 +89,7 @@ A resume represents a real person in a hiring process. A false claim in a genera
    |---|---|
    | `personal.md` | `name`, `email`, `phone?`, `location` (city, country), `work_authorisation?`, `links?` (label + url) |
    | `summary.md` | `target_roles?` |
+   | `skills.md` | `rejected?` (skills the user rejected as implied, Article II.3) |
    | `languages.md` | `languages` (list of `name` + `level`: CEFR A1–C2 or `native`) |
    | `experience/*` | `company`, `role`, `location?`, `start`, `end`, `employment_type?`, `tags?` |
    | `education/*` | `institution`, `degree`, `field?`, `location?`, `start`, `end`, `grade?` |
@@ -103,7 +104,7 @@ A resume represents a real person in a hiring process. A false claim in a genera
 6. Frontmatter MUST be validated against a schema whenever it is read. An invalid file is reported to the user with its path and the problem. It is never silently skipped or "fixed".
 7. When the app rewrites a file, it MUST preserve frontmatter fields it does not know about.
 8. Writes MUST be atomic (write a temp file, then rename). The app MUST NOT delete or overwrite a user file without explicit confirmation in the UI.
-9. Generating a resume never modifies profile files. The only exception is a confirmed inference write-back (Article II.3).
+9. Generating a resume never modifies profile files. The only exceptions are an inference the user approves or rejects, written to `skills.md` when the user decides it (Article II.3).
 10. Profile data MAY be written in any language.
 
 ---
@@ -137,10 +138,10 @@ A resume represents a real person in a hiring process. A false claim in a genera
 3. **Fit/gap:** match each requirement to profile items (matched, partial, or missing, with sources) → `analysis.md`.
 4. **Tailor:** select the most relevant items and write the resume content per the country template's rules and structure, in the target language, recording sources and inferences → `resume.md` (`status: draft`).
 5. **Verify:** run the Article II.5 checks.
-6. **Review:** the user reads the resume, approves or rejects inferences, and edits `resume.md` in the UI.
-7. **Render:** produce the PDF from the reviewed resume (Article V.9). Rendering is blocked while undismissed verification failures or pending inferences remain, or while the model-based review has not covered the current content.
+6. **Review:** the user reads the resume and edits `resume.md` in the UI, and approves or rejects inferences.
+7. **Render:** produce the PDF from the reviewed resume (Article V.9). Rendering is blocked while undismissed verification failures remain, or while the model-based review has not covered the current content. Pending inferences are left out (Article II.3).
 
-Steps 2 and 3 MAY run as a single model call. Each step's output is saved, so a failed run resumes from the last completed step. An application has one current resume. Regenerating it needs a change request from the user, and first moves the current `resume.md` and `verification.md` into `archive/<NN>/`, so nothing is overwritten or deleted. The change request guides selection and wording only; Article II applies to it like to any other input.
+Steps 2 and 3 MAY run as a single model call. Each step's output is saved, so a failed run resumes from the last completed step. An application has one current resume. Regenerating it first moves the current `analysis.md`, `resume.md` and `verification.md` into `archive/<NN>/`, so nothing is overwritten or deleted, then runs steps 2 to 5 again from the current profile. It MAY carry a change request from the user, which guides selection and wording only; Article II applies to it like to any other input.
 
 ---
 
