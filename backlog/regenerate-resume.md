@@ -7,7 +7,7 @@ reported: 2026-12-05
 
 ## Problem
 
-The user, on 2026-12-05: "lets just add a 'regenerate' button on resumes that are already done." After the profile changes (an approved implied skill, F63, or an edit by hand), a done resume still reflects the profile as it was.
+The user, on 2026-12-05: "lets just add a 'regenerate' button on resumes that are already done." After the profile changes (an approved implied skill, F63 (Decide implied skills on the home page, once per skill), or an edit by hand), a done resume still reflects the profile as it was.
 
 ## Behaviour
 

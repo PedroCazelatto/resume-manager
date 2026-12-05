@@ -20,8 +20,7 @@ Added 2026-11-28 (the user): the backlog's migration (Art. X.2, docs only), F61,
 
 Added 2026-12-05 (the user), built after constitution 16.0.0 is committed:
 
-1. [implied-skills-home.md](implied-skills-home.md) — Decide implied skills on the home page, once per skill (F63)
-2. [regenerate-resume.md](regenerate-resume.md) — Regenerate a done resume from the current profile (F64)
+1. [regenerate-resume.md](regenerate-resume.md) — Regenerate a done resume from the current profile (F64)
 
 ## Future version
 
@@ -91,6 +90,7 @@ Finished tasks, by ID and title. Their files are deleted once they are done (con
 - F60 — Resume page changes
 - F61 — Turn fetching off, and start a resume from a posting's text
 - F62 — A colour of its own for waiting resumes
+- F63 — Decide implied skills on the home page, once per skill
 - F54 — Keep a run going when an implied skill is named differently in the skills list
 
 ## Out of scope
