@@ -4,7 +4,6 @@ import { AnalysisView } from "@/components/analysis-view";
 import { FileProblems } from "@/components/file-problems";
 import { ResumeTop } from "@/components/resume-top";
 import { ResumeEditor } from "@/components/resume-editor";
-import { InferenceList } from "@/components/resume-view";
 import { SourceList } from "@/components/source-list";
 import type { ActiveRun } from "@/components/use-active-run";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,12 +13,11 @@ import { jobHeading } from "@/domain/job-application/job";
 import { analysisSchema, jobSchema } from "@/domain/job-application/schemas";
 import { languageName } from "@/domain/job-application/languages";
 import { validateMarkdownFile, type FileError } from "@/domain/shared/markdown/validate";
-import { impliedSkillOptions, type SkillOptions } from "@/domain/profile/add-skill";
-import { listProfileFiles, type Profile } from "@/domain/profile/profile";
+import { listProfileFiles } from "@/domain/profile/profile";
 import { contentYaml } from "@/domain/resume/edit";
 import { printBlockers } from "@/domain/resume/print";
 import { renderResume } from "@/domain/resume/render";
-import { resumeFileSchema, type ResumeFile } from "@/domain/resume/schema";
+import { resumeFileSchema } from "@/domain/resume/schema";
 import { citedFileTexts, listSourcedItems } from "@/domain/resume/sources";
 import { activeRun } from "@/domain/run/reconnect";
 import { verificationSchema } from "@/domain/verification/schema";
@@ -78,12 +76,13 @@ async function Application({ params }: { params: Promise<{ id: string }> }) {
   }
   if (!job.ok) return null;
 
-  // Only the files this resume cites, in its items or its implied skills, reach the browser (F18).
+  // Only the files this resume's items cite reach the browser (F18). Its implied skills are
+  // decided on the home page (F63).
   const sourcedItems = resume?.ok ? listSourcedItems(resume.data) : [];
   const profile = resume?.ok ? await store.loadProfile(slug) : null;
   const citedFiles =
     resume?.ok && profile?.ok
-      ? citedFileTexts([...sourcedItems, ...resume.data.inferences], listProfileFiles(profile.profile))
+      ? citedFileTexts(sourcedItems, listProfileFiles(profile.profile))
       : null;
 
   // A "Verify again" that is working on this application, or waiting for it, keeps the editor
@@ -152,18 +151,12 @@ async function Application({ params }: { params: Promise<{ id: string }> }) {
               inferences: resume.data.inferences,
             })}
             maxPages={template.template.maxPages}
-            blockers={printBlockers(resume.data, verification?.ok ? verification.data : null)}
+            blockers={printBlockers(verification?.ok ? verification.data : null)}
             reviewCurrent={verification?.ok === true && verification.data.review?.current === true}
             active={verifying}
           />
         </div>
         <div className="space-y-6">
-          <InferenceList
-            id={id}
-            inferences={resume.data.inferences}
-            options={profile?.ok ? skillOptions(resume.data, profile.profile) : {}}
-            files={citedFiles}
-          />
           {verification?.ok && <VerificationView id={id} verification={verification.data} resume={resume.data} />}
           <SourceList items={sourcedItems} files={citedFiles} />
           {details}
@@ -176,14 +169,4 @@ async function Application({ params }: { params: Promise<{ id: string }> }) {
 /** What the browser needs of a run to follow it; nothing else of the run is sent. */
 function followed(run: RunSummary | null): ActiveRun | null {
   return run && { runId: run.runId, kind: run.kind };
-}
-
-/** The headings of skills.md each approved implied skill it doesn't list yet can go under (F07). */
-function skillOptions(resume: ResumeFile, profile: Profile): Record<string, SkillOptions> {
-  const options: Record<string, SkillOptions> = {};
-  for (const { skill } of resume.inferences) {
-    const offered = impliedSkillOptions(resume, profile.skills.source, skill);
-    if (offered) options[skill] = offered;
-  }
-  return options;
 }

@@ -1,12 +1,14 @@
 import { Suspense } from "react";
 import { FileProblems } from "@/components/file-problems";
+import { ImpliedSkillsCard } from "@/components/implied-skills-card";
 import { ProfilePicker } from "@/components/profile-picker";
 import { profileRepository } from "@/composition/profiles";
+import { impliedSkills } from "@/composition/runs";
 import { readSelectedProfile } from "./profiles";
 import { DEFAULT_TEMPLATE, templateRepository } from "../composition/templates";
 
 // The home page is the main screen with no resume selected (F55): the profile's state and
-// problems, and the template's state. The resumes are listed in the sidebar, and started from its
+// problems, the template's state, and the implied skills waiting for the user's decision (F63). The resumes are listed in the sidebar, and started from its
 // "New resume" (F61). The one-time update of old applications is disabled (F56).
 export default function Home() {
   return (
@@ -32,9 +34,10 @@ async function ProfileSection() {
     );
   }
 
-  const [result, template] = await Promise.all([
+  const [result, template, skills] = await Promise.all([
     selected ? store.loadProfile(selected) : null,
     templateRepository().loadTemplate(DEFAULT_TEMPLATE),
+    selected ? impliedSkills.read(selected) : null,
   ]);
 
   return (
@@ -77,6 +80,7 @@ async function ProfileSection() {
               errors={[template.error]}
             />
           )}
+          {skills?.ok && <ImpliedSkillsCard rows={skills.value.rows} files={skills.value.files} />}
         </>
       )}
     </div>

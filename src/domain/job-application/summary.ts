@@ -85,7 +85,7 @@ export function summarizeApplication(id: string, files: ApplicationSources): App
     indeed: job?.data.url !== undefined && isIndeedLink(job.data.url),
     finished,
     ...(resume ? { resumeStatus: resume.data.status } : {}),
-    ...(finished && resume && verification ? { printBlockers: printBlockers(resume.data, verification.data) } : {}),
+    ...(finished && resume && verification ? { printBlockers: printBlockers(verification.data) } : {}),
     problems,
   };
 }

@@ -66,7 +66,7 @@ export async function verifyApplication({ llm, profile, files, id, now, send, si
   const next = withFullVerification(previous?.data ?? null, [...found, ...reviewed.failures], checkedAt, reviewed.review);
   if (verificationSource === null) await files.add(id, "verification.md", stringifyFrontmatter(next));
   else await files.replace(id, "verification.md", patchFrontmatter(verificationSource, next));
-  const status = resumeStatus(resume, next);
+  const status = resumeStatus(next);
   if (status !== resume.status) await files.replace(id, "resume.md", patchFrontmatter(resumeSource, { status }));
   send({ type: "step", step: "review", status: "done" });
 

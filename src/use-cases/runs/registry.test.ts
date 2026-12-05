@@ -318,6 +318,43 @@ describe("run registry", () => {
     expect(statuses(registry)).toEqual(["done"]);
   });
 
+  describe("skill runs (F63)", () => {
+    it("wait their turn behind a resume, aren't listed with the resumes, and leave the skill list once done", async () => {
+      const { execute, ends, started } = manualRuns();
+      const registry = createRunRegistry(execute, undefined, () => STARTED);
+      const resume = registry.enqueue("jane-doe", "new", posting());
+      const skill = registry.enqueue("jane-doe", "skill", { start: { skill: "Kubernetes" } });
+
+      expect(registry.skillRuns("jane-doe")).toEqual([{ runId: skill, skill: "Kubernetes", status: "queued" }]);
+      expect(registry.list("jane-doe").map((run) => run.runId)).toEqual([resume]);
+      expect(registry.skillRuns("john-doe")).toEqual([]);
+
+      ends.get(resume)!.resolve();
+      await followed(registry, "jane-doe", resume);
+      expect(started.map((run) => run.runId)).toEqual([resume, skill]);
+      expect(registry.skillRuns("jane-doe")).toMatchObject([{ status: "running" }]);
+
+      ends.get(skill)!.resolve();
+      await followed(registry, "jane-doe", skill);
+      expect(registry.skillRuns("jane-doe")).toEqual([]);
+      expect(registry.list("jane-doe").map((run) => run.runId)).toEqual([resume]);
+    });
+
+    it("are tried again only when they failed, and a resume run isn't tried again this way", async () => {
+      const { execute, ends } = manualRuns();
+      const registry = createRunRegistry(execute, undefined, () => STARTED);
+      const skill = registry.enqueue("jane-doe", "skill", { start: { skill: "Kubernetes" } });
+      expect(registry.retrySkill("jane-doe", skill)).toBe("refused");
+
+      ends.get(skill)!.reject(new Error("Can't reach Ollama."));
+      await followed(registry, "jane-doe", skill);
+      const resume = registry.enqueue("jane-doe", "new", posting());
+
+      expect(registry.retrySkill("jane-doe", resume)).toBe("unknown");
+      expect(registry.retrySkill("jane-doe", skill)).toEqual({ runId: expect.any(String) });
+    });
+  });
+
   describe("step times (F59)", () => {
     const at = (seconds: number) => STARTED + seconds * 1000;
 

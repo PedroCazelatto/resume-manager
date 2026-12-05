@@ -1,8 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { SkillPlacement } from "@/domain/profile/add-skill";
-import type { Inference } from "@/domain/resume/schema";
 import type { ActionResult } from "@/use-cases/job-application/resume-review";
 import { profileRepository } from "@/composition/profiles";
 import { resumeReview } from "@/composition/resume";
@@ -16,19 +14,6 @@ async function selected(): Promise<string> {
   const slug = await readSelectedProfile((await profileRepository().listProfiles()).slugs);
   if (!slug) throw new Error("Choose a profile first.");
   return slug;
-}
-
-/** Approves or rejects an implied skill (Art. II.3, F16), then updates the resume's status (F24). */
-export async function decideInference(id: string, skill: string, status: Inference["status"]): Promise<void> {
-  await resumeReview.decideInference(await selected(), id, skill, status);
-  revalidatePath(`/applications/${id}`);
-}
-
-/** Adds an approved implied skill to the profile's skills.md once the user confirmed it (Art. II.3, IV.9, F07). */
-export async function addSkillToProfile(id: string, skill: string, placement: SkillPlacement): Promise<ActionResult> {
-  const result = await resumeReview.addSkillToProfile(await selected(), id, skill, placement);
-  if (result.ok) revalidatePath(`/applications/${id}`);
-  return result;
 }
 
 /** Dismisses a verification failure as a false alarm, or restores it (Art. II.5). */

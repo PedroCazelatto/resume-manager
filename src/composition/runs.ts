@@ -6,6 +6,7 @@ import { DEFAULT_TEMPLATE, templateRepository } from "@/composition/templates";
 import { createArchiveOperations } from "@/use-cases/job-application/archive";
 import { createReadHome } from "@/use-cases/job-application/resume-list";
 import { createUpdateOperations } from "@/use-cases/job-application/update";
+import { createImpliedSkills } from "@/use-cases/profile/implied-skills";
 import { createExecuteRun } from "@/use-cases/runs/execute";
 import { createApplicationFolders } from "@/use-cases/runs/folders";
 import { createRunOperations } from "@/use-cases/runs/operations";
@@ -36,3 +37,4 @@ export const runOperations = createRunOperations({ profiles: profileRepository, 
 export const archiveOperations = createArchiveOperations({ profiles: profileRepository, registry: runRegistry, now });
 export const updateOperations = createUpdateOperations({ profiles: profileRepository, registry: runRegistry, newId: randomUUID });
 export const readHome = createReadHome({ profiles: profileRepository, registry: runRegistry });
+export const impliedSkills = createImpliedSkills({ profiles: profileRepository, registry: runRegistry });

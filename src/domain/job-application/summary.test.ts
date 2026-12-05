@@ -60,7 +60,7 @@ describe("summarizeApplication (F26)", () => {
     });
   });
 
-  it("says why a finished draft can't be printed yet (Art. VI.7)", () => {
+  it("says why a finished draft can't be printed yet, which a pending implied skill isn't (Art. VI.7, F63)", () => {
     const pending: Inference = { skill: "Kubernetes", sources: ["experience/a.md"], reason: "EKS", status: "pending" };
     const summary = summarizeApplication(ID, {
       "job.md": job(),
@@ -70,10 +70,7 @@ describe("summarizeApplication (F26)", () => {
     });
 
     expect(summary).toMatchObject({ finished: true, resumeStatus: "draft" });
-    expect(summary?.printBlockers).toEqual([
-      "you approve or reject 1 implied skill",
-      "the model review has run on the current content",
-    ]);
+    expect(summary?.printBlockers).toEqual(["the model review has run on the current content"]);
   });
 
   it("isn't finished until both resume.md and verification.md exist, and has nothing to print then", () => {

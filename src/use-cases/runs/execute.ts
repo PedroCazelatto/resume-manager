@@ -4,6 +4,7 @@ import type { ProfileRepository } from "@/ports/profile-repository";
 import type { TemplateRepository } from "@/ports/template-repository";
 import { runApplication } from "@/use-cases/pipeline/run";
 import { verifyApplication } from "@/use-cases/pipeline/verify";
+import { writeImpliedSkill } from "@/use-cases/profile/write-skill";
 import type { AppRun, ExecuteRun } from "@/use-cases/runs/registry";
 
 export interface ExecuteRunDeps {
@@ -15,7 +16,7 @@ export interface ExecuteRunDeps {
   now: () => Date;
 }
 
-/** Does the work of one queued run for its profile: the pipeline, or "Verify again" (F42). */
+/** Does the work of one queued run for its profile: the pipeline, "Verify again" (F42), or an approved skill (F63). */
 export function createExecuteRun({ profiles, templates, llm, template, now }: ExecuteRunDeps): ExecuteRun {
   return async (run: AppRun, send, signal) => {
     const store = profiles();
@@ -32,6 +33,11 @@ export function createExecuteRun({ profiles, templates, llm, template, now }: Ex
     const id = run.applicationId;
 
     try {
+      const { start } = run.input;
+      if ("skill" in start) {
+        await writeImpliedSkill({ llm: llm(), store, slug, skill: start.skill, signal });
+        return;
+      }
       if (id === undefined) throw new Error("This run has no application folder. Add its link again.");
       if (run.kind === "verify") {
         await verifyApplication({ llm: llm(), profile: loaded.profile, files, id, now, send, signal });

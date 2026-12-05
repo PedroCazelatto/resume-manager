@@ -59,9 +59,10 @@ export interface RunRequest {
   /**
    * A link alone is fetched first; the fetched posting then takes its place (F10). A posting
    * (fetched or pasted) is also in its application's job.md, which the pipeline reads (F50).
-   * `{ id }` continues a saved application.
+   * `{ id }` continues a saved application. `{ skill }` writes an approved implied skill into the
+   * profile's skills.md (F63).
    */
-  start: PostingStart | { id: string } | { url: string };
+  start: PostingStart | { id: string } | { url: string } | { skill: string };
   /**
    * The application the run works on when its folder exists already: an Indeed link's or pasted
    * text's, made when it was added, or a link fetched again into its application (F50).
@@ -144,6 +145,17 @@ export interface RunSummary {
   archivedAt?: string;
 }
 
+/**
+ * A run writing an approved implied skill into the profile (F63), while it waits, works, or after
+ * it failed: the home page's "Implied skills" card shows it. Once done, or tried again, it isn't listed.
+ */
+export interface SkillRunSummary {
+  runId: string;
+  skill: string;
+  status: "queued" | "running" | "failed";
+  error?: string;
+}
+
 /** Receives a run's events; `close` is called once, after the last one. */
 export interface RunFollower {
   event(event: QueueEvent): void;
@@ -154,7 +166,7 @@ export type RunRegistry = ReturnType<typeof createRunRegistry>;
 
 /** The link of a run that still has to fetch its posting, or null. */
 function linkToFetch(start: RunRequest["start"]): string | null {
-  return "posting" in start || "id" in start ? null : start.url;
+  return "posting" in start || "id" in start || "skill" in start ? null : start.url;
 }
 
 /** Used where no run starts from a link. */
@@ -374,9 +386,34 @@ export function createRunRegistry(
       return "queued";
     },
 
-    /** The profile's own runs, in the order the Runs list shows them (Art. III.7). */
+    /**
+     * The profile's own runs, in the order the Runs list shows them (Art. III.7). The skill runs
+     * aren't resumes: they are listed on their own (F63).
+     */
     list(profile: string): RunSummary[] {
-      return runsOf(runs, profile).map(summary);
+      return runsOf(runs, profile)
+        .filter((run) => run.kind !== "skill")
+        .map(summary);
+    },
+
+    /** The profile's skill runs that wait, work, or failed and weren't tried again, in queue order (F63). */
+    skillRuns(profile: string): SkillRunSummary[] {
+      return runs.flatMap((run) => {
+        const { start } = run.input;
+        if (run.profile !== profile || !("skill" in start) || run.triedAgainAs !== undefined) return [];
+        if (run.status !== "queued" && run.status !== "running" && run.status !== "failed") return [];
+        return [{ runId: run.runId, skill: start.skill, status: run.status, ...(run.error === undefined ? {} : { error: run.error }) }];
+      });
+    },
+
+    /** "Try again" on a failed skill run of this profile: queues the same skill again, once (F63). */
+    retrySkill(profile: string, runId: string): { runId: string } | "refused" | "unknown" {
+      const run = findRun(runs, profile, runId);
+      if (!run || run.kind !== "skill") return "unknown";
+      if (run.status !== "failed" || run.triedAgainAs !== undefined) return "refused";
+      const again = add(profile, "skill", run.input);
+      runs = triedAgain(runs, runId, again);
+      return { runId: again };
     },
 
     /**

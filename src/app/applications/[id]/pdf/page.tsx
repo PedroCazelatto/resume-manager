@@ -82,7 +82,7 @@ async function Printable({ params }: { params: Promise<{ id: string }> }) {
   }
 
   // The same rule as the application page's "Print / Save as PDF" (Art. VI.7, F24).
-  const blockers = printBlockers(resume.data, verification?.ok ? verification.data : null);
+  const blockers = printBlockers(verification?.ok ? verification.data : null);
   if (blockers.length > 0) {
     return (
       <div className="space-y-3">

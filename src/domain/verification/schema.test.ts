@@ -18,13 +18,6 @@ function verification(overrides: Partial<Verification> = {}): Verification {
   };
 }
 
-const inference = (status: "pending" | "approved" | "rejected") => ({
-  skill: "Kubernetes",
-  sources: ["experience/2023-01-acme-senior-developer.md"],
-  reason: "EKS is managed Kubernetes.",
-  status,
-});
-
 describe("verificationSchema", () => {
   it("accepts a verification with and without a model review", () => {
     expect(verificationSchema.safeParse(verification({ failures: [failure] })).success).toBe(true);
@@ -39,27 +32,18 @@ describe("verificationSchema", () => {
 });
 
 describe("resumeStatus", () => {
-  it("is ready when the review is current, nothing failed and no skill is pending", () => {
-    expect(resumeStatus({ inferences: [inference("approved"), inference("rejected")] }, verification())).toBe("ready");
+  it("is ready when the review is current and nothing failed, whatever its implied skills (F63)", () => {
+    expect(resumeStatus(verification())).toBe("ready");
   });
 
   it("is a draft while there is no verification or no current model review", () => {
-    expect(resumeStatus({ inferences: [] }, null)).toBe("draft");
-    expect(resumeStatus({ inferences: [] }, verification({ review: undefined }))).toBe("draft");
-    expect(
-      resumeStatus(
-        { inferences: [] },
-        verification({ review: { reviewed_at: "2026-11-10T10:09:00.000Z", model: "fake-model", current: false } }),
-      ),
-    ).toBe("draft");
+    expect(resumeStatus(null)).toBe("draft");
+    expect(resumeStatus(verification({ review: undefined }))).toBe("draft");
+    expect(resumeStatus(verification({ review: { reviewed_at: "2026-11-10T10:09:00.000Z", model: "fake-model", current: false } }))).toBe("draft");
   });
 
   it("is a draft while a failure is not dismissed", () => {
-    expect(resumeStatus({ inferences: [] }, verification({ failures: [failure] }))).toBe("draft");
-    expect(resumeStatus({ inferences: [] }, verification({ failures: [{ ...failure, dismissed: true }] }))).toBe("ready");
-  });
-
-  it("is a draft while an implied skill is pending", () => {
-    expect(resumeStatus({ inferences: [inference("pending")] }, verification())).toBe("draft");
+    expect(resumeStatus(verification({ failures: [failure] }))).toBe("draft");
+    expect(resumeStatus(verification({ failures: [{ ...failure, dismissed: true }] }))).toBe("ready");
   });
 });

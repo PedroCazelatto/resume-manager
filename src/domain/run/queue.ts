@@ -11,8 +11,11 @@ import { endSteps, stepEvent, type RunStepState } from "./timing";
 /** `fetching`: in the fetch queue, waiting for its posting or downloading it (F10). */
 export type RunStatus = "fetching" | "queued" | "running" | "done" | "failed" | "cancelled";
 
-/** A new application from a pasted posting or a link, "Try again" or "Verify again" on a saved one. */
-export type RunKind = "new" | "retry" | "verify";
+/**
+ * A new application from a pasted posting or a link, "Try again" or "Verify again" on a saved one,
+ * or an approved implied skill written into the profile (F63), which isn't a resume.
+ */
+export type RunKind = "new" | "retry" | "verify" | "skill";
 
 /** What a run's event stream carries: the pipeline's events, plus what the queue did with the run. */
 export type QueueEvent =

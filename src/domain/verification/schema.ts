@@ -31,14 +31,11 @@ export type Failure = z.infer<typeof failureSchema>;
 export type Verification = z.infer<typeof verificationSchema>;
 
 /**
- * A resume is ready when the model review covers its current content, every failure is
- * fixed or dismissed, and no implied skill is pending (Art. II.3, II.5, VI.7; F24).
+ * A resume is ready when the model review covers its current content and every failure is fixed
+ * or dismissed (Art. II.5, VI.7; F24). Its pending implied skills don't keep it a draft: they
+ * wait on the home page, left out of the resume until approved (Art. II.3, F63).
  */
-export function resumeStatus(
-  resume: Pick<ResumeFile, "inferences">,
-  verification: Verification | null,
-): ResumeFile["status"] {
+export function resumeStatus(verification: Verification | null): ResumeFile["status"] {
   const verified = verification?.review?.current === true && verification.failures.every((f) => f.dismissed);
-  const decided = resume.inferences.every((i) => i.status !== "pending");
-  return verified && decided ? "ready" : "draft";
+  return verified ? "ready" : "draft";
 }

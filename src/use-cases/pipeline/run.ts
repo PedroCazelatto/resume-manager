@@ -166,7 +166,7 @@ export async function runApplication(input: RunInput): Promise<string> {
     });
     const verification: Verification = { checked_at, review, failures: [...found, ...failures] };
     await files.add(id, "verification.md", stringifyFrontmatter(verification));
-    const status = resumeStatus(resume, verification);
+    const status = resumeStatus(verification);
     if (status !== resume.status) {
       const current = (await files.read(id, "resume.md")) ?? stringifyFrontmatter(resume);
       await files.replace(id, "resume.md", patchFrontmatter(current, { status }));

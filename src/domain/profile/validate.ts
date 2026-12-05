@@ -46,7 +46,8 @@ export function profileFileKind(file: string): ProfileFileKind | undefined {
 }
 
 export function parseProfileFile(kind: ProfileFileKind, file: string, source: string): ParseProfileFileResult {
-  const result = validateMarkdownFile(profileFileSchemas[kind], file, source);
+  const schema: z.ZodType<ProfileFile["data"]> = profileFileSchemas[kind];
+  const result = validateMarkdownFile(schema, file, source);
   if (!result.ok) return result;
   return { ok: true, value: { kind, file, data: result.data, body: result.body, source } as ProfileFile };
 }

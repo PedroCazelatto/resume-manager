@@ -3,7 +3,9 @@ import { z } from "zod";
 import type { Analysis } from "../../domain/job-application/schemas";
 import { type LlmClient, type LlmRequest } from "../../ports/llm-client";
 import { generateWithWarning } from "./llm";
-import { listProfileFiles, type Profile } from "../../domain/profile/profile";
+import type { Profile } from "../../domain/profile/profile";
+import { listsSkill } from "../../domain/profile/add-skill";
+import { isRejected, profileFilesForModel, rejectedSkills } from "../../domain/profile/rejected";
 import { buildTailorResumePrompt, tailorResumeSystem } from "../prompts/tailor-resume";
 import { resumeContentSchema, type ResumeContent, type ResumeFile } from "../../domain/resume/schema";
 import type { ResumeTemplate } from "../../domain/template/template";
@@ -68,6 +70,24 @@ export function placeImpliedSkills(
   return placed;
 }
 
+/**
+ * The model's skills and implied skills without the ones the user rejected, should it propose one
+ * anyway (Art. II.3, F63): a rejected implied skill is dropped, and so is a skills item of a
+ * rejected name, unless skills.md lists it, which would make it a stated skill.
+ */
+export function dropRejected<I extends { skill: string }>(
+  skills: ResumeContent["skills"],
+  inferences: readonly I[],
+  rejected: readonly string[],
+  skillsSource: string,
+): { skills: ResumeContent["skills"]; inferences: I[] } {
+  const dropped = (name: string) => isRejected(rejected, name) && !listsSkill(skillsSource, name);
+  return {
+    skills: skills.map((group) => ({ ...group, items: group.items.filter((item) => !dropped(item)) })).filter((group) => group.items.length > 0),
+    inferences: inferences.filter((inference) => !isRejected(rejected, inference.skill)),
+  };
+}
+
 export interface TailorResumeInput {
   llm: LlmClient;
   profile: Profile;
@@ -81,7 +101,7 @@ export interface TailorResumeInput {
   signal?: AbortSignal;
 }
 
-/** Pipeline step 4: writes the resume content in English as a draft, with implied skills pending (F13, F16, F51, F54). */
+/** Pipeline step 4: writes the resume content in English as a draft, with implied skills pending (F13, F16, F51, F54, F63). */
 export async function tailorResume({
   llm,
   profile,
@@ -93,13 +113,14 @@ export async function tailorResume({
   onWarning,
   signal,
 }: TailorResumeInput): Promise<ResumeFile> {
-  const files = listProfileFiles(profile);
+  const files = profileFilesForModel(profile);
+  const rejected = rejectedSkills(profile);
   const paths = files.map((f) => f.file) as [string, ...string[]];
 
   const reply = await generateWithWarning(
     llm,
     {
-      system: tailorResumeSystem({ maxPages: template.maxPages }),
+      system: tailorResumeSystem({ maxPages: template.maxPages, rejected }),
       prompt: buildTailorResumePrompt({
         files,
         posting,
@@ -107,6 +128,7 @@ export async function tailorResume({
         rules: template.rules,
         layout: template.layout,
         maxPages: template.maxPages,
+        rejected,
       }),
       schema: tailorReplySchema(paths),
       temperature: 0.3,
@@ -117,10 +139,12 @@ export async function tailorResume({
   );
 
   const personal = profile.personal.data;
-  const { inferences, ...content } = reply;
+  const { inferences: proposed, ...content } = reply;
+  const kept = dropRejected(content.skills, proposed, rejected, profile.skills.source);
+  const inferences = kept.inferences;
   // A skill the model wrote under another name stays in "skills" and goes through the model review
   // like any other skill; the implied one is added under its own name, pending (Art. II.3, II.5, F54).
-  const skills = placeImpliedSkills(content.skills, inferences);
+  const skills = placeImpliedSkills(kept.skills, inferences);
 
   return {
     generated_at: now().toISOString(),

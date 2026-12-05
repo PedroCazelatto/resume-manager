@@ -1,28 +1,12 @@
-// Writing an approved implied skill back to skills.md (Art. II.3, F07). The file is the
+// Writing an approved implied skill back to skills.md (Art. II.3, F07, F63). The file is the
 // user's, so it is only ever added to: every other byte stays as it is.
 
-/** The heading the user chose for a skill in the confirmation. */
+/** Where a skill goes in skills.md. */
 export interface SkillPlacement {
   /** An existing `##` heading of skills.md, or the name of the new section. */
   heading: string;
   /** True when a new `## <heading>` section goes at the end of the file. */
   isNew: boolean;
-}
-
-/** What the confirmation offers for a skill that skills.md doesn't list yet. */
-export interface SkillOptions {
-  /** The `##` headings of skills.md, as they are written in the file. */
-  headings: string[];
-  /** The heading that matches the resume's category; null when none does, and "New section" is preselected. */
-  preselected: string | null;
-  /** The resume's category, the name a new section starts with. */
-  newHeading: string;
-}
-
-/** The parts of resume.md that say which implied skills are approved and under which category. */
-interface ResumeSkills {
-  skills: { category: string; items: string[] }[];
-  inferences: { skill: string; status: string }[];
 }
 
 interface Line {
@@ -104,18 +88,12 @@ export function hasHeading(headings: string[], name: string): boolean {
 }
 
 /**
- * The headings a skill can go under, with the one that matches the category preselected
- * (case and surrounding spaces ignored). Null when the file already lists the skill, or
- * when the skill or the category is empty or longer than one line.
+ * Where the heading the model named puts a skill: under the file's heading of that name (case and
+ * surrounding spaces ignored), written as the file writes it, or in a new section of that name.
  */
-export function skillOptions(skillsSource: string, category: string, skill: string): SkillOptions | null {
-  if (!oneLine(skill) || !oneLine(category) || listsSkill(skillsSource, skill)) return null;
-  const headings = skillHeadings(skillsSource);
-  return {
-    headings,
-    preselected: headings.find((heading) => same(heading, category)) ?? null,
-    newHeading: category.trim(),
-  };
+export function placementFor(skillsSource: string, heading: string): SkillPlacement {
+  const existing = skillHeadings(skillsSource).find((other) => same(other, heading));
+  return existing === undefined ? { heading: heading.trim(), isNew: true } : { heading: existing, isNew: false };
 }
 
 /**
@@ -158,20 +136,4 @@ export function addSkill(skillsSource: string, placement: SkillPlacement, skill:
   }
   const bullet = `${marker} ${name}`;
   return skillsSource.slice(0, after.end) + (after.terminated ? bullet + eol : eol + bullet) + skillsSource.slice(after.end);
-}
-
-/** The category of the resume's skills group that holds the skill. */
-function resumeSkillCategory(resume: ResumeSkills, skill: string): string | undefined {
-  return resume.skills.find((group) => group.items.some((item) => same(item, skill)))?.category;
-}
-
-/**
- * The headings an implied skill of a resume can go under in skills.md. Null when there is
- * nothing to offer: the skill isn't an approved implied skill, no skills group of the resume
- * holds it, or skills.md already lists it.
- */
-export function impliedSkillOptions(resume: ResumeSkills, skillsSource: string, skill: string): SkillOptions | null {
-  if (!resume.inferences.some((i) => i.skill === skill && i.status === "approved")) return null;
-  const category = resumeSkillCategory(resume, skill);
-  return category === undefined ? null : skillOptions(skillsSource, category, skill);
 }

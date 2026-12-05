@@ -1,8 +1,7 @@
 import { isApplicationId } from "@/domain/job-application/folder";
-import { addSkill, impliedSkillOptions, type SkillPlacement } from "@/domain/profile/add-skill";
 import { contentYaml, parseContentYaml } from "@/domain/resume/edit";
 import { renderResume } from "@/domain/resume/render";
-import { resumeFileSchema, type Inference } from "@/domain/resume/schema";
+import { resumeFileSchema } from "@/domain/resume/schema";
 import { patchFrontmatter, stringifyFrontmatter } from "@/domain/shared/markdown/frontmatter";
 import { validateMarkdownFile } from "@/domain/shared/markdown/validate";
 import { checkResume } from "@/domain/verification/checks";
@@ -11,8 +10,8 @@ import { withChecks } from "@/domain/verification/update";
 import type { ProfileRepository } from "@/ports/profile-repository";
 import type { TemplateRepository } from "@/ports/template-repository";
 
-// What the user does while reviewing a resume (F16, F07, F17, F21, F24): decide implied skills,
-// add one to the profile, dismiss a failed check, preview and save edits. Everything is read and
+// What the user does while reviewing a resume (F17, F21, F24): dismiss a failed check, preview
+// and save edits. Implied skills are decided on the home page (F63). Everything is read and
 // written in the given profile only (Art. III.7), atomically (Art. IV.8).
 
 export type ActionResult<T = object> = ({ ok: true } & T) | { ok: false; problems: string[] };
@@ -42,40 +41,6 @@ export function createResumeReview({ profiles, templates, now }: ResumeReviewDep
     return { store, resumeSource, resume: resume.data, verificationSource, verification: verification?.data ?? null };
   }
 
-  /** Approves or rejects an implied skill (Art. II.3, F16), then updates the resume's status (F24). */
-  async function decideInference(slug: string, id: string, skill: string, status: Inference["status"]): Promise<void> {
-    const { store, resumeSource, resume, verification } = await loadReview(slug, id);
-    if (!resume.inferences.some((i) => i.skill === skill)) throw new Error("Unknown implied skill");
-
-    const inferences = resume.inferences.map((i) => (i.skill === skill ? { ...i, status } : i));
-    await store.replaceApplicationFile(
-      slug,
-      id,
-      "resume.md",
-      patchFrontmatter(resumeSource, { inferences, status: resumeStatus({ inferences }, verification) }),
-    );
-  }
-
-  /**
-   * Adds an approved implied skill to the profile's skills.md as one bullet (Art. II.3, IV.9, F07).
-   * Only called after the user confirmed it; `placement` is the heading chosen in the confirmation.
-   */
-  async function addSkillToProfile(slug: string, id: string, skill: string, placement: SkillPlacement): Promise<ActionResult> {
-    if (typeof placement?.heading !== "string" || typeof placement.isNew !== "boolean") throw new Error("Invalid heading");
-    const { store, resume } = await loadReview(slug, id);
-    const profile = await store.loadProfile(slug);
-    if (!profile.ok) return { ok: false, problems: ["Your profile has problems. Fix its files first."] };
-
-    const skillsSource = profile.profile.skills.source;
-    // The skill must still be offered, and the chosen heading is checked against the file as
-    // it is now: both guard against a page that is older than the files.
-    const next = impliedSkillOptions(resume, skillsSource, skill) ? addSkill(skillsSource, placement, skill) : null;
-    if (next === null) return { ok: false, problems: ["Your profile or this resume changed. Reload the page."] };
-
-    await store.replaceProfileFile(slug, "skills.md", next);
-    return { ok: true };
-  }
-
   /** Dismisses a verification failure as a false alarm, or restores it (Art. II.5), then updates the status. */
   async function setFailureDismissed(slug: string, id: string, index: number, where: string, dismissed: boolean): Promise<void> {
     const { store, resumeSource, resume, verificationSource, verification } = await loadReview(slug, id);
@@ -86,7 +51,7 @@ export function createResumeReview({ profiles, templates, now }: ResumeReviewDep
 
     const failures = verification.failures.map((f, i) => (i === index ? { ...f, dismissed } : f));
     await store.replaceApplicationFile(slug, id, "verification.md", patchFrontmatter(verificationSource, { failures }));
-    const status = resumeStatus(resume, { ...verification, failures });
+    const status = resumeStatus({ ...verification, failures });
     if (status !== resume.status) {
       await store.replaceApplicationFile(slug, id, "resume.md", patchFrontmatter(resumeSource, { status }));
     }
@@ -124,7 +89,7 @@ export function createResumeReview({ profiles, templates, now }: ResumeReviewDep
       slug,
       id,
       "resume.md",
-      patchFrontmatter(resumeSource, { ...parsed.content, status: resumeStatus(resume, next) }),
+      patchFrontmatter(resumeSource, { ...parsed.content, status: resumeStatus(next) }),
     );
     await writeVerification(store, slug, id, verificationSource, next);
     return { ok: true };
@@ -141,7 +106,7 @@ export function createResumeReview({ profiles, templates, now }: ResumeReviewDep
     else await store.replaceApplicationFile(slug, id, "verification.md", patchFrontmatter(previousSource, next));
   }
 
-  return { decideInference, addSkillToProfile, setFailureDismissed, previewResume, saveResume };
+  return { setFailureDismissed, previewResume, saveResume };
 }
 
 export type ResumeReview = ReturnType<typeof createResumeReview>;

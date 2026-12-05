@@ -29,8 +29,11 @@ export const summarySchema = z.looseObject({
   target_roles: z.array(text).optional(),
 });
 
-// Skills are written in the body, as `## Category` headings with bullet lists.
-export const skillsSchema = z.looseObject({});
+// Skills are written in the body, as `## Category` headings with bullet lists. `rejected` lists
+// the implied skills the user rejected, which the model never proposes again (Art. II.3, F63).
+export const skillsSchema = z.looseObject({
+  rejected: z.array(text).optional(),
+});
 
 export const CEFR_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2", "native"] as const;
 

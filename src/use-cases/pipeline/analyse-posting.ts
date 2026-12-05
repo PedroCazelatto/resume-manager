@@ -3,7 +3,8 @@ import { IMPORTANCE, MATCH_STATUS, WORK_MODELS, languageCode, type Analysis, typ
 import { LlmError, type LlmClient, type LlmRequest } from "../../ports/llm-client";
 import { generateWithWarning } from "./llm";
 import { platformName } from "../../domain/posting/sites";
-import { listProfileFiles, type Profile } from "../../domain/profile/profile";
+import type { Profile } from "../../domain/profile/profile";
+import { profileFilesForModel } from "../../domain/profile/rejected";
 import { ANALYSE_POSTING_SYSTEM, buildAnalysePostingPrompt } from "../prompts/analyse-posting";
 import { postingWithDetails } from "../prompts/posting";
 
@@ -66,7 +67,7 @@ export async function analysePosting({
   if (posting.trim() === "") throw new Error("The job posting is empty.");
   const submittedAt = now().toISOString();
 
-  const files = listProfileFiles(profile);
+  const files = profileFilesForModel(profile);
   const paths = files.map((f) => f.file) as [string, ...string[]];
   const reply = await generateWithWarning(
     llm,

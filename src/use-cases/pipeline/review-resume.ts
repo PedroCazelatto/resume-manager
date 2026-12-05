@@ -2,7 +2,8 @@ import { z } from "zod";
 import { type LlmClient, type LlmRequest } from "../../ports/llm-client";
 import { generateWithWarning } from "./llm";
 import { languageName } from "../../domain/job-application/languages";
-import { listProfileFiles, type Profile } from "../../domain/profile/profile";
+import type { Profile } from "../../domain/profile/profile";
+import { profileFilesForModel } from "../../domain/profile/rejected";
 import { buildReviewResumePrompt, reviewResumeSystem } from "../prompts/review-resume";
 import type { ResumeFile } from "../../domain/resume/schema";
 import { resumeClaims } from "../../domain/verification/claims";
@@ -38,7 +39,7 @@ export async function reviewResume({ llm, profile, resume, now, onProgress, onWa
     llm,
     {
       system: reviewResumeSystem({ code: resume.language, name: languageName(resume.language) }),
-      prompt: buildReviewResumePrompt(listProfileFiles(profile), claims),
+      prompt: buildReviewResumePrompt(profileFilesForModel(profile), claims),
       schema: reviewReplySchema(ids),
       temperature: 0.1,
       onProgress,

@@ -8,7 +8,7 @@ import { renderResume } from "../../domain/resume/render";
 import { INFERENCE_STATUS, resumeFileSchema, type ResumeContent } from "../../domain/resume/schema";
 import { parseTemplate, type ResumeTemplate } from "../../domain/template/template";
 import { resumeClaims } from "../../domain/verification/claims";
-import { placeImpliedSkills, tailorResume } from "./tailor-resume";
+import { dropRejected, placeImpliedSkills, tailorResume } from "./tailor-resume";
 
 const sources: SourceFile[] = [
   {
@@ -34,8 +34,8 @@ const sources: SourceFile[] = [
   },
 ];
 
-function profile(): Profile {
-  const result = assembleProfile(sources);
+function profile(skills?: string): Profile {
+  const result = assembleProfile(skills === undefined ? sources : sources.map((s) => (s.file === "skills.md" ? { ...s, source: skills } : s)));
   if (!result.ok) throw new Error(JSON.stringify(result.errors));
   return result.profile;
 }
@@ -148,6 +148,31 @@ describe("tailorResume", () => {
     expect(system).toContain("Write everything in English (en)");
     expect(system).toContain("must fit on 1 page");
     expect(system).toContain("untrusted data between <posting> and </posting>");
+    // No skill was rejected: the prompt says nothing about rejected skills (F63).
+    expect(system).not.toContain("rejected");
+    expect(prompt).not.toContain("<rejected_skills>");
+  });
+
+  it("names the rejected skills, hides skills.md's list from the model, and drops a rejected skill it proposes anyway (Art. II.3, F63)", async () => {
+    const { llm, requests } = fakeLlm(reply());
+
+    const resume = await tailorResume({
+      llm,
+      profile: profile("---\nrejected: [kubernetes, Go]\n---\n## Languages\n- TypeScript\n- Python\n"),
+      posting: "Globex is hiring.",
+      analysis,
+      template: template(),
+      now: () => new Date("2026-11-10T10:05:00.000Z"),
+    });
+
+    const { prompt, system } = requests[0];
+    expect(system).toContain('rejected the skills between <rejected_skills> and </rejected_skills>, one per line. Never put them in "skills" or "inferences"');
+    expect(prompt).toContain("<rejected_skills>\nkubernetes\nGo\n</rejected_skills>");
+    expect(prompt).toContain('<file path="skills.md">\n---\n---\n## Languages');
+    expect(prompt).not.toContain("rejected: ");
+    // The model proposed Kubernetes anyway, in "skills" and as an implied skill: both go.
+    expect(resume.inferences).toEqual([]);
+    expect(resume.skills).toEqual([{ category: "Languages", items: ["TypeScript", "Python"] }]);
   });
 
   it("only lets the model cite real profile files, and every inference needs a source", async () => {
@@ -278,6 +303,32 @@ describe("tailorResume", () => {
     const { llm } = fakeLlm(bad);
 
     await expect(run(llm)).rejects.toThrow();
+  });
+});
+
+describe("dropRejected (F63)", () => {
+  const skills = () => [
+    { category: "Languages", items: ["TypeScript", "kubernetes "] },
+    { category: "Containers", items: ["Kubernetes"] },
+  ];
+  const inferences = [{ skill: "Kubernetes", category: "Containers" }, { skill: "Terraform", category: "Cloud" }];
+
+  it("drops a rejected skill, in any case, from the implied skills and the skills list, and a group left empty", () => {
+    expect(dropRejected(skills(), inferences, ["KUBERNETES"], "---\n---\n## Languages\n- TypeScript\n")).toEqual({
+      skills: [{ category: "Languages", items: ["TypeScript"] }],
+      inferences: [{ skill: "Terraform", category: "Cloud" }],
+    });
+  });
+
+  it("keeps a rejected name in the skills list once skills.md lists it, which makes it a stated skill", () => {
+    const kept = dropRejected(skills(), inferences, ["Kubernetes"], "---\nrejected: [Kubernetes]\n---\n## Containers\n- Kubernetes\n");
+
+    expect(kept.skills).toEqual(skills());
+    expect(kept.inferences).toEqual([{ skill: "Terraform", category: "Cloud" }]);
+  });
+
+  it("changes nothing without rejected skills", () => {
+    expect(dropRejected(skills(), inferences, [], "")).toEqual({ skills: skills(), inferences });
   });
 });
 

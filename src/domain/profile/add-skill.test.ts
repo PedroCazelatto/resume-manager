@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addSkill, hasHeading, impliedSkillOptions, listsSkill, skillHeadings, skillOptions } from "./add-skill";
+import { addSkill, hasHeading, listsSkill, placementFor, skillHeadings } from "./add-skill";
 
 const SKILLS = `---
 note: mine
@@ -53,30 +53,14 @@ describe("skillHeadings", () => {
   });
 });
 
-describe("skillOptions", () => {
-  it("preselects the heading that matches the category, ignoring case and surrounding spaces", () => {
-    expect(skillOptions(SKILLS, "  cloud AND infrastructure ", "Kubernetes")).toEqual({
-      headings: HEADINGS,
-      preselected: "Cloud and infrastructure",
-      newHeading: "cloud AND infrastructure",
-    });
+describe("placementFor (F63)", () => {
+  it("puts the skill under the file's heading the model named, as the file writes it", () => {
+    expect(placementFor(SKILLS, "  cloud AND infrastructure ")).toEqual(under("Cloud and infrastructure"));
   });
 
-  it("preselects a new section named after the category when no heading matches", () => {
-    expect(skillOptions(SKILLS, "Cloud & Infrastructure", "Kubernetes")).toEqual({
-      headings: HEADINGS,
-      preselected: null,
-      newHeading: "Cloud & Infrastructure",
-    });
-    expect(skillOptions("---\n---\n", "Data", "Redis")).toEqual({ headings: [], preselected: null, newHeading: "Data" });
-  });
-
-  it("offers nothing for a listed skill, or for a skill or category that is empty or longer than one line", () => {
-    expect(skillOptions(SKILLS, "Data", "docker")).toBeNull();
-    expect(skillOptions(SKILLS, "Data", "Lambda")).toBeNull();
-    expect(skillOptions(SKILLS, "Data", " ")).toBeNull();
-    expect(skillOptions(SKILLS, "Data\n- Injected", "Redis")).toBeNull();
-    expect(skillOptions(SKILLS, "", "Redis")).toBeNull();
+  it("starts a new section when the model named a heading the file doesn't have", () => {
+    expect(placementFor(SKILLS, " Containers ")).toEqual(inNew("Containers"));
+    expect(placementFor("---\n---\n", "Data")).toEqual(inNew("Data"));
   });
 });
 
@@ -216,41 +200,5 @@ describe("addSkill", () => {
     expect(addSkill(SKILLS, inNew("Tools\n- Injected"), "Redis")).toBeNull();
     expect(addSkill(SKILLS, inNew(" "), "Redis")).toBeNull();
     expect(addSkill(SKILLS, under("Data"), "")).toBeNull();
-  });
-});
-
-describe("impliedSkillOptions", () => {
-  const resume = (status: string) => ({
-    skills: [
-      { category: "Languages", items: ["TypeScript"] },
-      { category: "cloud and infrastructure", items: ["AWS", "Kubernetes"] },
-    ],
-    inferences: [{ skill: "Kubernetes", status }],
-  });
-
-  it("offers the file's headings for an approved skill, preselecting the resume's category", () => {
-    expect(impliedSkillOptions(resume("approved"), SKILLS, "Kubernetes")).toEqual({
-      headings: HEADINGS,
-      preselected: "Cloud and infrastructure",
-      newHeading: "cloud and infrastructure",
-    });
-  });
-
-  it.each(["pending", "rejected"])("offers nothing for a %s skill", (status) => {
-    expect(impliedSkillOptions(resume(status), SKILLS, "Kubernetes")).toBeNull();
-  });
-
-  it("offers nothing once skills.md lists the skill, also inside another bullet", () => {
-    const listed = addSkill(SKILLS, under("Cloud and infrastructure"), "Kubernetes") ?? "";
-
-    expect(impliedSkillOptions(resume("approved"), listed, "Kubernetes")).toBeNull();
-    expect(
-      impliedSkillOptions(resume("approved"), SKILLS.replace("- Docker", "- Docker (Compose, Kubernetes)"), "Kubernetes"),
-    ).toBeNull();
-  });
-
-  it("offers nothing for a skill that isn't implied or that no skills group holds", () => {
-    expect(impliedSkillOptions(resume("approved"), SKILLS, "TypeScript")).toBeNull();
-    expect(impliedSkillOptions({ ...resume("approved"), skills: [] }, SKILLS, "Kubernetes")).toBeNull();
   });
 });
