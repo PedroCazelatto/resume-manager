@@ -83,7 +83,7 @@ describe("resumeList (F55)", () => {
     );
 
     expect(card(cards, "finished")).toMatchObject({ state: "ready", actions: ["view-pdf"] });
-    expect(card(cards, "cancelled")).toMatchObject({ state: "cancelled", actions: ["try-again"], main: "try-again" });
+    expect(card(cards, "cancelled")).toMatchObject({ state: "cancelled", tone: "neutral", actions: ["try-again"], main: "try-again" });
     for (const c of cards) expect(c.actions.every((action) => ["remove", "cancel", "try-again", "paste", "view-pdf"].includes(action))).toBe(true);
   });
 
@@ -91,18 +91,18 @@ describe("resumeList (F55)", () => {
     it("shows a link waiting to fetch, then being fetched, with Remove link", () => {
       const cards = resumeList([], [fetching("r1", { url: "https://acme.example/jobs/1" })]);
       expect(cards).toEqual([
-        expect.objectContaining({ key: "r1", runId: "r1", url: "https://acme.example/jobs/1", state: "waiting to fetch", tone: "neutral", active: true, actions: ["remove"], main: "remove" }),
+        expect.objectContaining({ key: "r1", runId: "r1", url: "https://acme.example/jobs/1", state: "waiting to fetch", tone: "sky", active: true, actions: ["remove"], main: "remove" }),
       ]);
       expect(cards[0].applicationId).toBeUndefined();
 
       const [started] = resumeList([], [fetching("r1", { steps: [{ step: "fetch", status: "running" }] })]);
-      expect(started).toMatchObject({ state: "fetching the posting", actions: ["remove"], steps: [{ step: "fetch", status: "running" }] });
+      expect(started).toMatchObject({ state: "fetching the posting", tone: "green", actions: ["remove"], steps: [{ step: "fetch", status: "running" }] });
     });
 
     it("shows a waiting run with Cancel and its kind's label", () => {
       const [card] = resumeList([app("a")], [waiting("r1", { applicationId: "a", kind: "retry" })]);
 
-      expect(card).toMatchObject({ key: "a", runId: "r1", label: "Try again", state: "waiting", tone: "neutral", active: true, actions: ["cancel"], main: "cancel" });
+      expect(card).toMatchObject({ key: "a", runId: "r1", label: "Try again", state: "waiting", tone: "sky", active: true, actions: ["cancel"], main: "cancel" });
     });
 
     it("shows the running run in green, cancelled with the X of its progress rather than an action", () => {

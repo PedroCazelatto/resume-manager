@@ -43,10 +43,11 @@ export type CardState =
   | "has problems";
 
 /**
- * The status colours (F35, F60): running and ready green; blue while it waits for the user
- * (a draft to review, or the posting's text to paste); failed and has problems red; the others grey.
+ * The status colours (F35, F60, F62): running, fetching and ready green; blue while it waits for
+ * the user (a draft to review, or the posting's text to paste); sky while it waits in a queue;
+ * failed and has problems red; cancelled grey.
  */
-export type CardTone = "green" | "blue" | "red" | "neutral";
+export type CardTone = "green" | "blue" | "sky" | "red" | "neutral";
 
 /**
  * What a resume can do: remove a link of the fetch queue, cancel a waiting run, try it again,
@@ -108,7 +109,7 @@ function deriveCard(key: string, app: ApplicationSummary | undefined, run: HomeR
   let tone: CardTone;
   if (run && active) {
     state = run.status === "running" ? "running" : run.status === "queued" ? "waiting" : waitingToFetch(run) ? "waiting to fetch" : "fetching the posting";
-    tone = run.status === "running" ? "green" : "neutral";
+    tone = run.status === "queued" || state === "waiting to fetch" ? "sky" : "green";
   } else if (hasProblems) {
     [state, tone] = ["has problems", "red"];
   } else if (finished) {
