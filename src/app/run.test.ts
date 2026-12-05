@@ -8,8 +8,8 @@ import type { ListedLink } from "@/domain/posting/links";
 import { isUuidApplicationId } from "@/domain/job-application/folder";
 import { parseFrontmatter, patchFrontmatter } from "@/domain/shared/markdown/frontmatter";
 import { archiveRun } from "./archive";
-import { runRegistry } from "@/composition/runs";
-import { enqueueLinks, enqueuePasted, enqueueRun, pasteApplication, pasteRun, retryApplication } from "./run";
+import { readHome, runRegistry } from "@/composition/runs";
+import { enqueueLinks, enqueuePasted, enqueueRun, pasteApplication, pasteRun, regenerateApplication, retryApplication } from "./run";
 
 // enqueueLinks runs against a scratch copy of the fictional profile (Art. III.5). The fetcher
 // is answered by hand and the model is never reached, so no test touches the network (Art. IX.2).
@@ -568,5 +568,69 @@ describe("pasting with a profile that has problems (F47, F57)", () => {
       expect(response.status).toBe(400);
       expect(await response.json()).toEqual({ error: "Fix the profile's problems first." });
     }
+  });
+});
+
+describe("Regenerate (F64)", () => {
+  const UNFINISHED = "2026-11-10-globex-corporation-senior-backend-engineer";
+  const folder = (...parts: string[]) => path.join(profileDir, "applications", SAVED, ...parts);
+  const files = async (...parts: string[]) => (await readdir(folder(...parts))).sort();
+  const regenerate = async (id: string) => {
+    const response = await regenerateApplication(id);
+    return { status: response.status, body: (await response.json()) as { runId?: string; error?: string } };
+  };
+
+  // The saved example predates links in job.md (F50); the pipeline reads a job.md with its link.
+  beforeEach(async () => {
+    const source = await readFile(folder("job.md"), "utf8");
+    await writeFile(folder("job.md"), patchFrontmatter(source, { url: "https://jobs.example.com/globex", source: "jobs.example.com" }));
+  });
+
+  it("archives a done resume's analysis, resume and verification when its turn comes, keeping job.md, then analyses again", async () => {
+    const before = await readFile(folder("resume.md"), "utf8");
+    app.modelHangs = true;
+
+    const { status, body } = await regenerate(SAVED);
+
+    expect(status).toBe(202);
+    await vi.waitFor(async () => expect(await files("archive", "01")).toEqual(["analysis.md", "resume.md", "verification.md"]));
+    expect(await readFile(folder("archive", "01", "resume.md"), "utf8")).toBe(before);
+    expect(await files()).toEqual(["archive", "job.md"]);
+    expect(runRegistry().list("jane-doe")[0]).toMatchObject({ runId: body.runId, kind: "regenerate", status: "running", applicationId: SAVED });
+  });
+
+  it("archives nothing while it waits, and cancelling it then leaves the resume as it was", async () => {
+    app.modelHangs = true;
+    // A run whose model call never ends keeps the queue busy.
+    await enqueueRun("new", { start: { posting: "Umbrella is hiring.", url: "https://jobs.example.com/3" } });
+
+    const { body } = await regenerate(SAVED);
+
+    expect((await readHome("jane-doe")).list.find((card) => card.key === SAVED)).toMatchObject({ state: "waiting", label: "Regenerate", actions: ["cancel"] });
+    expect(await regenerate(SAVED)).toEqual({ status: 409, body: { error: "This application has a run waiting or running." } });
+    expect(runRegistry().remove("jane-doe", body.runId!)).toBe("cancelled");
+    expect(await files()).toEqual(["analysis.md", "job.md", "resume.md", "verification.md"]);
+  });
+
+  it("is tried again after a failure that came after the archiving", async () => {
+    // No model: the run fails right after archiving the files.
+    await regenerate(SAVED);
+    await vi.waitFor(() => expect(runRegistry().list("jane-doe")[0]).toMatchObject({ status: "failed" }));
+
+    expect(await files()).toEqual(["archive", "job.md"]);
+    expect((await readHome("jane-doe")).list.find((card) => card.key === SAVED)).toMatchObject({ state: "failed", actions: ["try-again"] });
+    expect((await retryApplication(SAVED)).status).toBe(202);
+  });
+
+  it("refuses a resume that isn't done, and an unknown application", async () => {
+    expect(await regenerate(UNFINISHED)).toEqual({ status: 409, body: { error: "This resume isn't done yet." } });
+    expect(await regenerate("3f2b8c1e-5a7d-4c9e-9b1a-2d6e8f0c4a73")).toEqual({ status: 404, body: { error: "Unknown application." } });
+    expect(runRegistry().list("jane-doe")).toEqual([]);
+  });
+
+  it("refuses an application one of whose files has problems", async () => {
+    await writeFile(folder("verification.md"), "no frontmatter");
+
+    expect(await regenerate(SAVED)).toEqual({ status: 409, body: { error: "Fix this application's files first." } });
   });
 });

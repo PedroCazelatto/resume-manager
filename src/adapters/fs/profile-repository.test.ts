@@ -383,6 +383,38 @@ describe("createFsProfileRepository in a scratch folder", () => {
         expect(await readFile(path.join(target, "job.md"), "utf8")).toBe("theirs");
       });
 
+      it("archives an application's analysis, resume and verification into archive/01, then 02, keeping job.md (F64)", async () => {
+        const store = createFsProfileRepository(profilesDir);
+        const folder = path.join(profileDir, "applications", ID);
+        await store.createApplication("jane-doe", ID, { ...files, "resume.md": "first", "verification.md": "checked" });
+
+        expect(await store.archiveApplicationFiles("jane-doe", ID)).toBe("01");
+        await store.addApplicationFile("jane-doe", ID, "resume.md", "second");
+        expect(await store.archiveApplicationFiles("jane-doe", ID)).toBe("02");
+
+        expect((await readdir(folder)).sort()).toEqual(["archive", "job.md"]);
+        expect((await readdir(path.join(folder, "archive", "01"))).sort()).toEqual(["analysis.md", "resume.md", "verification.md"]);
+        expect(await readFile(path.join(folder, "archive", "01", "resume.md"), "utf8")).toBe("first");
+        // Only the files that exist are moved.
+        expect(await readdir(path.join(folder, "archive", "02"))).toEqual(["resume.md"]);
+        expect(await readFile(path.join(folder, "archive", "02", "resume.md"), "utf8")).toBe("second");
+      });
+
+      it("never archives through a symlinked archive/ or application folder into another profile (Art. III.7)", async () => {
+        const store = createFsProfileRepository(profilesDir);
+        const target = await theirs();
+        await store.createApplication("jane-doe", ID, files);
+        await symlink(target, path.join(profileDir, "applications", ID, "archive"));
+
+        await expect(store.archiveApplicationFiles("jane-doe", ID)).rejects.toThrow("isn't a folder");
+        expect(await readdir(target)).toEqual(["job.md"]);
+        expect((await readdir(path.join(profileDir, "applications", ID))).sort()).toEqual(["analysis.md", "archive", "job.md"]);
+
+        await symlink(target, path.join(profileDir, "applications", OTHER));
+        await expect(store.archiveApplicationFiles("jane-doe", OTHER)).rejects.toThrow("doesn't exist");
+        expect(await readdir(target)).toEqual(["job.md"]);
+      });
+
       it("never follows a symlinked applications folder into another profile", async () => {
         const store = createFsProfileRepository(profilesDir);
         const target = await theirs();

@@ -2,6 +2,7 @@ import { restoredJob } from "@/domain/job-application/archive";
 import { APPLICATION_FILES, generationFinished, isApplicationId } from "@/domain/job-application/folder";
 import { hasPostingText } from "@/domain/job-application/job-file";
 import { jobSchema } from "@/domain/job-application/schemas";
+import { summarizeApplication, type ApplicationSources } from "@/domain/job-application/summary";
 import { savedLinks, skipKnownLinks, type SkippedLine } from "@/domain/posting/known-links";
 import type { ListedLink } from "@/domain/posting/links";
 import { isIndeedLink } from "@/domain/posting/sites";
@@ -230,6 +231,27 @@ export function createRunOperations({ profiles, registry, folders }: RunOperatio
     return ok("error" in started ? { runId: registry().enqueue(slug, "retry", { start: { id } }) } : started);
   }
 
+  /**
+   * "Regenerate" on a done resume (F64): queues a run that, when its turn comes, archives the
+   * application's analysis, resume and verification and writes them again from the current
+   * profile (Art. VI). Unknown application; a conflict while its resume isn't done, one of its
+   * files has problems, or a run of it is waiting or running.
+   */
+  async function regenerateApplication(slug: string, id: string): Promise<Outcome<Queued>> {
+    const valid = await ready(slug);
+    if (!valid.ok) return valid;
+    if (!isApplicationId(id)) return unknownApplication();
+    const store = profiles();
+    const files: ApplicationSources = {};
+    await Promise.all(APPLICATION_FILES.map(async (file) => (files[file] = await store.readApplicationFile(slug, id, file))));
+    const summary = summarizeApplication(id, files);
+    if (summary === null || files["job.md"] === null) return unknownApplication();
+    if (summary.problems.length > 0) return refused("Fix this application's files first.");
+    if (!summary.finished) return refused("This resume isn't done yet.");
+    if (registry().busy(slug, { applicationId: id })) return refused("This application has a run waiting or running.");
+    return ok({ runId: registry().enqueue(slug, "regenerate", { start: { id }, applicationId: id }) });
+  }
+
   /** "Try again" for a run that ended before its analysis was saved: queues a new run with the posting the server kept with it (F19). */
   async function retryRun(slug: string, runId: string): Promise<Outcome<Queued>> {
     const valid = await ready(slug);
@@ -240,7 +262,7 @@ export function createRunOperations({ profiles, registry, folders }: RunOperatio
     return ok(result);
   }
 
-  return { enqueueRun, pasteRun, pasteApplication, enqueuePasted, enqueueLinks, retryApplication, retryRun };
+  return { enqueueRun, pasteRun, pasteApplication, enqueuePasted, enqueueLinks, retryApplication, regenerateApplication, retryRun };
 }
 
 export type RunOperations = ReturnType<typeof createRunOperations>;

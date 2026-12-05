@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { access, link, lstat, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { isApplicationId, isUuidApplicationId } from "@/domain/job-application/folder";
+import { ARCHIVED_FILES, isApplicationId, isUuidApplicationId, nextArchiveFolder } from "@/domain/job-application/folder";
 import { assembleProfile, isProfileSlug, isSkippedProfilePath, type SourceFile } from "@/domain/profile/profile";
 import { profileFileKind, type ProfileFileError } from "@/domain/profile/validate";
 import type { ProfileRepository } from "@/ports/profile-repository";
@@ -131,6 +131,26 @@ export function createFsProfileRepository(profilesDir: string): ProfileRepositor
         throw new Error(`${file} doesn't exist in ${id}`);
       });
       await writeFileAtomic(target, content);
+    },
+
+    async archiveApplicationFiles(slug, id) {
+      const folder = await realApplicationFolder(slug, id);
+      const archive = path.join(/* turbopackIgnore: true */ folder, "archive");
+      const stats = await lstat(archive).catch(() => null);
+      if (stats === null) await mkdir(archive);
+      else if (!stats.isDirectory()) throw new Error(`archive/ of ${id} isn't a folder`);
+      const name = nextArchiveFolder(await readdir(archive));
+      const target = path.join(/* turbopackIgnore: true */ archive, name);
+      // mkdir without `recursive` fails when the folder exists: nothing archived is overwritten.
+      await mkdir(target);
+      for (const file of ARCHIVED_FILES) {
+        await rename(path.join(/* turbopackIgnore: true */ folder, file), path.join(/* turbopackIgnore: true */ target, file)).catch(
+          (error: NodeJS.ErrnoException) => {
+            if (error.code !== "ENOENT") throw error;
+          },
+        );
+      }
+      return name;
     },
 
     async deleteApplication(slug, id) {

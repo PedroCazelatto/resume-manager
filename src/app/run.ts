@@ -52,6 +52,13 @@ export async function retryApplication(id: string): Promise<Response> {
   return answer(await runOperations.retryApplication(selected.slug, id), 202);
 }
 
+/** "Regenerate" on a done resume's page (F64). */
+export async function regenerateApplication(id: string): Promise<Response> {
+  const selected = await selectedProfile();
+  if ("error" in selected) return selected.error;
+  return answer(await runOperations.regenerateApplication(selected.slug, id), 202);
+}
+
 /** "Try again" for a run that ended before its analysis was saved (F19). */
 export async function retryRun(runId: string): Promise<Response> {
   const selected = await selectedProfile();

@@ -51,10 +51,10 @@ export type CardTone = "green" | "blue" | "sky" | "red" | "neutral";
 
 /**
  * What a resume can do: remove a link of the fetch queue, cancel a waiting run, try it again,
- * paste the posting's text, or view the printable resume. The running run is cancelled with the
- * X next to its running step instead (F48).
+ * paste the posting's text, view the printable resume, or regenerate a done one (F64). The
+ * running run is cancelled with the X next to its running step instead (F48).
  */
-export type CardAction = "remove" | "cancel" | "try-again" | "paste" | "view-pdf";
+export type CardAction = "remove" | "cancel" | "try-again" | "paste" | "view-pdf" | "regenerate";
 
 /** One card of the list. */
 export interface ResumeCard {
@@ -64,8 +64,8 @@ export interface ResumeCard {
   /** The run in memory the card shows: its application's latest. */
   runId?: string;
   kind?: RunKind;
-  /** The run's kind as a small label, while it is in memory: "Try again" or "Verify again". */
-  label?: "Try again" | "Verify again";
+  /** The run's kind as a small label, while it is in memory: "Try again", "Verify again" or "Regenerate". */
+  label?: "Try again" | "Verify again" | "Regenerate";
   title?: string;
   company?: string;
   /** The posting's link, which the card shows while the title isn't known (F46). */
@@ -92,10 +92,10 @@ export interface ResumeCard {
   pasteTo?: "run" | "application";
 }
 
-const KIND_LABELS: Partial<Record<RunKind, ResumeCard["label"]>> = { retry: "Try again", verify: "Verify again" };
+const KIND_LABELS: Partial<Record<RunKind, ResumeCard["label"]>> = { retry: "Try again", verify: "Verify again", regenerate: "Regenerate" };
 
 /** The order of the actions after the main one. */
-const ACTION_ORDER: CardAction[] = ["remove", "cancel", "try-again", "paste", "view-pdf"];
+const ACTION_ORDER: CardAction[] = ["remove", "cancel", "try-again", "paste", "view-pdf", "regenerate"];
 
 const isActive = (run: HomeRun | undefined) => run?.status === "fetching" || run?.status === "queued" || run?.status === "running";
 
@@ -133,6 +133,8 @@ function deriveCard(key: string, app: ApplicationSummary | undefined, run: HomeR
   if (needsText) can.add("paste");
   // "View PDF" is offered only once the resume can be printed (Art. VI.7, F60).
   if (finished && !hasProblems && (app?.printBlockers ?? []).length === 0) can.add("view-pdf");
+  // A done resume is written again from the current profile, never while a run of it waits or works (F64).
+  if (finished && usable) can.add("regenerate");
 
   const main = mainAction(state, can, finished);
   const actions = [...(main ? [main] : []), ...ACTION_ORDER.filter((action) => can.has(action) && action !== main)];

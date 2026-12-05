@@ -35,7 +35,7 @@ const INDEED = "https://ie.indeed.com/viewjob?jk=1";
 const PROBLEM = (id: string, file: string) => ({ file: `applications/${id}/${file}`, problems: ["must be text"] });
 
 describe("resumeList (F55)", () => {
-  it("makes a card of a finished application, with View PDF as its only action", () => {
+  it("makes a card of a finished application, with View PDF as its main action and Regenerate (F64)", () => {
     const [ready] = resumeList(
       [finishedApp("a", { title: "Backend Engineer", company: "Globex", source: "LinkedIn", url: "https://globex.example/jobs/1", date: "2026-11-21T10:00:00Z" })],
       [],
@@ -53,7 +53,7 @@ describe("resumeList (F55)", () => {
       active: false,
       steps: [],
       warnings: {},
-      actions: ["view-pdf"],
+      actions: ["view-pdf", "regenerate"],
       main: "view-pdf",
     });
   });
@@ -61,13 +61,25 @@ describe("resumeList (F55)", () => {
   it("shows a draft in blue, waiting for the user, with no View PDF while it can't be printed (Art. VI.7, F60)", () => {
     const [draft] = resumeList([finishedApp("a", { resumeStatus: "draft", printBlockers: ["you approve or reject every implied skill"] })], []);
 
-    expect(draft).toMatchObject({ state: "draft", tone: "blue", actions: [], main: null });
+    expect(draft).toMatchObject({ state: "draft", tone: "blue", actions: ["regenerate"], main: null });
   });
 
   it("offers View PDF once the resume can be printed, even while it is still a draft", () => {
     const [draft] = resumeList([finishedApp("a", { resumeStatus: "draft", printBlockers: [] })], []);
 
-    expect(draft).toMatchObject({ state: "draft", tone: "blue", actions: ["view-pdf"], main: "view-pdf" });
+    expect(draft).toMatchObject({ state: "draft", tone: "blue", actions: ["view-pdf", "regenerate"], main: "view-pdf" });
+  });
+
+  it("offers Regenerate only on a done resume none of whose runs waits or works (F64)", () => {
+    const [waiting] = resumeList([finishedApp("a")], [run("r1", { applicationId: "a", kind: "regenerate", status: "queued", stop: "cancel" })]);
+    expect(waiting).toMatchObject({ state: "waiting", label: "Regenerate", actions: ["cancel", "view-pdf"], main: "cancel" });
+
+    const [running] = resumeList([finishedApp("a")], [run("r1", { applicationId: "a", kind: "verify", status: "running", stop: "cancel" })]);
+    expect(running.actions).toEqual(["view-pdf"]);
+
+    // Failed after archiving its files: no longer done, so tried again.
+    const [failed] = resumeList([app("a")], [run("r1", { applicationId: "a", kind: "regenerate", status: "failed" })]);
+    expect(failed).toMatchObject({ state: "failed", label: "Regenerate", actions: ["try-again"] });
   });
 
   it("offers nothing on an application with an invalid file, whose page names it (Art. IV.6)", () => {
@@ -82,9 +94,9 @@ describe("resumeList (F55)", () => {
       [],
     );
 
-    expect(card(cards, "finished")).toMatchObject({ state: "ready", actions: ["view-pdf"] });
+    expect(card(cards, "finished")).toMatchObject({ state: "ready", actions: ["view-pdf", "regenerate"] });
     expect(card(cards, "cancelled")).toMatchObject({ state: "cancelled", tone: "neutral", actions: ["try-again"], main: "try-again" });
-    for (const c of cards) expect(c.actions.every((action) => ["remove", "cancel", "try-again", "paste", "view-pdf"].includes(action))).toBe(true);
+    for (const c of cards) expect(c.actions.every((action) => ["remove", "cancel", "try-again", "paste", "view-pdf", "regenerate"].includes(action))).toBe(true);
   });
 
   describe("runs in memory", () => {
@@ -176,6 +188,8 @@ describe("resumeList (F55)", () => {
       );
 
       expect(cards).toEqual([expect.objectContaining({ key: "a", runId: "r2", label: "Verify again", state: "running", active: true, actions: ["view-pdf"] })]);
+      // Once it ended, the done resume can be regenerated again.
+      expect(resumeList([finishedApp("a")], [run("r2", { applicationId: "a", kind: "verify", status: "done" })])[0].actions).toEqual(["view-pdf", "regenerate"]);
     });
   });
 

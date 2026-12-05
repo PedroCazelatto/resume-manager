@@ -16,7 +16,10 @@ export interface ExecuteRunDeps {
   now: () => Date;
 }
 
-/** Does the work of one queued run for its profile: the pipeline, "Verify again" (F42), or an approved skill (F63). */
+/**
+ * Does the work of one queued run for its profile: the pipeline, "Verify again" (F42), "Regenerate"
+ * (F64), or an approved skill (F63).
+ */
 export function createExecuteRun({ profiles, templates, llm, template, now }: ExecuteRunDeps): ExecuteRun {
   return async (run: AppRun, send, signal) => {
     const store = profiles();
@@ -42,6 +45,9 @@ export function createExecuteRun({ profiles, templates, llm, template, now }: Ex
       if (run.kind === "verify") {
         await verifyApplication({ llm: llm(), profile: loaded.profile, files, id, now, send, signal });
       } else {
+        // "Regenerate" archives the current analysis, resume and verification when its turn comes,
+        // so nothing changes while it waits; the pipeline then starts again from the analysis (Art. VI, F64).
+        if (run.kind === "regenerate") await store.archiveApplicationFiles(slug, id);
         await runApplication({
           llm: llm(),
           profile: loaded.profile,

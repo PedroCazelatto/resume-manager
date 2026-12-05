@@ -21,6 +21,7 @@ const ACTION_LABELS: Record<CardAction, string> = {
   "try-again": "Try again",
   paste: "Paste the text",
   "view-pdf": "View PDF",
+  regenerate: "Regenerate",
 };
 
 interface Props {
@@ -82,6 +83,11 @@ export function ResumeTop({ id, by, initial }: Props) {
     } else if (action === "try-again") {
       // "Try again" of the application's page, or of the run itself while it has no application (F19, F50).
       const reply = await enqueueRun(current.applicationId === undefined ? `/api/runs/${current.runId}` : `/api/applications/${current.applicationId}`, {});
+      if ("error" in reply) setProblem(reply.error);
+      await refresh();
+    } else if (action === "regenerate" && current.applicationId !== undefined) {
+      // Archives the current resume and writes it again from the current profile when its turn comes (F64).
+      const reply = await enqueueRun(`/api/applications/${current.applicationId}/regenerate`, {});
       if ("error" in reply) setProblem(reply.error);
       await refresh();
     } else if (action === "paste") {

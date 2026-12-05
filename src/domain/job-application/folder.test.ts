@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applicationFolderName, generationFinished, isApplicationId, isDatedApplicationId, isUuidApplicationId } from "./folder";
+import { applicationFolderName, generationFinished, isApplicationId, isDatedApplicationId, isUuidApplicationId, nextArchiveFolder } from "./folder";
 
 const UUID = "3f2b8c1e-5a7d-4c9e-9b1a-2d6e8f0c4a73";
 
@@ -48,5 +48,19 @@ describe("generationFinished (F50)", () => {
 
   it.each([[["job.md"]], [["job.md", "analysis.md"]], [["job.md", "analysis.md", "resume.md"]]] as const)("is false for %j", (files) => {
     expect(generationFinished(files)).toBe(false);
+  });
+});
+
+describe("nextArchiveFolder (F64)", () => {
+  it("numbers the archive folders with two digits, from 01, after the highest", () => {
+    expect(nextArchiveFolder([])).toBe("01");
+    expect(nextArchiveFolder(["01", "02"])).toBe("03");
+    expect(nextArchiveFolder(["03", "01"])).toBe("04");
+    expect(nextArchiveFolder(["09"])).toBe("10");
+  });
+
+  it("ignores other names, and stops at 99", () => {
+    expect(nextArchiveFolder(["notes", "7", "100", ".DS_Store"])).toBe("01");
+    expect(() => nextArchiveFolder(["99"])).toThrow("The application's archive is full.");
   });
 });
