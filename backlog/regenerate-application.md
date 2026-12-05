@@ -43,3 +43,4 @@ The first resume for a posting may not be what the user wants, and the only way 
 
 - Decided 2026-11-15: one resume per application; regenerating needs a change request; the previous resume is archived and stays viewable and printable.
 - Decided 2026-11-15: no restore of an archived version.
+- Decided 2026-12-05 (the user): a plain "Regenerate", with no change request and analysing again, is built first as F64 (regenerate resume), with constitution 16.0.0 making the change request optional and archiving `analysis.md` too. This task keeps the change request and the "Previous versions" view, and needs revising against F64 before it is built.

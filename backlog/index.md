@@ -18,6 +18,11 @@ Decided 2026-11-28 (the user): the next version simplifies the app and its code.
 
 Added 2026-11-28 (the user): the backlog's migration (Art. X.2, docs only), F61, F60 and F59 are done, in that order. Every task of this version is done.
 
+Added 2026-12-05 (the user), built after constitution 16.0.0 is committed:
+
+1. [implied-skills-home.md](implied-skills-home.md) — Decide implied skills on the home page, once per skill (F63)
+2. [regenerate-resume.md](regenerate-resume.md) — Regenerate a done resume from the current profile (F64)
+
 ## Future version
 
 - [browser-extension.md](browser-extension.md) — Read Indeed links through a browser extension (F45)
