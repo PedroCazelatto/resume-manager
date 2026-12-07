@@ -105,7 +105,7 @@ profiles/jane-doe/
         ├── job.md                # the posting
         ├── analysis.md           # fit/gap
         ├── resume.md             # editable tailored resume
-        └── verification.md       # failed checks and the ones you dismissed
+        └── verification.md       # failed checks, the ones you dismissed, and the model's fixes
 ```
 
 Example item, `experience/2023-01-acme-senior-developer.md`:
