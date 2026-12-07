@@ -27,18 +27,19 @@ export function AnalysisView({ analysis }: { analysis: Analysis }) {
         <table className="w-full text-left text-sm">
           <thead className="border-b text-muted-foreground">
             <tr>
-              <th className="py-2 pr-3 font-medium">Requirement</th>
-              <th className="py-2 pr-3 font-medium">Match</th>
-              <th className="py-2 font-medium">Why</th>
+              <th scope="col" className="py-2 pr-3 font-medium">Requirement</th>
+              <th scope="col" className="py-2 pr-3 font-medium">Match</th>
+              <th scope="col" className="py-2 font-medium">Why</th>
             </tr>
           </thead>
           <tbody>
             {requirements.map((r, i) => (
               <tr key={i} className="border-b align-top last:border-b-0">
-                <td className="py-2 pr-3">
+                {/* Each requirement heads its row, so a screen reader names it with the match and the note. */}
+                <th scope="row" className="py-2 pr-3 font-normal">
                   {r.text}
                   <div className="text-xs text-muted-foreground">{r.importance}</div>
-                </td>
+                </th>
                 <td className="py-2 pr-3">
                   <StatusBadge tone={STATUS_TONE[r.status]}>{r.status}</StatusBadge>
                 </td>

@@ -74,6 +74,9 @@ export function AddLinkDialog() {
             aria-label="Links to the job postings, one per line"
             className="min-h-32"
             placeholder="https://… the job postings' pages, one link per line"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             value={links}
             disabled={sending}
             onChange={(e) => setLinks(e.target.value)}
@@ -84,7 +87,11 @@ export function AddLinkDialog() {
             </Button>
           </div>
           {/* A refused list names one line per line of the message (F33). */}
-          {error && <p className="text-sm whitespace-pre-line text-destructive">{error}</p>}
+          {error && (
+            <p role="alert" className="text-sm whitespace-pre-line text-destructive">
+              {error}
+            </p>
+          )}
         </DialogContent>
       </Dialog>
       {skipped.length > 0 && (

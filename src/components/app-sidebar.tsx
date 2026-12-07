@@ -23,12 +23,13 @@ export function SidebarContent({ profile }: { profile: ReactNode }) {
     <div className="flex h-full flex-col gap-4 p-4">
       <AppName />
       <Suspense fallback={null}>{profile}</Suspense>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      {/* The list of resumes is the app's navigation; inside <nav>, Safari keeps its list semantics too. */}
+      <nav aria-label="Resumes" className="min-h-0 flex-1 overflow-y-auto">
         {/* The list reads the URL to highlight the resume shown, so it renders inside <Suspense>. */}
         <Suspense fallback={null}>
           <ResumeList />
         </Suspense>
-      </div>
+      </nav>
       <div>
         <ThemeToggle />
       </div>

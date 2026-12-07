@@ -84,7 +84,11 @@ function PendingSkill({ row, files, refresh }: { row: ImpliedSkillRow; files: Ci
           Reject
         </Button>
       </div>
-      {error && <p className="text-destructive">{error}</p>}
+      {error && (
+        <p role="alert" className="text-destructive">
+          {error}
+        </p>
+      )}
     </li>
   );
 }
@@ -104,7 +108,11 @@ function SkillRun({ run, refresh }: { run: SkillRunSummary; refresh: () => Promi
       ) : (
         <p className="text-muted-foreground">Adding to your profile…</p>
       )}
-      {error && <p className="text-destructive">{error}</p>}
+      {error && (
+        <p role="alert" className="text-destructive">
+          {error}
+        </p>
+      )}
     </li>
   );
 }

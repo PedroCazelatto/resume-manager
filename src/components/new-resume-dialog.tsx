@@ -71,6 +71,9 @@ export function NewResumeDialog() {
             type="url"
             required
             placeholder="The posting's page, saved with the application"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             value={link}
             disabled={sending}
             onChange={(e) => {

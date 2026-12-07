@@ -51,12 +51,19 @@ export function PasteDialog({ card, onClose }: { card: ResumeCard | null; onClos
             type="url"
             required
             placeholder="The posting's page, saved with the application"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             value={link}
             disabled={sending}
             onChange={(e) => setLink(e.target.value)}
           />
         </label>
-        {error && <p className="text-sm whitespace-pre-line text-destructive">{error}</p>}
+        {error && (
+          <p role="alert" className="text-sm whitespace-pre-line text-destructive">
+            {error}
+          </p>
+        )}
         <DialogFooter>
           <Button disabled={sending || posting.trim() === "" || link.trim() === ""} onClick={send}>
             Generate resume

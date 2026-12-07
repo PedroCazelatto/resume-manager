@@ -75,7 +75,11 @@ export function ResumeList() {
                 {card.company && <p className="text-xs break-words text-muted-foreground">{card.company}</p>}
                 <p className="text-xs text-muted-foreground">{card.state}</p>
                 {total !== null && <p className="text-xs text-muted-foreground tabular-nums">{formatElapsed(total)}</p>}
-                {problem?.key === card.key && <p className="text-xs text-destructive">{problem.error}</p>}
+                {problem?.key === card.key && (
+                  <p role="alert" className="text-xs text-destructive">
+                    {problem.error}
+                  </p>
+                )}
               </div>
               {card.state === "waiting to fetch" && card.actions.includes("remove") && (
                 <Button variant="outline" size="icon-xs" aria-label="Remove link" className="relative z-10" onClick={() => remove(card)}>

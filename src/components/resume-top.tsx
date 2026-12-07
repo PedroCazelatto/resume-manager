@@ -110,7 +110,11 @@ export function ResumeTop({ id, by, initial }: Props) {
           card.steps.length > 0 && <RunSteps steps={card.steps} warnings={card.warnings} ended={!card.active} now={now} />
         )}
         {card.error && !run.running && <p className="text-destructive">{card.error}</p>}
-        {run.error && run.running && <p className="text-destructive">{run.error}</p>}
+        {run.error && run.running && (
+          <p role="alert" className="text-destructive">
+            {run.error}
+          </p>
+        )}
         {card.actions.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">
             {card.actions.map((action) => (
@@ -118,7 +122,11 @@ export function ResumeTop({ id, by, initial }: Props) {
             ))}
           </div>
         )}
-        {problem && <p className="text-destructive">{problem}</p>}
+        {problem && (
+          <p role="alert" className="text-destructive">
+            {problem}
+          </p>
+        )}
       </CardContent>
       <PasteDialog
         key={pasting?.key ?? ""}
