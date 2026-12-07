@@ -39,6 +39,14 @@ describe("verificationSchema", () => {
     expect(verificationSchema.safeParse(verification({ failures: [{ ...failure, quote: "" }] })).success).toBe(false);
   });
 
+  it("accepts the model's fixes, with or without the text after, and older files without them (F68)", () => {
+    const fix = { where: "summary", problem: "Claims a start year.", before: "Backend developer since 2019.", fixed_at: "2026-11-10T10:10:00.000Z", model: "fake-model" };
+
+    expect(verificationSchema.safeParse(verification({ fixes: [fix, { ...fix, after: "Backend developer." }] })).success).toBe(true);
+    expect(verificationSchema.safeParse(verification()).success).toBe(true);
+    expect(verificationSchema.safeParse(verification({ fixes: [{ ...fix, before: "" }] })).success).toBe(false);
+  });
+
   it("rejects an unknown check", () => {
     const bad = verification({ failures: [{ ...failure, check: "guess" as Failure["check"] }] });
 

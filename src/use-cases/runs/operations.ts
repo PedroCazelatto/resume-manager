@@ -9,6 +9,7 @@ import { isIndeedLink } from "@/domain/posting/sites";
 import { readNewRunStart, type PastedStart } from "@/domain/posting/start";
 import type { RunKind } from "@/domain/run/queue";
 import { validateMarkdownFile, type FileError } from "@/domain/shared/markdown/validate";
+import { verificationSchema } from "@/domain/verification/schema";
 import type { ProfileRepository } from "@/ports/profile-repository";
 import { fail, ok, type Outcome } from "@/use-cases/outcome";
 import type { ApplicationFolders } from "@/use-cases/runs/folders";
@@ -252,6 +253,21 @@ export function createRunOperations({ profiles, registry, folders }: RunOperatio
     return ok({ runId: registry().enqueue(slug, "regenerate", { start: { id }, applicationId: id }) });
   }
 
+  /**
+   * The Verification card's button (F68): "Fix and verify again" while verification.md has open
+   * failures, otherwise "Verify again". Both run the same steps (`verifyAndFix`); the kind names
+   * the run as its button does. Unknown application.
+   */
+  async function verifyAgain(slug: string, id: string): Promise<Outcome<Queued>> {
+    const valid = await ready(slug);
+    if (!valid.ok) return valid;
+    if (!isApplicationId(id)) return unknownApplication();
+    const source = await profiles().readApplicationFile(slug, id, "verification.md");
+    const verification = source === null ? null : validateMarkdownFile(verificationSchema, "verification.md", source);
+    const open = verification?.ok === true && verification.data.failures.some((failure) => !failure.dismissed);
+    return ok({ runId: registry().enqueue(slug, open ? "fix" : "verify", { start: { id } }) });
+  }
+
   /** "Try again" for a run that ended before its analysis was saved: queues a new run with the posting the server kept with it (F19). */
   async function retryRun(slug: string, runId: string): Promise<Outcome<Queued>> {
     const valid = await ready(slug);
@@ -262,7 +278,17 @@ export function createRunOperations({ profiles, registry, folders }: RunOperatio
     return ok(result);
   }
 
-  return { enqueueRun, pasteRun, pasteApplication, enqueuePasted, enqueueLinks, retryApplication, regenerateApplication, retryRun };
+  return {
+    enqueueRun,
+    pasteRun,
+    pasteApplication,
+    enqueuePasted,
+    enqueueLinks,
+    retryApplication,
+    regenerateApplication,
+    verifyAgain,
+    retryRun,
+  };
 }
 
 export type RunOperations = ReturnType<typeof createRunOperations>;

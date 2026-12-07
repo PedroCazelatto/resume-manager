@@ -5,9 +5,9 @@ import { previewResume, saveResume } from "@/app/applications/[id]/actions";
 import { ResumePreview } from "@/components/resume-preview";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { useResumeEditing } from "@/components/resume-editing";
 import { useResumeList } from "@/components/resume-list-provider";
 import type { ActiveRun } from "@/components/use-active-run";
-import { enqueueRun } from "@/components/use-run";
 
 const PREVIEW_DELAY_MS = 400;
 
@@ -17,28 +17,34 @@ interface Props {
   yaml: string;
   html: string;
   maxPages?: number;
-  /** False when the model review has to run (again) before the resume can be ready. */
-  reviewCurrent: boolean;
-  /** The "Verify again" run that is already working on this application or waiting for it, if any (F39). */
+  /** The run that is already working on this application or waiting for it, if any (F39). */
   active: ActiveRun | null;
 }
 
-/** Edit the resume's content with a live preview, verify it again, and print it (F20–F22, F24). */
-export function ResumeEditor({ id, yaml, html, maxPages, reviewCurrent, active }: Props) {
+/**
+ * Edit the resume's content with a live preview, and print it (F20–F22). Verifying it again is
+ * the Verification card's button, which waits while this editor has unsaved changes (F68).
+ */
+export function ResumeEditor({ id, yaml, html, maxPages, active }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [text, setText] = useState(yaml);
   const [savedText, setSavedText] = useState(yaml);
   const [edited, setEdited] = useState<{ text: string; html: string } | null>(null);
   const [problems, setProblems] = useState<string[]>([]);
   const [saving, startSaving] = useTransition();
-  // "Verify again" is a run in the queue, like a generation (F42). The top of the page follows
-  // its progress and reloads the page when it ends (F55); here it only keeps the buttons busy.
-  const { list, refresh } = useResumeList();
-  const [starting, setStarting] = useState(false);
+  // A run of this resume ("Verify again", "Fix and verify again") is in the queue, like a
+  // generation (F42); while it waits or works, the editor stays busy, so a fix can't meet an edit.
+  const { list } = useResumeList();
   const card = list?.find((c) => c.applicationId === id);
   // `active` covers the moment before the list has loaded in the browser.
-  const verifying = starting || (card ? card.active : active !== null);
+  const verifying = card ? card.active : active !== null;
   const dirty = text !== savedText;
+  const { setDirty } = useResumeEditing();
+
+  useEffect(() => {
+    setDirty(dirty);
+  }, [dirty, setDirty]);
+  useEffect(() => () => setDirty(false), [setDirty]);
   // While editing, the preview shows the last edit that rendered; otherwise the saved file.
   const preview = dirty ? (edited?.html ?? html) : html;
 
@@ -70,16 +76,6 @@ export function ResumeEditor({ id, yaml, html, maxPages, reviewCurrent, active }
     });
   }
 
-  // The page shows what the run left once it ends, however it ends (F48).
-  async function verify() {
-    setProblems([]);
-    setStarting(true);
-    const queued = await enqueueRun(`/api/applications/${id}/verification`, {});
-    if ("error" in queued) setProblems([queued.error]);
-    await refresh();
-    setStarting(false);
-  }
-
   const busy = saving || verifying;
 
   return (
@@ -90,11 +86,6 @@ export function ResumeEditor({ id, yaml, html, maxPages, reviewCurrent, active }
         <Button onClick={() => frame.current?.contentWindow?.print()}>
           Print / Save as PDF
         </Button>
-        {!reviewCurrent && (
-          <Button variant="outline" disabled={busy || dirty} onClick={verify}>
-            {verifying ? "Verifying… this can take minutes" : "Verify again"}
-          </Button>
-        )}
       </div>
       <details className="space-y-2 rounded-lg border px-3 py-2">
         <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">Edit the resume</summary>

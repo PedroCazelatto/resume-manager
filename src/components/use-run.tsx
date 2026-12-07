@@ -19,6 +19,9 @@ const STEP_LABELS: Record<RunStep, string> = {
   tailor: "Writing the tailored resume",
   check: "Checking names, dates and numbers against your profile",
   review: "Reviewing every claim against its sources",
+  fix: "Fixing what verification found",
+  "check-again": "Checking names, dates and numbers again",
+  "review-again": "Reviewing every claim against its sources again",
 };
 
 type Progress = Extract<RunEvent, { type: "progress" }>;

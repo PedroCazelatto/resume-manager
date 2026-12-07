@@ -1,7 +1,10 @@
 import { isApplicationId } from "@/domain/job-application/folder";
-import { enqueueRun } from "@/app/run";
+import { verifyAgain } from "@/app/run";
 
-/** "Verify again": queues a run of both checks on the saved resume (Art. II.5, F15, F17, F42). */
+/**
+ * The Verification card's button: queues "Fix and verify again" while failures are open, otherwise
+ * "Verify again" (Art. II.5, F15, F17, F42, F68).
+ */
 export async function POST(
   _request: Request,
   context: RouteContext<"/api/applications/[id]/verification">,
@@ -9,5 +12,5 @@ export async function POST(
   const { id } = await context.params;
   if (!isApplicationId(id)) return Response.json({ error: "Unknown application." }, { status: 404 });
 
-  return enqueueRun("verify", { start: { id } });
+  return verifyAgain(id);
 }

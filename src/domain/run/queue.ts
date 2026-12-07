@@ -12,11 +12,14 @@ import { endSteps, stepEvent, type RunStepState } from "./timing";
 export type RunStatus = "fetching" | "queued" | "running" | "done" | "failed" | "cancelled";
 
 /**
- * A new application from a pasted posting or a link, "Try again", "Verify again" or "Regenerate"
- * on a saved one (F64), or an approved implied skill written into the profile (F63), which isn't
- * a resume.
+ * A new application from a pasted posting or a link, "Try again", "Verify again", "Fix and verify
+ * again" (F68) or "Regenerate" on a saved one (F64), or an approved implied skill written into the
+ * profile (F63), which isn't a resume.
  */
-export type RunKind = "new" | "retry" | "verify" | "regenerate" | "skill";
+export type RunKind = "new" | "retry" | "verify" | "fix" | "regenerate" | "skill";
+
+/** A run of the Verification card's button: "Verify again" or "Fix and verify again" (F68). */
+export const isVerifyRun = (kind: RunKind) => kind === "verify" || kind === "fix";
 
 /** What a run's event stream carries: the pipeline's events, plus what the queue did with the run. */
 export type QueueEvent =

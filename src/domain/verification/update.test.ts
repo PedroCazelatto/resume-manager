@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Failure, Verification } from "./schema";
-import { withChecks, withFullVerification } from "./update";
+import { withChecks, withFixes, withFullVerification } from "./update";
 
 const number: Failure = {
   check: "deterministic",
@@ -75,5 +75,28 @@ describe("withFullVerification", () => {
     const result = withFullVerification(previous([{ ...claim, dismissed: true }]), [again], LATER, review);
 
     expect(result.failures).toEqual([{ ...again, dismissed: true }]);
+  });
+});
+
+describe("withFixes (F68)", () => {
+  const fix = { where: "experience[0].bullets[0]", problem: claim.problem, before: "Led a team.", after: "Ran the team's on-call rota.", fixed_at: LATER, model: "fake-model" };
+
+  it("adds the fixes, marks the review out of date, and drops the open failures at the fixed places", () => {
+    const dismissed = { ...number, dismissed: true };
+    const result = withFixes({ ...previous([number, claim, dismissed]), fixes: [{ ...fix, where: "summary" }] }, [fix]);
+
+    expect(result).toEqual({
+      checked_at: "2026-11-10T10:06:00.000Z",
+      review: { ...review, current: false },
+      failures: [number, dismissed],
+      fixes: [{ ...fix, where: "summary" }, fix],
+      my_note: "keep me",
+    });
+  });
+
+  it("keeps a dismissed failure at a fixed place", () => {
+    const dismissed = { ...claim, dismissed: true };
+
+    expect(withFixes(previous([dismissed]), [fix]).failures).toEqual([dismissed]);
   });
 });

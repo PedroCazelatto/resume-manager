@@ -71,6 +71,11 @@ describe("resumeList (F55)", () => {
 
     const [running] = resumeList([finishedApp("a")], [run("r1", { applicationId: "a", kind: "verify", status: "running", stop: "cancel" })]);
     expect(running.actions).toEqual(["view-pdf"]);
+    expect(running.label).toBe("Verify again");
+
+    // The run of the Verification card's button is named as the button (F68).
+    const [fixing] = resumeList([finishedApp("a")], [run("r1", { applicationId: "a", kind: "fix", status: "running", stop: "cancel" })]);
+    expect(fixing.label).toBe("Fix and verify again");
 
     // Failed after archiving its files: no longer done, so tried again.
     const [failed] = resumeList([app("a")], [run("r1", { applicationId: "a", kind: "regenerate", status: "failed" })]);

@@ -1,5 +1,6 @@
 import type { LlmClient } from "@/ports/llm-client";
 import { LlmError } from "@/ports/llm-client";
+import { isVerifyRun } from "@/domain/run/queue";
 import type { ProfileRepository } from "@/ports/profile-repository";
 import type { TemplateRepository } from "@/ports/template-repository";
 import { runApplication } from "@/use-cases/pipeline/run";
@@ -17,8 +18,8 @@ export interface ExecuteRunDeps {
 }
 
 /**
- * Does the work of one queued run for its profile: the pipeline, "Verify again" (F42), "Regenerate"
- * (F64), or an approved skill (F63).
+ * Does the work of one queued run for its profile: the pipeline, "Verify again" (F42) and "Fix and
+ * verify again" (F68), "Regenerate" (F64), or an approved skill (F63).
  */
 export function createExecuteRun({ profiles, templates, llm, template, now }: ExecuteRunDeps): ExecuteRun {
   return async (run: AppRun, send, signal) => {
@@ -42,7 +43,7 @@ export function createExecuteRun({ profiles, templates, llm, template, now }: Ex
         return;
       }
       if (id === undefined) throw new Error("This run has no application folder. Add its link again.");
-      if (run.kind === "verify") {
+      if (isVerifyRun(run.kind)) {
         await verifyApplication({ llm: llm(), profile: loaded.profile, files, id, now, send, signal });
       } else {
         // "Regenerate" archives the current analysis, resume and verification when its turn comes,

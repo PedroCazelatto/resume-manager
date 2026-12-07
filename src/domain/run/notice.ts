@@ -1,4 +1,4 @@
-import type { RunKind, RunStatus } from "./queue";
+import { isVerifyRun, type RunKind, type RunStatus } from "./queue";
 
 // What the browser tells the user when a run ends (F38). These functions only decide the
 // words and which runs to tell about; the page shows the notification and sets the title.
@@ -36,8 +36,8 @@ export function runNotice(run: EndedRun): RunNotice | null {
     return { title: FETCH_FAILED_TITLE, ...(run.url ? { body: run.url } : {}), tab: "Failed" };
   }
   const body = [run.company, run.title].filter(Boolean).join(" · ");
-  // "Verify again" writes no resume, so it has its own words.
-  const verify = run.kind === "verify";
+  // "Verify again" and "Fix and verify again" write no new resume, so they have their own words.
+  const verify = isVerifyRun(run.kind);
   const ready = verify ? "Verification finished" : "Resume ready";
   const failed = verify ? "Verification failed" : "Run failed";
   return {

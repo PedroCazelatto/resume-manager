@@ -59,6 +59,13 @@ export async function regenerateApplication(id: string): Promise<Response> {
   return answer(await runOperations.regenerateApplication(selected.slug, id), 202);
 }
 
+/** The Verification card's button: "Verify again", or "Fix and verify again" with failures open (F68). */
+export async function verifyAgain(id: string): Promise<Response> {
+  const selected = await selectedProfile();
+  if ("error" in selected) return selected.error;
+  return answer(await runOperations.verifyAgain(selected.slug, id), 202);
+}
+
 /** "Try again" for a run that ended before its analysis was saved (F19). */
 export async function retryRun(runId: string): Promise<Response> {
   const selected = await selectedProfile();

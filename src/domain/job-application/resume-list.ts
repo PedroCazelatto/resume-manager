@@ -64,8 +64,11 @@ export interface ResumeCard {
   /** The run in memory the card shows: its application's latest. */
   runId?: string;
   kind?: RunKind;
-  /** The run's kind as a small label, while it is in memory: "Try again", "Verify again" or "Regenerate". */
-  label?: "Try again" | "Verify again" | "Regenerate";
+  /**
+   * The run's kind as a small label, while it is in memory: "Try again", "Verify again", "Fix and
+   * verify again" (F68) or "Regenerate".
+   */
+  label?: "Try again" | "Verify again" | "Fix and verify again" | "Regenerate";
   title?: string;
   company?: string;
   /** The posting's link, which the card shows while the title isn't known (F46). */
@@ -92,7 +95,12 @@ export interface ResumeCard {
   pasteTo?: "run" | "application";
 }
 
-const KIND_LABELS: Partial<Record<RunKind, ResumeCard["label"]>> = { retry: "Try again", verify: "Verify again", regenerate: "Regenerate" };
+const KIND_LABELS: Partial<Record<RunKind, ResumeCard["label"]>> = {
+  retry: "Try again",
+  verify: "Verify again",
+  fix: "Fix and verify again",
+  regenerate: "Regenerate",
+};
 
 /** The order of the actions after the main one. */
 const ACTION_ORDER: CardAction[] = ["remove", "cancel", "try-again", "paste", "view-pdf", "regenerate"];

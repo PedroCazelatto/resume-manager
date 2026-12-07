@@ -58,4 +58,9 @@ describe("activeRun", () => {
     expect(activeRun(runs, ID, "resume")?.runId).toBe("b");
     expect(activeRun([runs[1]], ID, "verification")).toBeNull();
   });
+
+  it('counts "Fix and verify again" as a verification run (F68)', () => {
+    expect(activeRun([run("a", "fix", "queued", ID)], ID, "verification")?.runId).toBe("a");
+    expect(activeRun([run("a", "fix", "queued", ID)], ID, "resume")).toBeNull();
+  });
 });

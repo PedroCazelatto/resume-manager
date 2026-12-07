@@ -1,4 +1,4 @@
-import type { QueuedRun } from "./queue";
+import { isVerifyRun, type QueuedRun } from "./queue";
 
 // Picking a run up again after the page was reloaded or closed (F39). These functions only
 // decide which run a page follows and what its timer shows; the page does the following.
@@ -24,7 +24,7 @@ export function activeRun<Run extends Pick<QueuedRun, "kind" | "status" | "appli
       (run) =>
         run.applicationId === applicationId &&
         (run.status === "running" || run.status === "queued") &&
-        (run.kind === "verify") === (work === "verification"),
+        isVerifyRun(run.kind) === (work === "verification"),
     ) ?? null
   );
 }

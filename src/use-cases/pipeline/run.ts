@@ -11,11 +11,9 @@ import type { Profile } from "../../domain/profile/profile";
 import { postingWithDetails } from "../prompts/posting";
 import { resumeFileSchema } from "../../domain/resume/schema";
 import type { ParseTemplateResult } from "../../domain/template/template";
-import { checkResume } from "../../domain/verification/checks";
-import { resumeStatus, type Verification } from "../../domain/verification/schema";
 import { analysePosting } from "./analyse-posting";
-import { reviewResume } from "./review-resume";
 import { tailorResume } from "./tailor-resume";
+import { verifyAndFix } from "./verify";
 
 // One run of the pipeline (Art. VI), from the posting to the verified resume. Each step's
 // output is saved; a step whose output file already exists is skipped (F19). A cancelled
@@ -146,35 +144,14 @@ export async function runApplication(input: RunInput): Promise<string> {
   }
   step("tailor", "done");
 
+  // Verified, and fixed once when that finds failures (F68). A run that stopped after
+  // verification.md was first written has nothing left: the Verification card's button goes on.
   if ((await files.read(id, "verification.md")) === null) {
-    stopIfCancelled(signal);
-    step("check", "running");
-    const checked_at = now().toISOString();
-    const found = checkResume(profile, resume);
-    step("check", "done");
-
-    stopIfCancelled(signal);
-    step("review", "running");
-    const { review, failures } = await reviewResume({
-      llm,
-      profile,
-      resume,
-      now,
-      onProgress: progress("review"),
-      onWarning: warning("review"),
-      signal,
-    });
-    const verification: Verification = { checked_at, review, failures: [...found, ...failures] };
-    await files.add(id, "verification.md", stringifyFrontmatter(verification));
-    const status = resumeStatus(verification);
-    if (status !== resume.status) {
-      const current = (await files.read(id, "resume.md")) ?? stringifyFrontmatter(resume);
-      await files.replace(id, "resume.md", patchFrontmatter(current, { status }));
-    }
+    await verifyAndFix({ llm, profile, files, id, now, send, signal }, resume, null);
   } else {
     step("check", "done");
+    step("review", "done");
   }
-  step("review", "done");
 
   send({ type: "done", id });
   return id;

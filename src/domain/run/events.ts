@@ -4,8 +4,12 @@ import type { JobSummary } from "../job-application/job";
 // of the run's model, so the run queue and the list of resumes read them without depending on
 // the use cases that send them (Art. V.3).
 
-/** `fetch` happens in the fetch queue, before the pipeline starts (F10). */
-export type RunStep = "fetch" | "analyse" | "save" | "tailor" | "check" | "review";
+/**
+ * `fetch` happens in the fetch queue, before the pipeline starts (F10). `fix`, `check-again` and
+ * `review-again` run only when verification found failures: the model fixes them, then both
+ * checks run again (F68).
+ */
+export type RunStep = "fetch" | "analyse" | "save" | "tailor" | "check" | "review" | "fix" | "check-again" | "review-again";
 
 /** What the model is doing in a step: thinking or writing, with the tokens received in that phase so far. */
 export interface ModelProgress {

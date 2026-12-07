@@ -21,6 +21,20 @@ export const failureSchema = z.looseObject({
   dismissed: z.boolean(),
 });
 
+/** One change the model's fix made to the resume (Art. II.5, F68). */
+export const fixSchema = z.looseObject({
+  /** The failure's place, e.g. `experience[0].bullets[1]`. */
+  where: text,
+  /** What verification found there. */
+  problem: text,
+  /** The resume's text there before the fix. */
+  before: text,
+  /** Its text after the fix; absent when the line was removed. */
+  after: text.optional(),
+  fixed_at: timestamp,
+  model: text,
+});
+
 export const verificationSchema = z.looseObject({
   /** When the deterministic checks last ran. */
   checked_at: timestamp,
@@ -37,9 +51,12 @@ export const verificationSchema = z.looseObject({
     })
     .optional(),
   failures: z.array(failureSchema),
+  /** What the model's fixes changed while this resume is current, oldest first (F68). */
+  fixes: z.array(fixSchema).optional(),
 });
 
 export type Failure = z.infer<typeof failureSchema>;
+export type Fix = z.infer<typeof fixSchema>;
 export type Verification = z.infer<typeof verificationSchema>;
 
 /**

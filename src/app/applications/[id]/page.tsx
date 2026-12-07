@@ -5,6 +5,7 @@ import { AnalysisView } from "@/components/analysis-view";
 import { FileProblems } from "@/components/file-problems";
 import { ResumeTop } from "@/components/resume-top";
 import { ResumeEditor } from "@/components/resume-editor";
+import { ResumeEditingProvider } from "@/components/resume-editing";
 import { SourceList } from "@/components/source-list";
 import type { ActiveRun } from "@/components/use-active-run";
 import { Card, CardContent } from "@/components/ui/card";
@@ -90,8 +91,8 @@ async function Application({ params }: { params: Promise<{ id: string }> }) {
       ? citedFileTexts(sourcedItems, listProfileFiles(profile.profile))
       : null;
 
-  // A "Verify again" that is working on this application, or waiting for it, keeps the editor
-  // busy (F39). Only the selected profile's runs are looked at (Art. III.7).
+  // A "Verify again" or "Fix and verify again" that is working on this application, or waiting
+  // for it, keeps the editor and the Verification card's button busy (F39, F68). Only the selected profile's runs are looked at (Art. III.7).
   const runs = runRegistry().list(slug);
   const verifying = followed(activeRun(runs, id, "verification"));
   // The top of the page: the resume's state, its run's progress and its actions, as its card
@@ -143,29 +144,31 @@ async function Application({ params }: { params: Promise<{ id: string }> }) {
     <div className="space-y-6">
       {header}
       {top}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start">
-        <div className="xl:sticky xl:top-8 xl:max-h-[calc(100svh-4rem)] xl:overflow-y-auto xl:[scrollbar-gutter:stable]">
-          <ResumeEditor
-            // A new key resets the editor when the saved file changes.
-            key={resumeSource}
-            id={id}
-            yaml={contentYaml(resume.data)}
-            html={renderResume(template.template, {
-              content: resume.data,
-              language: resume.data.language,
-              inferences: resume.data.inferences,
-            })}
-            maxPages={template.template.maxPages}
-            reviewCurrent={verification?.ok === true && verification.data.review?.current === true}
-            active={verifying}
-          />
+      {/* The editor tells the Verification card's button about unsaved changes (F68). */}
+      <ResumeEditingProvider>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start">
+          <div className="xl:sticky xl:top-8 xl:max-h-[calc(100svh-4rem)] xl:overflow-y-auto xl:[scrollbar-gutter:stable]">
+            <ResumeEditor
+              // A new key resets the editor when the saved file changes.
+              key={resumeSource}
+              id={id}
+              yaml={contentYaml(resume.data)}
+              html={renderResume(template.template, {
+                content: resume.data,
+                language: resume.data.language,
+                inferences: resume.data.inferences,
+              })}
+              maxPages={template.template.maxPages}
+              active={verifying}
+            />
+          </div>
+          <div className="space-y-6">
+            {verification?.ok && <VerificationView id={id} verification={verification.data} active={verifying} />}
+            <SourceList items={sourcedItems} files={citedFiles} />
+            {details}
+          </div>
         </div>
-        <div className="space-y-6">
-          {verification?.ok && <VerificationView id={id} verification={verification.data} />}
-          <SourceList items={sourcedItems} files={citedFiles} />
-          {details}
-        </div>
-      </div>
+      </ResumeEditingProvider>
     </div>
   );
 }

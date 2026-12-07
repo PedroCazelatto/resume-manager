@@ -9,7 +9,16 @@ import { isUuidApplicationId } from "@/domain/job-application/folder";
 import { parseFrontmatter, patchFrontmatter } from "@/domain/shared/markdown/frontmatter";
 import { archiveRun } from "./archive";
 import { readHome, runRegistry } from "@/composition/runs";
-import { enqueueLinks, enqueuePasted, enqueueRun, pasteApplication, pasteRun, regenerateApplication, retryApplication } from "./run";
+import {
+  enqueueLinks,
+  enqueuePasted,
+  enqueueRun,
+  pasteApplication,
+  pasteRun,
+  regenerateApplication,
+  retryApplication,
+  verifyAgain,
+} from "./run";
 
 // enqueueLinks runs against a scratch copy of the fictional profile (Art. III.5). The fetcher
 // is answered by hand and the model is never reached, so no test touches the network (Art. IX.2).
@@ -568,6 +577,32 @@ describe("pasting with a profile that has problems (F47, F57)", () => {
       expect(response.status).toBe(400);
       expect(await response.json()).toEqual({ error: "Fix the profile's problems first." });
     }
+  });
+});
+
+describe("The Verification card's button (F68)", () => {
+  const file = () => path.join(profileDir, "applications", SAVED, "verification.md");
+
+  it('queues "Fix and verify again" while failures are open, and "Verify again" once none is', async () => {
+    app.modelHangs = true;
+    const fix = await verifyAgain(SAVED);
+    expect(fix.status).toBe(202);
+    const fixRun = (await fix.json()) as { runId: string };
+
+    const source = await readFile(file(), "utf8");
+    const parsed = parseFrontmatter(source);
+    if (!parsed.ok) throw new Error(parsed.problem);
+    const failures = (parsed.data.failures as object[]).map((failure) => ({ ...failure, dismissed: true }));
+    await writeFile(file(), patchFrontmatter(source, { failures }));
+    const verify = (await (await verifyAgain(SAVED)).json()) as { runId: string };
+
+    const kinds = Object.fromEntries(runRegistry().list("jane-doe").map((run) => [run.runId, run.kind]));
+    expect(kinds[fixRun.runId]).toBe("fix");
+    expect(kinds[verify.runId]).toBe("verify");
+  });
+
+  it("refuses an unknown application", async () => {
+    expect((await verifyAgain("not-an-id")).status).toBe(404);
   });
 });
 

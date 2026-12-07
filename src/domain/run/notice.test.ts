@@ -37,6 +37,8 @@ describe("runNotice", () => {
     });
     expect(runNotice({ kind: "verify", status: "failed" })).toEqual({ title: "Verification failed", tab: "Failed" });
     expect(runNotice({ kind: "verify", status: "cancelled" })).toBeNull();
+    // "Fix and verify again" tells its end as "Verify again" does (F68, decision 27).
+    expect(runNotice({ kind: "fix", status: "done" })).toEqual({ title: "Verification finished", tab: "Done" });
   });
 
   it("tells a failed fetch with its own words and the link as the body (F48)", () => {

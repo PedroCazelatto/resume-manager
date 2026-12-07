@@ -68,6 +68,11 @@ function tailorReply(inferences: unknown[] = []) {
 
 const kubernetes = { skill: "Kubernetes", sources: [ACME], reason: "EKS is managed Kubernetes.", category: "Languages" };
 
+/** A model review that flags the summary. */
+const flaggedSummary = { unsupported: [{ id: "summary", quote: "Backend developer", problem: "Not stated." }] };
+/** A fix that leaves the summary as it is (F68). */
+const keptSummary = (summary = "Backend developer since 2019.") => ({ fixes: { summary: { value: summary } } });
+
 /** Answers each model call with the next reply; an Error reply fails that call. */
 function fakeLlm(replies: unknown[], contextTokens = 1_000_000) {
   const requests: LlmRequest<unknown>[] = [];
@@ -212,7 +217,9 @@ describe("runApplication", () => {
   it("leaves the resume a draft when a check fails or a skill is pending", async () => {
     const reply = tailorReply([kubernetes]);
     reply.summary = "Backend developer with 7 years of experience.";
-    const { llm } = fakeLlm([analysisReply, reply, { unsupported: [{ id: "summary", quote: "Backend developer", problem: "Not stated." }] }]);
+    // The fix keeps the summary, so both checks find the same again (F68).
+    const summary = keptSummary(reply.summary);
+    const { llm } = fakeLlm([analysisReply, reply, flaggedSummary, summary, flaggedSummary]);
     const { files, data } = memoryFiles();
 
     await runApplication(input({ llm, files }).run);
@@ -290,10 +297,11 @@ describe("runApplication", () => {
       await expect(runApplication(input({ llm: first.llm, files }).run)).rejects.toThrow("not running");
       const resume = saved.get(`${ID}/resume.md`);
 
-      const second = fakeLlm([{ unsupported: [{ id: "summary", quote: "Backend developer", problem: "Not stated." }] }]);
+      const second = fakeLlm([flaggedSummary, keptSummary(), flaggedSummary]);
       await runApplication(input({ llm: second.llm, files, start: { id: ID } }).run);
 
-      expect(second.requests).toHaveLength(1);
+      // The review, the fix that kept the summary, and the review again (F68).
+      expect(second.requests).toHaveLength(3);
       expect(saved.get(`${ID}/resume.md`)).toBe(resume);
       expect(data("verification.md").data.failures).toMatchObject([{ check: "review", where: "summary" }]);
     });
@@ -615,18 +623,26 @@ describe("cancelling a run (F32)", () => {
 });
 
 describe("verifyApplication", () => {
-  const flagged = { unsupported: [{ id: "summary", quote: "Backend developer", problem: "Not stated." }] };
+  const flagged = flaggedSummary;
   const now = () => new Date("2026-11-11T09:00:00.000Z");
 
-  /** An application whose review flagged the summary, so the resume is a draft. */
+  /** An application whose review flagged the summary, so the resume is a draft; the fix kept it. */
   async function application() {
     const memory = memoryFiles();
-    await runApplication(input({ llm: fakeLlm([analysisReply, tailorReply(), flagged]).llm, files: memory.files }).run);
+    await runApplication(input({ llm: fakeLlm([analysisReply, tailorReply(), flagged, keptSummary(), flagged]).llm, files: memory.files }).run);
     return memory;
   }
 
-  it("runs both checks, replaces the failures and marks a clean resume ready", async () => {
-    const { files, saved, data } = await application();
+  /** The same application with its one failure dismissed, so nothing is open. */
+  async function dismissedApplication() {
+    const memory = await application();
+    const failures = (memory.data("verification.md").data.failures as object[]).map((f) => ({ ...f, dismissed: true }));
+    memory.saved.set(`${ID}/verification.md`, patchFrontmatter(memory.saved.get(`${ID}/verification.md`)!, { failures }));
+    return memory;
+  }
+
+  it("runs both checks with nothing open, replaces the failures and marks a clean resume ready", async () => {
+    const { files, saved, data } = await dismissedApplication();
     saved.set(`${ID}/resume.md`, saved.get(`${ID}/resume.md`)!.replace("---\n", "---\nmy_note: keep me\n"));
     const { llm, requests } = fakeLlm([{ unsupported: [] }]);
     const events: RunEvent[] = [];
@@ -647,7 +663,7 @@ describe("verifyApplication", () => {
   });
 
   it("warns when the review's prompt is above half of the context window (F40)", async () => {
-    const { files, data } = await application();
+    const { files, data } = await dismissedApplication();
     const { llm, requests } = fakeLlm([{ unsupported: [] }], 100);
     const events: RunEvent[] = [];
 
@@ -661,10 +677,8 @@ describe("verifyApplication", () => {
     expect(data("resume.md").data).toMatchObject({ status: "ready" });
   });
 
-  it("keeps a dismissal when the model flags the same claim again", async () => {
-    const { files, saved, data } = await application();
-    const failures = (data("verification.md").data.failures as object[]).map((f) => ({ ...f, dismissed: true }));
-    saved.set(`${ID}/verification.md`, patchFrontmatter(saved.get(`${ID}/verification.md`)!, { failures }));
+  it("keeps a dismissal when the model flags the same claim again, and fixes nothing then", async () => {
+    const { files, data } = await dismissedApplication();
     const llm = fakeLlm([{ unsupported: [{ id: "summary", quote: "Backend developer", problem: "Still not stated." }] }]).llm;
 
     await verifyApplication({ llm, profile: profile(), files, id: ID, now, send: () => {} });
@@ -678,7 +692,7 @@ describe("verifyApplication", () => {
     const { files, saved, data } = await application();
     saved.delete(`${ID}/verification.md`);
 
-    await verifyApplication({ llm: fakeLlm([flagged]).llm, profile: profile(), files, id: ID, now, send: () => {} });
+    await verifyApplication({ llm: fakeLlm([flagged, keptSummary(), flagged]).llm, profile: profile(), files, id: ID, now, send: () => {} });
 
     expect(data("verification.md").data.failures).toMatchObject([{ check: "review", where: "summary" }]);
     expect(data("resume.md").data).toMatchObject({ status: "draft" });
@@ -703,5 +717,150 @@ describe("verifyApplication", () => {
       "no resume yet",
     );
     expect(requests).toHaveLength(0);
+  });
+});
+
+describe("the model's fix (F68)", () => {
+  const flaggedTwice = {
+    unsupported: [
+      { id: "summary", quote: "since 2019", problem: "Claims a start year." },
+      { id: "experience[0].bullets[0]", quote: "from 800 ms to 120 ms", problem: "Claims a latency cut." },
+    ],
+  };
+  const fixReply = { fixes: { summary: { value: "Backend developer." }, "experience[0].bullets[0]": { remove: true } } };
+  /** A fix that changes nothing: the summary as it is, and the bullet left alone. */
+  const keptBoth = { fixes: { summary: { value: "Backend developer since 2019." }, "experience[0].bullets[0]": { remove: false } } };
+
+  it("fixes once when the first verification finds failures, records each change, and verifies again", async () => {
+    const { llm, requests } = fakeLlm([analysisReply, tailorReply(), flaggedTwice, fixReply, { unsupported: [] }]);
+    const { files, data } = memoryFiles();
+    const { run, events } = input({ llm, files });
+
+    await runApplication(run);
+
+    expect(requests).toHaveLength(5);
+    expect(data("resume.md").data).toMatchObject({ summary: "Backend developer.", status: "ready" });
+    expect((data("resume.md").data.experience as { bullets: string[] }[])[0].bullets).toEqual([]);
+    expect(data("verification.md").data).toMatchObject({
+      review: { current: true },
+      failures: [],
+      fixes: [
+        { where: "summary", problem: "Claims a start year.", before: "Backend developer since 2019.", after: "Backend developer.", fixed_at: "2026-11-10T10:00:00.000Z", model: "fake-model" },
+        { where: "experience[0].bullets[0]", problem: "Claims a latency cut.", before: "Cut p95 API latency from 800 ms to 120 ms." },
+      ],
+    });
+    expect((data("verification.md").data.fixes as object[])[1]).not.toHaveProperty("after");
+    expect(steps(events).slice(steps(events).indexOf("check:running"))).toEqual([
+      "check:running",
+      "check:done",
+      "review:running",
+      "review:done",
+      "fix:running",
+      "fix:done",
+      "check-again:running",
+      "check-again:done",
+      "review-again:running",
+      "review-again:done",
+      "done",
+    ]);
+  });
+
+  it("gives the fix the failures and the profile, never the posting, at a low temperature", async () => {
+    const { llm, requests } = fakeLlm([analysisReply, tailorReply(), flaggedTwice, fixReply, { unsupported: [] }]);
+
+    await runApplication(input({ llm, files: memoryFiles().files }).run);
+
+    const { prompt, temperature } = requests[3];
+    expect(prompt).toContain(`<file path="${ACME}">`);
+    expect(prompt).toContain("- id: experience[0].bullets[0]\n  kind: line\n  current: Cut p95 API latency from 800 ms to 120 ms.");
+    expect(prompt).toContain(`sources:\n    - ${ACME}`);
+    expect(prompt).not.toContain("Globex is hiring.");
+    expect(temperature).toBeLessThanOrEqual(0.2);
+  });
+
+  it("never fixes again after the second verification", async () => {
+    const { llm, requests } = fakeLlm([analysisReply, tailorReply(), flaggedTwice, keptBoth, flaggedTwice]);
+    const { files, data } = memoryFiles();
+
+    await runApplication(input({ llm, files }).run);
+
+    // The kept summary changed nothing; the bullet the fix didn't answer for stays as it was.
+    expect(requests).toHaveLength(5);
+    expect(data("resume.md").data).toMatchObject({ status: "draft" });
+    expect(data("verification.md").data.failures).toHaveLength(2);
+    expect(data("verification.md").data.fixes).toBeUndefined();
+  });
+
+  it("makes no fix when the first verification finds nothing", async () => {
+    const { llm, requests } = fakeLlm([analysisReply, tailorReply(), { unsupported: [] }]);
+    const { run, events } = input({ llm, files: memoryFiles().files });
+
+    await runApplication(run);
+
+    expect(requests).toHaveLength(3);
+    expect(steps(events)).not.toContain("fix:running");
+  });
+
+  it("Fix and verify again: fixes the open failures first, then verifies again, and dismissed ones are never sent", async () => {
+    const memory = memoryFiles();
+    await runApplication(input({ llm: fakeLlm([analysisReply, tailorReply(), flaggedTwice, keptBoth, flaggedTwice]).llm, files: memory.files }).run);
+    // The bullet's failure is dismissed as a false alarm.
+    const failures = (memory.data("verification.md").data.failures as { where: string }[]).map((f) => ({ ...f, dismissed: f.where !== "summary" }));
+    memory.saved.set(`${ID}/verification.md`, patchFrontmatter(memory.saved.get(`${ID}/verification.md`)!, { failures }));
+    const { llm, requests } = fakeLlm([{ fixes: { summary: { value: "Backend developer." } } }, { unsupported: [] }]);
+    const events: RunEvent[] = [];
+
+    await verifyApplication({ llm, profile: profile(), files: memory.files, id: ID, now: () => new Date("2026-11-11T09:00:00.000Z"), send: (e) => events.push(e) });
+
+    expect(requests).toHaveLength(2);
+    expect(requests[0].prompt).not.toContain("experience[0].bullets[0]");
+    expect(steps(events)).toEqual([
+      "saved",
+      "fix:running",
+      "fix:done",
+      "check-again:running",
+      "check-again:done",
+      "review-again:running",
+      "review-again:done",
+      "done",
+    ]);
+    expect(memory.data("resume.md").data).toMatchObject({ summary: "Backend developer.", status: "ready" });
+    expect(memory.data("verification.md").data).toMatchObject({
+      review: { current: true },
+      failures: [],
+      fixes: [{ where: "summary", before: "Backend developer since 2019.", after: "Backend developer.", fixed_at: "2026-11-11T09:00:00.000Z" }],
+    });
+  });
+
+  it("leaves resume.md as it was when cancelled during the fix", async () => {
+    const memory = memoryFiles();
+    await runApplication(input({ llm: fakeLlm([analysisReply, tailorReply(), flaggedTwice, keptBoth, flaggedTwice]).llm, files: memory.files }).run);
+    const before = new Map(memory.saved);
+    const cancel = new AbortController();
+    const { llm } = fakeLlm([fixReply]);
+    const generate = llm.generate.bind(llm);
+    llm.generate = async (request) => {
+      const reply = await generate(request);
+      cancel.abort();
+      return reply;
+    };
+
+    await expect(
+      verifyApplication({ llm, profile: profile(), files: memory.files, id: ID, now: () => new Date(), send: () => {}, signal: cancel.signal }),
+    ).rejects.toMatchObject({ kind: "cancelled" });
+    expect(memory.saved).toEqual(before);
+  });
+
+  it("keeps the fixed resume and its fixes when cancelled during the second verification, with nothing open", async () => {
+    const memory = memoryFiles();
+    await runApplication(input({ llm: fakeLlm([analysisReply, tailorReply(), flaggedTwice, keptBoth, flaggedTwice]).llm, files: memory.files }).run);
+    const { llm } = fakeLlm([fixReply, new LlmError("cancelled", "The run was cancelled.")]);
+
+    await expect(
+      verifyApplication({ llm, profile: profile(), files: memory.files, id: ID, now: () => new Date("2026-11-11T09:00:00.000Z"), send: () => {} }),
+    ).rejects.toMatchObject({ kind: "cancelled" });
+    expect(memory.data("resume.md").data).toMatchObject({ summary: "Backend developer.", status: "draft" });
+    expect(memory.data("verification.md").data).toMatchObject({ review: { current: false }, failures: [] });
+    expect(memory.data("verification.md").data.fixes).toHaveLength(2);
   });
 });

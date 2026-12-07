@@ -1,4 +1,4 @@
-import type { Failure, Verification } from "./schema";
+import type { Failure, Fix, Verification } from "./schema";
 
 // Re-running verification on an existing application (Art. II.5): dismissals of failures
 // that are found again are kept, so a false alarm is dismissed only once.
@@ -41,4 +41,20 @@ export function withFullVerification(
   review: NonNullable<Verification["review"]>,
 ): Verification {
   return { ...previous, checked_at: checkedAt, review, failures: carryDismissals(previous, found) };
+}
+
+/**
+ * After the model's fix changed resume.md (F68): records its changes, and the review stops being
+ * current. The failures at the places it changed are dropped, so a run cancelled before verifying
+ * again doesn't show them open; both checks then run again.
+ */
+export function withFixes(previous: Verification, fixes: Fix[]): Verification {
+  const fixed = new Set(fixes.map((fix) => fix.where));
+  const review = previous.review;
+  return {
+    ...previous,
+    ...(review ? { review: { ...review, current: false } } : {}),
+    failures: previous.failures.filter((failure) => failure.dismissed || !fixed.has(failure.where)),
+    fixes: [...(previous.fixes ?? []), ...fixes],
+  };
 }
