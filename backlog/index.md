@@ -20,9 +20,7 @@ Added 2026-11-28 (the user): the backlog's migration (Art. X.2, docs only), F61,
 
 Added 2026-12-05 (the user), built after constitution 16.0.0 is committed: F63 and F64 are done. Every task of this version is done.
 
-Added 2026-12-07 (the user), from testing the app: problems to fix, each with a priority in its header. P1 is a wrong resume or a blocked PDF, P2 resume quality and the verification work the model should do, P3 the page's layout. They are built one at a time in this order, because F66, F67, F68 and F71 share the resume page and the Verification card. F66, F67 and F68 rely on constitution 17.0.0, committed 2026-12-07. F69 (Say each availability once, without reasons) was merged into F65 the same day.
-
-- [header-links-with-icons.md](header-links-with-icons.md) — Clickable header links with LinkedIn and GitHub icons (F70, P2)
+Added 2026-12-07 (the user), from testing the app: problems to fix, each with a priority in its header. P1 is a wrong resume or a blocked PDF, P2 resume quality and the verification work the model should do, P3 the page's layout. They are built one at a time in this order, because F66, F67, F68 and F71 share the resume page and the Verification card. F66, F67 and F68 rely on constitution 17.0.0, committed 2026-12-07. F69 (Say each availability once, without reasons) was merged into F65 the same day. Every task of this version is done.
 
 ## Future version
 
@@ -100,6 +98,7 @@ Finished tasks, by ID and title. Their files are deleted once they are done (con
 - F67 — Review findings must quote what they flag
 - F68 — The model fixes verification problems, then verifies again
 - F71 — The resume page in one column, with the PDF in place
+- F70 — Clickable header links with LinkedIn and GitHub icons
 
 ## Out of scope
 
