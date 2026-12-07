@@ -16,7 +16,7 @@ Resume Manager is a local web app (Next.js, running on the host). It keeps a per
 ## Basic rules
 
 1. **Never invent facts.** Generated resumes contain only what the profile files say. Implied skills are flagged and need the user's approval. (Art. II)
-2. **Keep personal data private.** Don't read, print, or commit `profiles/`; use `example-profiles/` for tests. No hosted AI APIs and no telemetry. (Art. III)
+2. **Keep personal data private.** Don't read, print, or commit `profiles/`; use `example-profiles/` and `test-fixtures/` for tests. No hosted AI APIs and no telemetry. (Art. III)
 3. **Markdown is the database.** User data lives in `.md` files with YAML frontmatter, one file per item. Never delete or overwrite user files without confirmation. (Art. IV)
 4. **Respect the layers.** `src/domain/` (the model) and `src/use-cases/` (the pipeline and what the UI starts) are pure, with no I/O. They reach the filesystem, the network, Ollama, and Chromium only through the interfaces in `src/ports/`, implemented in `src/adapters/` and wired in `src/composition/`. Imports point inward only, and lint enforces it. (Art. V.3)
 5. **Everything on the host; Docker only as a sandbox.** The app and Ollama run on the host, not in Docker, and no model name is hard-coded. Docker has one use: if the model ever chooses file paths, that access runs in a Docker sandbox limited to the selected profile. (Art. III.8, V)
@@ -54,4 +54,5 @@ npm run typecheck
 | `src/app/`, `src/components/` | Next.js routes, route handlers, server actions (thin: cookie, use case, answer), shadcn/ui components |
 | `templates/<country>.html` | Country resume templates: layout, model rules, parameters (owned by the user; edit only when they ask, Art. VII.5) |
 | `profiles/` | Real user profiles. Gitignored. Don't read it unless asked. Each run is saved in `<profile>/applications/<id>/` as `job.md`, `analysis.md`, `resume.md`, `verification.md` |
-| `example-profiles/` | Fictional profile for tests |
+| `example-profiles/` | Fictional profile for tests. Its `applications/` holds your dev runs: gitignored, and never copied into a test |
+| `test-fixtures/applications/` | Fictional applications of the example profile, which tests copy into a scratch profile with `copyExampleProfile` |
