@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveTheme, THEME_KEY, THEME_SCRIPT } from "./theme";
+import { resolveTheme, THEME_KEY, THEME_SCRIPT, toggledChoice } from "./theme";
 
 describe("resolveTheme", () => {
   it("follows the system setting until a choice is stored", () => {
@@ -15,6 +15,18 @@ describe("resolveTheme", () => {
   it("ignores a stored value that is not a mode", () => {
     expect(resolveTheme("blue", true)).toBe("dark");
     expect(resolveTheme("", false)).toBe("light");
+  });
+});
+
+describe("toggledChoice", () => {
+  it("stores the opposite mode when it differs from the system's", () => {
+    expect(toggledChoice("light", false)).toBe("dark");
+    expect(toggledChoice("dark", true)).toBe("light");
+  });
+
+  it("clears the choice when switching back to the system's mode", () => {
+    expect(toggledChoice("dark", false)).toBeNull();
+    expect(toggledChoice("light", true)).toBeNull();
   });
 });
 

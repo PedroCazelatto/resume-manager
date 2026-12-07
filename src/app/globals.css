@@ -47,6 +47,8 @@
 }
 
 :root {
+    /* Scrollbars and form controls follow the mode shown; .dark sets its own below. */
+    color-scheme: light;
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
     --card: oklch(1 0 0);
