@@ -17,8 +17,6 @@ interface Props {
   yaml: string;
   html: string;
   maxPages?: number;
-  /** What still keeps the resume a draft; Print stays disabled until it is empty (F24). */
-  blockers: string[];
   /** False when the model review has to run (again) before the resume can be ready. */
   reviewCurrent: boolean;
   /** The "Verify again" run that is already working on this application or waiting for it, if any (F39). */
@@ -26,7 +24,7 @@ interface Props {
 }
 
 /** Edit the resume's content with a live preview, verify it again, and print it (F20–F22, F24). */
-export function ResumeEditor({ id, yaml, html, maxPages, blockers, reviewCurrent, active }: Props) {
+export function ResumeEditor({ id, yaml, html, maxPages, reviewCurrent, active }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [text, setText] = useState(yaml);
   const [savedText, setSavedText] = useState(yaml);
@@ -83,22 +81,19 @@ export function ResumeEditor({ id, yaml, html, maxPages, blockers, reviewCurrent
   }
 
   const busy = saving || verifying;
-  const printBlockers = dirty ? ["you save or discard your changes"] : blockers;
 
   return (
     <div className="space-y-3">
-      {/* Print and Edit come first, so they stay in view above the preview (F35). */}
+      {/* Print and Edit come first, so they stay in view above the preview (F35). Print is never
+          disabled, whatever verification found: it prints what the preview shows (Art. VI.7, F66). */}
       <div className="flex flex-wrap items-center gap-3">
-        <Button disabled={busy || printBlockers.length > 0} onClick={() => frame.current?.contentWindow?.print()}>
+        <Button onClick={() => frame.current?.contentWindow?.print()}>
           Print / Save as PDF
         </Button>
         {!reviewCurrent && (
           <Button variant="outline" disabled={busy || dirty} onClick={verify}>
             {verifying ? "Verifying… this can take minutes" : "Verify again"}
           </Button>
-        )}
-        {printBlockers.length > 0 && (
-          <span className="text-sm text-muted-foreground">Printing unlocks when: {printBlockers.join("; ")}.</span>
         )}
       </div>
       <details className="space-y-2 rounded-lg border px-3 py-2">

@@ -40,7 +40,7 @@ const verification = (current: boolean) =>
   });
 
 describe("summarizeApplication (F26)", () => {
-  it("reads a finished, printable application's details, date and status", () => {
+  it("reads a finished application's details, date and status", () => {
     expect(
       summarizeApplication(ID, { "job.md": job(), "analysis.md": analysis, "resume.md": resume("ready"), "verification.md": verification(true) }),
     ).toEqual({
@@ -55,29 +55,14 @@ describe("summarizeApplication (F26)", () => {
       indeed: false,
       finished: true,
       resumeStatus: "ready",
-      printBlockers: [],
       problems: [],
     });
   });
 
-  it("says why a finished draft can't be printed yet, which a pending implied skill isn't (Art. VI.7, F63)", () => {
-    const pending: Inference = { skill: "Kubernetes", sources: ["experience/a.md"], reason: "EKS", status: "pending" };
-    const summary = summarizeApplication(ID, {
-      "job.md": job(),
-      "analysis.md": analysis,
-      "resume.md": resume("draft", [pending]),
-      "verification.md": verification(false),
-    });
-
-    expect(summary).toMatchObject({ finished: true, resumeStatus: "draft" });
-    expect(summary?.printBlockers).toEqual(["the model review has run on the current content"]);
-  });
-
-  it("isn't finished until both resume.md and verification.md exist, and has nothing to print then", () => {
+  it("isn't finished until both resume.md and verification.md exist", () => {
     const written = summarizeApplication(ID, { "job.md": job(), "analysis.md": analysis, "resume.md": resume("draft"), "verification.md": null });
 
     expect(written).toMatchObject({ finished: false, resumeStatus: "draft" });
-    expect(written?.printBlockers).toBeUndefined();
     expect(summarizeApplication(ID, { "job.md": job() })).toMatchObject({ finished: false, hasText: true });
   });
 
@@ -118,7 +103,6 @@ describe("summarizeApplication (F26)", () => {
 
     expect(summary).toMatchObject({ id: ID, finished: true, hasText: false, indeed: false });
     expect(summary?.title).toBeUndefined();
-    expect(summary?.printBlockers).toBeUndefined();
     expect(summary?.problems.map((problem) => problem.file)).toEqual([
       `applications/${ID}/job.md`,
       `applications/${ID}/analysis.md`,

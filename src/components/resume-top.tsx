@@ -153,8 +153,7 @@ function ActionButton({
 }) {
   const variant = main ? "default" : "outline";
   if (action === "view-pdf") {
-    // Offered only once the resume can be printed (Art. VI.7, F60); the editor's disabled
-    // "Print / Save as PDF" says why until then.
+    // Offered for every done resume, whatever verification found (Art. VI.7, F66).
     return (
       <Button
         variant={variant}

@@ -131,8 +131,8 @@ function deriveCard(key: string, app: ApplicationSummary | undefined, run: HomeR
   // fetch its link; its text is pasted instead. An Indeed link was never requested anyway (F47).
   if (usable && !finished && !needsText && (app ? true : run?.retryable === true)) can.add("try-again");
   if (needsText) can.add("paste");
-  // "View PDF" is offered only once the resume can be printed (Art. VI.7, F60).
-  if (finished && !hasProblems && (app?.printBlockers ?? []).length === 0) can.add("view-pdf");
+  // A done resume can always be printed, whatever verification found (Art. VI.7, F66).
+  if (finished && !hasProblems) can.add("view-pdf");
   // A done resume is written again from the current profile, never while a run of it waits or works (F64).
   if (finished && usable) can.add("regenerate");
 

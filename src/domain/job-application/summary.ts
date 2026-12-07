@@ -1,7 +1,6 @@
 import type { z } from "zod";
 import { validateMarkdownFile, type FileError } from "../shared/markdown/validate";
 import { isIndeedLink } from "../posting/sites";
-import { printBlockers } from "../resume/print";
 import { resumeFileSchema, type ResumeFile } from "../resume/schema";
 import { verificationSchema } from "../verification/schema";
 import { APPLICATION_FILES, generationFinished, type ApplicationFile } from "./folder";
@@ -38,11 +37,6 @@ export interface ApplicationSummary {
   finished: boolean;
   /** resume.md's status, once it is there and valid (F24). */
   resumeStatus?: ResumeFile["status"];
-  /**
-   * Why the resume can't be printed yet, empty once it can (Art. VI.7); only for a finished
-   * application whose resume.md and verification.md are valid.
-   */
-  printBlockers?: string[];
   /** The application's files that aren't valid, or job.md when it is missing (Art. IV.6). */
   problems: FileError[];
 }
@@ -72,7 +66,7 @@ export function summarizeApplication(id: string, files: ApplicationSources): App
   const job = read(jobSchema, "job.md");
   read(analysisSchema, "analysis.md");
   const resume = read(resumeFileSchema, "resume.md");
-  const verification = read(verificationSchema, "verification.md");
+  read(verificationSchema, "verification.md");
   const finished = generationFinished(present);
 
   return {
@@ -85,7 +79,6 @@ export function summarizeApplication(id: string, files: ApplicationSources): App
     indeed: job?.data.url !== undefined && isIndeedLink(job.data.url),
     finished,
     ...(resume ? { resumeStatus: resume.data.status } : {}),
-    ...(finished && resume && verification ? { printBlockers: printBlockers(verification.data) } : {}),
     problems,
   };
 }

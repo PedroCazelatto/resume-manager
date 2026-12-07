@@ -16,7 +16,6 @@ import { languageName } from "@/domain/job-application/languages";
 import { validateMarkdownFile, type FileError } from "@/domain/shared/markdown/validate";
 import { listProfileFiles } from "@/domain/profile/profile";
 import { contentYaml } from "@/domain/resume/edit";
-import { printBlockers } from "@/domain/resume/print";
 import { renderResume } from "@/domain/resume/render";
 import { resumeFileSchema } from "@/domain/resume/schema";
 import { citedFileTexts, listSourcedItems } from "@/domain/resume/sources";
@@ -157,7 +156,6 @@ async function Application({ params }: { params: Promise<{ id: string }> }) {
               inferences: resume.data.inferences,
             })}
             maxPages={template.template.maxPages}
-            blockers={printBlockers(verification?.ok ? verification.data : null)}
             reviewCurrent={verification?.ok === true && verification.data.review?.current === true}
             active={verifying}
           />

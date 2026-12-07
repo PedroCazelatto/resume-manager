@@ -8,7 +8,6 @@ import { isApplicationId } from "@/domain/job-application/folder";
 import { jobHeading } from "@/domain/job-application/job";
 import { jobSchema } from "@/domain/job-application/schemas";
 import { validateMarkdownFile, type FileError } from "@/domain/shared/markdown/validate";
-import { printBlockers } from "@/domain/resume/print";
 import { renderResume } from "@/domain/resume/render";
 import { resumeFileSchema } from "@/domain/resume/schema";
 import { verificationSchema } from "@/domain/verification/schema";
@@ -24,7 +23,7 @@ export async function generateMetadata(props: PageProps<"/applications/[id]/pdf"
 /**
  * The printable resume of an application, which the home page's "View PDF" opens in a new page
  * (F26): the same HTML as the application page's preview and its "Print / Save as PDF"
- * (Art. V.9). A resume that can't be printed yet isn't shown here (Art. VI.7).
+ * (Art. V.9). It shows the resume whatever verification found (Art. VI.7, F66).
  */
 export default function PrintablePage(props: PageProps<"/applications/[id]/pdf">) {
   return (
@@ -83,19 +82,6 @@ async function Printable({ params }: { params: Promise<{ id: string }> }) {
       <div className="space-y-3">
         {heading}
         <p className="text-sm">This application has no resume yet. {open}</p>
-      </div>
-    );
-  }
-
-  // The same rule as the application page's "Print / Save as PDF" (Art. VI.7, F24).
-  const blockers = printBlockers(verification?.ok ? verification.data : null);
-  if (blockers.length > 0) {
-    return (
-      <div className="space-y-3">
-        {heading}
-        <p className="text-sm">
-          This resume can&apos;t be printed yet. Printing unlocks when: {blockers.join("; ")}. {open}
-        </p>
       </div>
     );
   }

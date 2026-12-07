@@ -606,7 +606,7 @@ describe("Regenerate (F64)", () => {
 
     const { body } = await regenerate(SAVED);
 
-    expect((await readHome("jane-doe")).list.find((card) => card.key === SAVED)).toMatchObject({ state: "waiting", label: "Regenerate", actions: ["cancel"] });
+    expect((await readHome("jane-doe")).list.find((card) => card.key === SAVED)).toMatchObject({ state: "waiting", label: "Regenerate", actions: ["cancel", "view-pdf"] });
     expect(await regenerate(SAVED)).toEqual({ status: 409, body: { error: "This application has a run waiting or running." } });
     expect(runRegistry().remove("jane-doe", body.runId!)).toBe("cancelled");
     expect(await files()).toEqual(["analysis.md", "job.md", "resume.md", "verification.md"]);

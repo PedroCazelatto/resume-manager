@@ -13,7 +13,7 @@ const app = (id: string, fields: Partial<ApplicationSummary> = {}): ApplicationS
   ...fields,
 });
 const finishedApp = (id: string, fields: Partial<ApplicationSummary> = {}) =>
-  app(id, { finished: true, resumeStatus: "ready", printBlockers: [], ...fields });
+  app(id, { finished: true, resumeStatus: "ready", ...fields });
 
 const run = (runId: string, fields: Partial<HomeRun> = {}): HomeRun => ({
   runId,
@@ -58,14 +58,9 @@ describe("resumeList (F55)", () => {
     });
   });
 
-  it("shows a draft in blue, waiting for the user, with no View PDF while it can't be printed (Art. VI.7, F60)", () => {
-    const [draft] = resumeList([finishedApp("a", { resumeStatus: "draft", printBlockers: ["you approve or reject every implied skill"] })], []);
-
-    expect(draft).toMatchObject({ state: "draft", tone: "blue", actions: ["regenerate"], main: null });
-  });
-
-  it("offers View PDF once the resume can be printed, even while it is still a draft", () => {
-    const [draft] = resumeList([finishedApp("a", { resumeStatus: "draft", printBlockers: [] })], []);
+  it("shows a draft in blue, waiting for the user, with View PDF as its main action whatever verification found (Art. VI.7, F66)", () => {
+    // A draft has open failures, or a model review that hasn't covered its current content.
+    const [draft] = resumeList([finishedApp("a", { resumeStatus: "draft" })], []);
 
     expect(draft).toMatchObject({ state: "draft", tone: "blue", actions: ["view-pdf", "regenerate"], main: "view-pdf" });
   });
