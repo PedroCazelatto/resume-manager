@@ -1,4 +1,4 @@
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -10,6 +10,7 @@ import { parseFrontmatter, stringifyFrontmatter } from "@/domain/shared/markdown
 import type { Verification } from "@/domain/verification/schema";
 import { createRunRegistry, type ExecuteRun, type RunRegistry } from "@/use-cases/runs/registry";
 import { createImpliedSkills } from "@/use-cases/profile/implied-skills";
+import { copyExampleProfile } from "@/adapters/fs/example-profile.testing";
 
 // A scratch copy of the fictional profile (Art. III.5), with fictional resumes; the skill runs'
 // work is held by hand, so no model is called (Art. IX.2).
@@ -55,10 +56,7 @@ async function readResume(id: string) {
 
 beforeEach(async () => {
   dir = await mkdtemp(path.join(tmpdir(), "implied-skills-"));
-  await cp(path.resolve("example-profiles/jane-doe"), path.join(dir, "jane-doe"), {
-    recursive: true,
-    filter: (source) => !source.includes(`${path.sep}applications`),
-  });
+  await copyExampleProfile(path.join(dir, "jane-doe"));
   store = createFsProfileRepository(dir);
   ends = new Map();
   const execute: ExecuteRun = (run) => new Promise((resolve, reject) => ends.set(run.runId, { resolve, reject }));

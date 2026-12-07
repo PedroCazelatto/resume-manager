@@ -1,8 +1,9 @@
-import { cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createFsProfileRepository } from "./profile-repository";
+import { copyExampleProfile } from "./example-profile.testing";
 
 const EXAMPLE_PROFILES = path.resolve("example-profiles");
 
@@ -34,7 +35,7 @@ describe("createFsProfileRepository in a scratch folder", () => {
   beforeEach(async () => {
     profilesDir = await mkdtemp(path.join(tmpdir(), "resume-store-"));
     profileDir = path.join(profilesDir, "jane-doe");
-    await cp(path.join(EXAMPLE_PROFILES, "jane-doe"), profileDir, { recursive: true });
+    await copyExampleProfile(profileDir, { applications: true });
   });
 
   afterEach(async () => {

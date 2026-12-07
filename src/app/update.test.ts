@@ -1,4 +1,4 @@
-import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +8,7 @@ import { parseFrontmatter } from "@/domain/shared/markdown/frontmatter";
 import type { FetchedPosting } from "@/ports/job-fetcher";
 import { shownUpdate } from "@/domain/job-application/update";
 import { runRegistry, updateOperations } from "@/composition/runs";
+import { copyExampleProfile } from "@/adapters/fs/example-profile.testing";
 
 const { applyUpdate, readUpdate } = updateOperations;
 
@@ -71,8 +72,7 @@ async function folders() {
 beforeEach(async () => {
   app.profilesDir = await mkdtemp(path.join(tmpdir(), "resume-update-"));
   profileDir = path.join(app.profilesDir, "jane-doe");
-  await cp(path.resolve("example-profiles", "jane-doe"), profileDir, { recursive: true });
-  await rm(applications(), { recursive: true, force: true });
+  await copyExampleProfile(profileDir);
   await write(PASTED, { "job.md": PASTED_JOB, "analysis.md": "---\nmodel: m\n---\n", "resume.md": "pasted resume" });
   await write(LINKED, { "job.md": LINKED_JOB, "resume.md": "linked resume", "archive/01/resume.md": "earlier resume" });
   await write(CURRENT, { "job.md": CURRENT_JOB });

@@ -1,4 +1,4 @@
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -6,6 +6,7 @@ import { createFsProfileRepository } from "@/adapters/fs/profile-repository";
 import type { LlmClient, LlmRequest } from "@/ports/llm-client";
 import type { ProfileRepository } from "@/ports/profile-repository";
 import { writeImpliedSkill } from "@/use-cases/profile/write-skill";
+import { copyExampleProfile } from "@/adapters/fs/example-profile.testing";
 
 // A scratch copy of the fictional profile (Art. III.5); the model is mocked (Art. IX.2).
 
@@ -29,10 +30,7 @@ function fakeLlm(heading: unknown, during?: () => Promise<void>) {
 
 beforeEach(async () => {
   dir = await mkdtemp(path.join(tmpdir(), "write-skill-"));
-  await cp(path.resolve("example-profiles/jane-doe"), path.join(dir, "jane-doe"), {
-    recursive: true,
-    filter: (source) => !source.includes(`${path.sep}applications`),
-  });
+  await copyExampleProfile(path.join(dir, "jane-doe"));
   store = createFsProfileRepository(dir);
 });
 

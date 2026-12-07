@@ -1,9 +1,10 @@
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createFsProfileRepository } from "@/adapters/fs/profile-repository";
 import { profilePage, type ProfileView } from "@/domain/profile/view";
+import { copyExampleProfile } from "@/adapters/fs/example-profile.testing";
 
 // What the profile page gets of the example profile (Art. III.5), read as the page reads it:
 // through the profile repository, then the domain's view (F58). A scratch copy takes the changes.
@@ -12,7 +13,7 @@ let dir: string;
 
 beforeEach(async () => {
   dir = await mkdtemp(path.join(tmpdir(), "resume-profile-page-"));
-  await cp(path.resolve("example-profiles", "jane-doe"), path.join(dir, "jane-doe"), { recursive: true });
+  await copyExampleProfile(path.join(dir, "jane-doe"));
 });
 
 afterEach(async () => {

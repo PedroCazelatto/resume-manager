@@ -1,4 +1,4 @@
-import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,6 +19,7 @@ import {
   retryApplication,
   verifyAgain,
 } from "./run";
+import { copyExampleProfile } from "@/adapters/fs/example-profile.testing";
 
 // enqueueLinks runs against a scratch copy of the fictional profile (Art. III.5). The fetcher
 // is answered by hand and the model is never reached, so no test touches the network (Art. IX.2).
@@ -64,7 +65,7 @@ let profileDir: string;
 beforeEach(async () => {
   app.profilesDir = await mkdtemp(path.join(tmpdir(), "resume-links-"));
   profileDir = path.join(app.profilesDir, "jane-doe");
-  await cp(path.resolve("example-profiles", "jane-doe"), profileDir, { recursive: true });
+  await copyExampleProfile(profileDir, { applications: true });
   app.asked = [];
   app.answers = new Map();
   app.modelHangs = false;

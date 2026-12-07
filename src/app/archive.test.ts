@@ -8,6 +8,7 @@ import type { FetchedPosting } from "@/ports/job-fetcher";
 import { archiveApplication, archiveRun, deleteApplication, restoreApplication, restoreRun } from "./archive";
 import { runRegistry } from "@/composition/runs";
 import { enqueueLinks } from "./run";
+import { copyExampleProfile } from "@/adapters/fs/example-profile.testing";
 
 // Archiving runs against a scratch copy of the fictional profile (Art. III.5). The model is never
 // reached and nothing is fetched, so no test touches the network (Art. IX.2).
@@ -67,7 +68,7 @@ async function snapshot(): Promise<Record<string, string>> {
 beforeEach(async () => {
   app.profilesDir = await mkdtemp(path.join(tmpdir(), "resume-archive-"));
   profileDir = path.join(app.profilesDir, "jane-doe");
-  await cp(path.resolve("example-profiles", "jane-doe"), profileDir, { recursive: true });
+  await copyExampleProfile(profileDir, { applications: true });
   // A registry of its own for each test.
   delete (globalThis as { resumeRuns?: unknown }).resumeRuns;
   app.modelHangs = false;

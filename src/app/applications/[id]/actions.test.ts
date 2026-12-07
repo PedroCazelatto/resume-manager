@@ -1,4 +1,4 @@
-import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +11,7 @@ import { resumeFixture } from "@/domain/resume/fixture.testing";
 import type { ResumeFile } from "@/domain/resume/schema";
 import type { Failure, Verification } from "@/domain/verification/schema";
 import { previewResume, saveResume, setFailureDismissed } from "./actions";
+import { copyExampleProfile } from "@/adapters/fs/example-profile.testing";
 
 // The actions run against a scratch copy of the fictional profile (Art. III.5); the
 // cookie and the cache are replaced.
@@ -91,10 +92,7 @@ describe("application actions", () => {
     app.profilesDir = path.join(root, "profiles");
     app.templatesDir = path.join(root, "templates");
     app.selected = "jane-doe";
-    await cp(path.resolve("example-profiles/jane-doe"), path.join(app.profilesDir, "jane-doe"), {
-      recursive: true,
-      filter: (source) => !source.includes(`${path.sep}applications`),
-    });
+    await copyExampleProfile(path.join(app.profilesDir, "jane-doe"));
     await mkdir(app.templatesDir);
     await writeFile(path.join(app.templatesDir, "ireland.html"), TEMPLATE);
     store = createFsProfileRepository(app.profilesDir);
