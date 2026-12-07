@@ -1,49 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { SectionCard } from "@/components/section-card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import type { SourcedItem } from "@/domain/resume/sources";
 
 /** The text of each cited file, null when the profile no longer has it; null when the profile can't be read. */
 export type CitedFiles = Record<string, string | null> | null;
-
-interface Props {
-  items: SourcedItem[];
-  files: CitedFiles;
-  className?: string;
-}
-
-/** The profile files behind each item of the resume (Art. II.4, F18). */
-export function SourceList({ items, files, className }: Props) {
-  return (
-    <SectionCard
-      title="Sources"
-      description={
-        files
-          ? "The profile files each item of the resume comes from."
-          : "Your profile has problems, so its files can't be shown. Fix them on the home page."
-      }
-      className={className}
-    >
-      <ul className="space-y-2 text-sm">
-        {items.map((item, index) => (
-          <li key={index}>
-            <div>
-              <span className="text-muted-foreground">{item.section}</span>
-              {item.title && <> · {item.title}</>}
-            </div>
-            {item.sources.length === 0 ? (
-              <div className="text-xs text-destructive">No source recorded</div>
-            ) : (
-              <SourceFiles sources={item.sources} files={files} />
-            )}
-          </li>
-        ))}
-      </ul>
-    </SectionCard>
-  );
-}
 
 /**
  * The names of cited profile files; a file opens in a dialog with its current text. A file

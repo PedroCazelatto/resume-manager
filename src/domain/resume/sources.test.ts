@@ -1,53 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resumeFixture } from "./fixture.testing";
-import { citedFileTexts, listSourcedItems } from "./sources";
-
-describe("listSourcedItems", () => {
-  it("lists every item of the resume with its sources, in the schema's order", () => {
-    const resume = resumeFixture();
-    resume.projects = [{ name: "Ledger CLI", bullets: [], sources: ["projects/ledger-cli.md", "skills.md"] }];
-    resume.extras.volunteering = [{ title: "Coding mentor", bullets: [], sources: ["extras/coding-mentor.md"] }];
-    resume.extras.award = [{ title: "Hackathon winner", date: "2022-05", bullets: [], sources: ["extras/hackathon.md"] }];
-
-    expect(listSourcedItems(resume)).toEqual([
-      { section: "Summary", sources: ["summary.md"] },
-      {
-        section: "Experience",
-        title: "Senior Developer · Acme",
-        sources: ["experience/2023-01-acme-senior-developer.md"],
-      },
-      {
-        section: "Education",
-        title: "Bachelor of Science · Universidade de São Paulo",
-        sources: ["education/2015-usp-bsc-computer-science.md"],
-      },
-      { section: "Project", title: "Ledger CLI", sources: ["projects/ledger-cli.md", "skills.md"] },
-      {
-        section: "Certification",
-        title: "AWS Certified Solutions Architect – Associate",
-        sources: ["certifications/2024-06-aws-solutions-architect.md"],
-      },
-      { section: "Language", title: "English", sources: ["languages.md"] },
-      { section: "Volunteering", title: "Coding mentor", sources: ["extras/coding-mentor.md"] },
-      { section: "Award", title: "Hackathon winner", sources: ["extras/hackathon.md"] },
-    ]);
-  });
-
-  it("keeps an item that cites nothing", () => {
-    const resume = resumeFixture();
-    resume.summary_sources = [];
-    expect(listSourcedItems(resume)[0]).toEqual({ section: "Summary", sources: [] });
-  });
-
-  it("covers every extra type", () => {
-    const resume = resumeFixture();
-    for (const type of Object.keys(resume.extras) as (keyof typeof resume.extras)[]) {
-      resume.extras[type] = [{ title: type, bullets: [], sources: [`extras/${type}.md`] }];
-    }
-    const sources = listSourcedItems(resume).flatMap((item) => item.sources);
-    for (const type of Object.keys(resume.extras)) expect(sources).toContain(`extras/${type}.md`);
-  });
-});
+import { citedFileTexts } from "./sources";
 
 describe("citedFileTexts", () => {
   const items = [

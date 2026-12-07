@@ -132,3 +132,21 @@
     @apply font-sans;
     }
 }
+/*
+ * The view of a resume's page that isn't shown (F71): it stays mounted, so unsaved edits survive
+ * switching, and its rendering is kept for when it comes back. It takes no space; `inert` keeps it
+ * out of the tab order and the accessibility tree.
+ */
+@layer components {
+  .inactive-view {
+    content-visibility: hidden;
+    position: absolute;
+    inset-inline: 0;
+  }
+
+  @supports not (content-visibility: hidden) {
+    .inactive-view {
+      display: none;
+    }
+  }
+}

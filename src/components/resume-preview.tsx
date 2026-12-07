@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 
 // CSS pixels per millimetre; A4 is the page size when the template's @page sets none.
 const PX_PER_MM = 96 / 25.4;
 const A4 = { width: 210 * PX_PER_MM, height: 297 * PX_PER_MM };
+/** The id of the style rule that lays the page out on screen inside the frame. */
+const SCREEN_PAGE = "resume-manager-screen-page";
 
 interface PageBox {
   width: number;
@@ -53,18 +55,20 @@ interface Measured {
  * The rendered resume at its printed width, scaled to fit (F20). The frame runs no
  * scripts; the app reads its layout to count pages and to open the print dialog (F22).
  * A link in the resume opens in a new tab, outside the frame's sandbox, never inside the
- * preview (F70). `onLoaded` is told once the frame's document has loaded and been measured (F26).
+ * preview (F70). While its view is hidden the frame isn't laid out, so it is measured again each
+ * time it is shown (F71).
  */
 export function ResumePreview({
   html,
   maxPages,
   frameRef,
-  onLoaded,
+  visible = true,
 }: {
   html: string;
   maxPages?: number;
   frameRef: RefObject<HTMLIFrameElement | null>;
-  onLoaded?: () => void;
+  /** False while the preview's view is hidden. */
+  visible?: boolean;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
@@ -83,15 +87,19 @@ export function ResumePreview({
     if (!doc?.body) return;
     const page = pageBox(doc);
     const { top, right, bottom, left } = page.margin;
-    // On screen the page margins become padding, so lines wrap as they do on paper.
-    const style = doc.createElement("style");
+    // On screen the page margins become padding, so lines wrap as they do on paper. Measuring
+    // again replaces the rule rather than adding another.
+    const style = doc.getElementById(SCREEN_PAGE) ?? doc.head.appendChild(Object.assign(doc.createElement("style"), { id: SCREEN_PAGE }));
     style.textContent = `@media screen { html { box-sizing: border-box; width: ${page.width}px; padding: ${top}px ${right}px ${bottom}px ${left}px; } }`;
-    doc.head.append(style);
     const contentHeight = doc.body.getBoundingClientRect().height;
     const pages = Math.max(1, Math.ceil((contentHeight - 1) / (page.height - top - bottom)));
     setMeasured({ page, contentHeight, pages });
-    onLoaded?.();
   }
+
+  const measureShown = useEffectEvent(measure);
+  useEffect(() => {
+    if (visible) measureShown();
+  }, [visible]);
 
   const page = measured?.page ?? { ...A4, margin: { top: 0, right: 0, bottom: 0, left: 0 } };
   const frameHeight = Math.max(page.height, (measured?.contentHeight ?? 0) + page.margin.top + page.margin.bottom);

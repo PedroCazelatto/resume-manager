@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { useResumeEditing } from "@/components/resume-editing";
 import { useResumeList } from "@/components/resume-list-provider";
+import { useResumePage } from "@/components/resume-page-context";
 import type { ActiveRun } from "@/components/use-active-run";
 import { enqueueRun } from "@/components/use-run";
 
@@ -22,7 +22,7 @@ interface Props {
  */
 export function VerifyButton({ id, fix, active }: Props) {
   const { list, refresh } = useResumeList();
-  const { dirty } = useResumeEditing();
+  const { dirty } = useResumePage();
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const card = list?.find((c) => c.applicationId === id);

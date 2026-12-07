@@ -1,18 +1,14 @@
 import { z } from "zod";
 import { resumeClaims } from "../verification/claims";
 import type { Failure } from "../verification/schema";
+import { EXTRA_TYPES, itemPath, place, SECTIONS, valueAt, type ItemList } from "./paths";
 import { resumeContentSchema, type ResumeContent, type ResumeFile } from "./schema";
 
 // The model fixes what verification found (Art. II.5, VI.5; F68): each open failure's line is
 // reworded to what its cited files state, or removed, never adding a fact (Art. II.1). These
 // functions say what a fix may change at each failure's place, and apply the model's answer so
-// that only those places change. The paths are the ones `claims.ts` and `checks.ts` give.
-
-const EXTRA_TYPES = ["volunteering", "award", "publication", "interest", "availability", "other"] as const;
-const SECTIONS = ["experience", "education", "projects", "certifications", "languages", "skills"] as const;
-
-/** A list of items: a section, or one kind of extra (`extras.award`). */
-export type ItemList = (typeof SECTIONS)[number] | `extras.${(typeof EXTRA_TYPES)[number]}`;
+// that only those places change. The paths are the ones `claims.ts` and `checks.ts` give
+// (`paths.ts`).
 
 const shape = resumeContentSchema.shape;
 const extra = shape.extras.shape.award.element.omit({ bullets: true, sources: true });
@@ -58,21 +54,6 @@ export interface FixChange {
   after?: string;
 }
 
-/** `extras.award[0].bullets[1]` → `["extras", "award", 0, "bullets", 1]`. */
-function tokens(where: string): (string | number)[] {
-  return (where.match(/[a-z_]+|\d+/g) ?? []).map((token) => (/^\d+$/.test(token) ? Number(token) : token));
-}
-
-/** The value at a path, or undefined when the resume has nothing there. */
-export function valueAt(resume: ResumeContent, where: string): unknown {
-  let current: unknown = resume;
-  for (const token of tokens(where)) {
-    if (current === null || typeof current !== "object") return undefined;
-    current = (current as Record<string | number, unknown>)[token];
-  }
-  return current;
-}
-
 /**
  * The text at a path, as verification shows it: the claim's text for a claim (an item's header
  * reads as one line), otherwise the field's value, a list joined with ", ".
@@ -85,21 +66,6 @@ export function textAt(resume: ResumeContent, where: string): string | undefined
   if (Array.isArray(value) && value.every((v) => typeof v === "string")) return value.join(", ");
   return undefined;
 }
-
-/** Where a path sits: its list of items, the item's index, and what follows. */
-function place(where: string): { list: ItemList; index: number; rest: (string | number)[] } | null {
-  const [head, ...after] = tokens(where);
-  if (head === "extras") {
-    const [type, index, ...rest] = after;
-    if (typeof type !== "string" || !(EXTRA_TYPES as readonly string[]).includes(type) || typeof index !== "number") return null;
-    return { list: `extras.${type}` as ItemList, index, rest };
-  }
-  const [index, ...rest] = after;
-  if (typeof head !== "string" || !(SECTIONS as readonly string[]).includes(head) || typeof index !== "number") return null;
-  return { list: head as ItemList, index, rest };
-}
-
-const itemPath = (list: ItemList, index: number) => `${list}[${index}]`;
 
 /** The place a failure's fix changes, or null for a path of another shape or one the resume no longer has. */
 function targetOf(resume: ResumeContent, where: string): FixPlace | null {

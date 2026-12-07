@@ -20,7 +20,7 @@ export interface FieldView {
 
 export interface FileView {
   path: string;
-  /** The item's name, as the resume's Sources list names it; absent for the one-file sections. */
+  /** The item's name, as the resume names it; absent for the one-file sections. */
   name?: string;
   fields: FieldView[];
   /** The body without its surrounding blank lines; "" when the file has none. */
@@ -98,7 +98,7 @@ function plainText(body: string): string {
   return body.replace(/^(?:[ \t]*\r?\n)+/, "").trimEnd();
 }
 
-/** The item's name as the resume's Sources list gives it, without its section (F18). */
+/** The item's name as the resume gives it, without its section (F18). */
 function itemName(file: ProfileFile): string | undefined {
   switch (file.kind) {
     case "experience":

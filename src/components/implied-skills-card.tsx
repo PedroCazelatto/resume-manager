@@ -6,7 +6,7 @@ import type { ImpliedSkillRow, SkillRunSummary } from "@/app/home";
 import { approveSkill, rejectSkill, retrySkill, type SkillActionResult } from "@/app/implied-skills";
 import { useResumeList } from "@/components/resume-list-provider";
 import { SectionCard } from "@/components/section-card";
-import { SourceFiles, type CitedFiles } from "@/components/source-list";
+import { SourceFiles, type CitedFiles } from "@/components/source-files";
 import { Button } from "@/components/ui/button";
 
 interface Props {

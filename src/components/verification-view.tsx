@@ -1,14 +1,19 @@
 import { setFailureDismissed } from "@/app/applications/[id]/actions";
 import { SectionCard } from "@/components/section-card";
+import { SourcesTooltip } from "@/components/sources-tooltip";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import type { ActiveRun } from "@/components/use-active-run";
 import { VerifyButton } from "@/components/verify-button";
+import { citedAt } from "@/domain/resume/paths";
+import type { ResumeContent } from "@/domain/resume/schema";
 import type { Verification } from "@/domain/verification/schema";
 
 interface Props {
   id: string;
   verification: Verification;
+  /** The resume as saved, for the files each problem's line cites (F71). */
+  resume: ResumeContent;
   /** The run already working on this application or waiting for it, if any (F39). */
   active: ActiveRun | null;
 }
@@ -18,9 +23,9 @@ interface Props {
  * F17). Each one shows its problem and the resume's text (F67), and the card says how many of
  * the model review's findings were dropped because their quote wasn't in their line. Its button
  * asks the model to fix what is open and verify again, and what the model fixed is listed, so
- * nothing is fixed silently (F68).
+ * nothing is fixed silently (F68). An 'i' after a problem's line lists the files it cites (F71).
  */
-export function VerificationView({ id, verification, active }: Props) {
+export function VerificationView({ id, verification, resume, active }: Props) {
   const open = verification.failures.filter((f) => !f.dismissed).length;
   const dropped = verification.review?.dropped ?? 0;
   const current = verification.review?.current === true;
@@ -52,24 +57,28 @@ export function VerificationView({ id, verification, active }: Props) {
         </p>
       )}
       <ul className="divide-y text-sm">
-        {verification.failures.map((failure, index) => (
-          <li key={index} className={`space-y-1 py-3 first:pt-0 last:pb-0 ${failure.dismissed ? "text-muted-foreground" : ""}`}>
-            <div className="flex flex-wrap items-center gap-2">
-              <span>
-                <span className="text-muted-foreground">Problem:</span> <strong>{failure.problem}</strong>
-              </span>
-              {failure.dismissed && <StatusBadge tone="neutral">dismissed</StatusBadge>}
-            </div>
-            <div>
-              <span className="text-muted-foreground">In the resume:</span> {failure.claim}
-            </div>
-            <form action={setFailureDismissed.bind(null, id, index, failure.where, !failure.dismissed)} className="mt-1">
-              <Button type="submit" variant="outline" size="sm">
-                {failure.dismissed ? "Restore" : "Dismiss as a false alarm"}
-              </Button>
-            </form>
-          </li>
-        ))}
+        {verification.failures.map((failure, index) => {
+          const sources = citedAt(resume, failure.where);
+          return (
+            <li key={index} className={`space-y-1 py-3 first:pt-0 last:pb-0 ${failure.dismissed ? "text-muted-foreground" : ""}`}>
+              <div className="flex flex-wrap items-center gap-2">
+                <span>
+                  <span className="text-muted-foreground">Problem:</span> <strong>{failure.problem}</strong>
+                </span>
+                {failure.dismissed && <StatusBadge tone="neutral">dismissed</StatusBadge>}
+              </div>
+              <div>
+                <span className="text-muted-foreground">In the resume:</span> {failure.claim}
+                {sources.length > 0 && <SourcesTooltip sources={sources} />}
+              </div>
+              <form action={setFailureDismissed.bind(null, id, index, failure.where, !failure.dismissed)} className="mt-1">
+                <Button type="submit" variant="outline" size="sm">
+                  {failure.dismissed ? "Restore" : "Dismiss as a false alarm"}
+                </Button>
+              </form>
+            </li>
+          );
+        })}
       </ul>
       {fixes.length > 0 && (
         <details className="rounded-lg border px-3 py-2 text-sm">

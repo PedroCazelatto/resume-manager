@@ -5,8 +5,8 @@ import { previewResume, saveResume } from "@/app/applications/[id]/actions";
 import { ResumePreview } from "@/components/resume-preview";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { useResumeEditing } from "@/components/resume-editing";
 import { useResumeList } from "@/components/resume-list-provider";
+import { useResumePage } from "@/components/resume-page-context";
 import type { ActiveRun } from "@/components/use-active-run";
 
 const PREVIEW_DELAY_MS = 400;
@@ -22,8 +22,9 @@ interface Props {
 }
 
 /**
- * Edit the resume's content with a live preview, and print it (F20–F22). Verifying it again is
- * the Verification card's button, which waits while this editor has unsaved changes (F68).
+ * The PDF view of a resume's page (F71): print it, edit its content, and its live preview
+ * (F20–F22). Verifying it again is the Verification card's button, which waits while this editor
+ * has unsaved changes (F68).
  */
 export function ResumeEditor({ id, yaml, html, maxPages, active }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -39,7 +40,7 @@ export function ResumeEditor({ id, yaml, html, maxPages, active }: Props) {
   // `active` covers the moment before the list has loaded in the browser.
   const verifying = card ? card.active : active !== null;
   const dirty = text !== savedText;
-  const { setDirty } = useResumeEditing();
+  const { view, setDirty } = useResumePage();
 
   useEffect(() => {
     setDirty(dirty);
@@ -116,7 +117,7 @@ export function ResumeEditor({ id, yaml, html, maxPages, active }: Props) {
           ))}
         </ul>
       )}
-      <ResumePreview html={preview} maxPages={maxPages} frameRef={frame} />
+      <ResumePreview html={preview} maxPages={maxPages} frameRef={frame} visible={view === "pdf"} />
     </div>
   );
 }

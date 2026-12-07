@@ -5,7 +5,8 @@ import { useState } from "react";
 import { Icon } from "@/components/icon";
 
 /**
- * An 'i' button whose toggletip lists the profile files behind a fit/gap requirement (F60). It
+ * An 'i' button whose toggletip lists the profile files behind a fit/gap requirement (F60), or
+ * behind the line of a verification problem (F71). It
  * opens on hover, on keyboard focus, and on click or tap, so touch screens reach it too; Escape,
  * a press outside, or leaving the button closes it (decision 38).
  */

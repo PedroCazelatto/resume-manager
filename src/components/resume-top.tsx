@@ -6,6 +6,7 @@ import type { CardAction, ResumeCard } from "@/domain/job-application/resume-lis
 import { Icon } from "@/components/icon";
 import { PasteDialog } from "@/components/paste-dialog";
 import { useResumeList } from "@/components/resume-list-provider";
+import { useResumePage } from "@/components/resume-page-context";
 import { StatusBall } from "@/components/status-ball";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -152,23 +153,24 @@ function ActionButton({
   act: (card: ResumeCard, action: CardAction) => void;
 }) {
   const variant = main ? "default" : "outline";
-  if (action === "view-pdf") {
-    // Offered for every done resume, whatever verification found (Art. VI.7, F66).
-    return (
-      <Button
-        variant={variant}
-        size="sm"
-        nativeButton={false}
-        render={<a href={`/applications/${card.applicationId}/pdf`} target="_blank" rel="noopener noreferrer" />}
-      >
-        View PDF
-      </Button>
-    );
-  }
+  if (action === "view-pdf") return <ViewSwitch variant={variant} />;
   return (
     <Button variant={variant} size="sm" onClick={() => act(card, action)}>
       {(action === "remove" || action === "cancel") && <Icon name="x" />}
       {ACTION_LABELS[action]}
+    </Button>
+  );
+}
+
+/**
+ * "View PDF" shows the PDF in place of the page's details, and then reads "Back to details" (F71).
+ * It is offered for every done resume, whatever verification found (Art. VI.7, F66).
+ */
+function ViewSwitch({ variant }: { variant: "default" | "outline" }) {
+  const { view, setView } = useResumePage();
+  return (
+    <Button variant={variant} size="sm" onClick={() => setView(view === "pdf" ? "details" : "pdf")}>
+      {view === "pdf" ? "Back to details" : "View PDF"}
     </Button>
   );
 }

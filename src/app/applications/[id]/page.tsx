@@ -5,21 +5,18 @@ import { AnalysisView } from "@/components/analysis-view";
 import { FileProblems } from "@/components/file-problems";
 import { ResumeTop } from "@/components/resume-top";
 import { ResumeEditor } from "@/components/resume-editor";
-import { ResumeEditingProvider } from "@/components/resume-editing";
-import { SourceList } from "@/components/source-list";
+import { ResumePageProvider, ResumePageView } from "@/components/resume-page-context";
+import { SectionCard } from "@/components/section-card";
 import type { ActiveRun } from "@/components/use-active-run";
-import { Card, CardContent } from "@/components/ui/card";
 import { VerificationView } from "@/components/verification-view";
 import { isApplicationId } from "@/domain/job-application/folder";
 import { jobHeading } from "@/domain/job-application/job";
 import { analysisSchema, jobSchema } from "@/domain/job-application/schemas";
 import { languageName } from "@/domain/job-application/languages";
 import { validateMarkdownFile, type FileError } from "@/domain/shared/markdown/validate";
-import { listProfileFiles } from "@/domain/profile/profile";
 import { contentYaml } from "@/domain/resume/edit";
 import { renderResume } from "@/domain/resume/render";
 import { resumeFileSchema } from "@/domain/resume/schema";
-import { citedFileTexts, listSourcedItems } from "@/domain/resume/sources";
 import { activeRun } from "@/domain/run/reconnect";
 import { verificationSchema } from "@/domain/verification/schema";
 import { readHome } from "@/composition/runs";
@@ -36,7 +33,7 @@ export async function generateMetadata(props: PageProps<"/applications/[id]">): 
 
 export default function ApplicationPage(props: PageProps<"/applications/[id]">) {
   return (
-    <main className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+    <main className="mx-auto max-w-4xl space-y-6 p-4 md:p-8">
       <Suspense fallback={<p className="text-sm text-muted-foreground">Loading application…</p>}>
         <Application params={props.params} />
       </Suspense>
@@ -82,17 +79,9 @@ async function Application({ params }: { params: Promise<{ id: string }> }) {
   }
   if (!job.ok) return null;
 
-  // Only the files this resume's items cite reach the browser (F18). Its implied skills are
-  // decided on the home page (F63).
-  const sourcedItems = resume?.ok ? listSourcedItems(resume.data) : [];
-  const profile = resume?.ok ? await store.loadProfile(slug) : null;
-  const citedFiles =
-    resume?.ok && profile?.ok
-      ? citedFileTexts(sourcedItems, listProfileFiles(profile.profile))
-      : null;
-
   // A "Verify again" or "Fix and verify again" that is working on this application, or waiting
-  // for it, keeps the editor and the Verification card's button busy (F39, F68). Only the selected profile's runs are looked at (Art. III.7).
+  // for it, keeps the editor and the Verification card's button busy (F39, F68). Only the
+  // selected profile's runs are looked at (Art. III.7).
   const runs = runRegistry().list(slug);
   const verifying = followed(activeRun(runs, id, "verification"));
   // The top of the page: the resume's state, its run's progress and its actions, as its card
@@ -111,43 +100,47 @@ async function Application({ params }: { params: Promise<{ id: string }> }) {
       </p>
     </header>
   );
-  const details = (
+  // The steps' outputs, newest first: verification (once there is a resume), the fit/gap
+  // analysis, then the posting, always open (F71). Each verification problem's 'i' lists the
+  // files its line cites, so there is no Sources card.
+  const outputs = (
     <>
       {analysis?.ok ? (
         <AnalysisView analysis={analysis.data} />
       ) : (
         <p className="text-sm">The analysis has not been saved yet.</p>
       )}
-      <Card>
-        <CardContent>
-          <details className="text-sm">
-            <summary className="cursor-pointer text-base font-medium">Job posting</summary>
-            <pre className="mt-3 font-sans break-words whitespace-pre-wrap">{job.body}</pre>
-          </details>
-        </CardContent>
-      </Card>
+      <SectionCard title="Job posting">
+        <pre className="font-sans text-sm break-words whitespace-pre-wrap">{job.body}</pre>
+      </SectionCard>
     </>
   );
 
   if (!resume?.ok || !template?.ok) {
     return (
-      <div className="max-w-3xl space-y-6">
+      <div className="space-y-6">
         {header}
         {top}
-        {details}
+        {outputs}
       </div>
     );
   }
 
-  // Two columns on wide screens: the resume stays in view on the left, the rest scrolls on the right (F35).
+  // One column: the status card, then the details or, after "View PDF", the PDF in their place
+  // (F71). Both views stay mounted, so unsaved edits survive switching.
   return (
-    <div className="space-y-6">
-      {header}
-      {top}
-      {/* The editor tells the Verification card's button about unsaved changes (F68). */}
-      <ResumeEditingProvider>
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start">
-          <div className="xl:sticky xl:top-8 xl:max-h-[calc(100svh-4rem)] xl:overflow-y-auto xl:[scrollbar-gutter:stable]">
+    <ResumePageProvider>
+      <div className="space-y-6">
+        {header}
+        {top}
+        <div className="relative">
+          <ResumePageView view="details">
+            {verification?.ok && (
+              <VerificationView id={id} verification={verification.data} resume={resume.data} active={verifying} />
+            )}
+            {outputs}
+          </ResumePageView>
+          <ResumePageView view="pdf">
             <ResumeEditor
               // A new key resets the editor when the saved file changes.
               key={resumeSource}
@@ -161,15 +154,10 @@ async function Application({ params }: { params: Promise<{ id: string }> }) {
               maxPages={template.template.maxPages}
               active={verifying}
             />
-          </div>
-          <div className="space-y-6">
-            {verification?.ok && <VerificationView id={id} verification={verification.data} active={verifying} />}
-            <SourceList items={sourcedItems} files={citedFiles} />
-            {details}
-          </div>
+          </ResumePageView>
         </div>
-      </ResumeEditingProvider>
-    </div>
+      </div>
+    </ResumePageProvider>
   );
 }
 

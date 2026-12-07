@@ -51,7 +51,8 @@ export type CardTone = "green" | "blue" | "sky" | "red" | "neutral";
 
 /**
  * What a resume can do: remove a link of the fetch queue, cancel a waiting run, try it again,
- * paste the posting's text, view the printable resume, or regenerate a done one (F64). The
+ * paste the posting's text, view the PDF in place of the page's details (F71), or regenerate a
+ * done one (F64). The
  * running run is cancelled with the X next to its running step instead (F48).
  */
 export type CardAction = "remove" | "cancel" | "try-again" | "paste" | "view-pdf" | "regenerate";
@@ -174,7 +175,7 @@ function deriveCard(key: string, app: ApplicationSummary | undefined, run: HomeR
  * The main action of a resume, as decided for the home table's rows (F26), without Open,
  * Archive, Restore and Delete (F55, F56): a link waiting to fetch or being fetched is removed, a
  * run waiting for the model is cancelled, and so is an Indeed link that needs its text; a
- * finished application opens its printable resume; a failed fetch, a failed generation and a
+ * finished application shows its PDF (F71); a failed fetch, a failed generation and a
  * cancelled run are tried again, or get their text pasted when they can't be tried again. A
  * resume with problems has none: its page names the files.
  */

@@ -9,7 +9,7 @@ import { validateMarkdownFile } from "@/domain/shared/markdown/validate";
 // Each page's tab title, before " · Resume Manager" (decision 42). A page whose title can't be
 // read keeps the app's name alone. Only the selected profile is read (Art. III.7).
 
-/** The title of an application's page and of its PDF: its job's heading, as the page's <h1>. */
+/** The title of an application's page: its job's heading, as the page's <h1>. */
 export async function applicationTitle(id: string): Promise<string | undefined> {
   if (!isApplicationId(id)) return undefined;
   const store = profileRepository();
