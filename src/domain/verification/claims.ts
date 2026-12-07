@@ -22,7 +22,9 @@ export function resumeClaims(resume: ResumeContent, inferences: Inference[]): Cl
   const bullets = (where: string, items: string[], sources: string[]) =>
     items.forEach((bullet, i) => add(`${where}.bullets[${i}]`, bullet, sources));
 
-  add("summary", resume.summary, resume.summary_sources);
+  // The summary is written from the whole profile, so any file may support it, like a skill (F67).
+  // Its summary_sources keep their deterministic check (F15).
+  add("summary", resume.summary, []);
 
   const inferred = new Set(inferences.map((i) => i.skill.trim().toLowerCase()));
   resume.skills.forEach((group, g) =>

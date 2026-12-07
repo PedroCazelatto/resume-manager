@@ -14,6 +14,8 @@ export const failureSchema = z.looseObject({
   where: text,
   /** The resume text that failed. */
   claim: text,
+  /** A model review finding's quote: the words of the claim the profile doesn't support (F67). */
+  quote: text.optional(),
   problem: text,
   /** True once the user dismissed it as a false alarm. */
   dismissed: z.boolean(),
@@ -22,8 +24,18 @@ export const failureSchema = z.looseObject({
 export const verificationSchema = z.looseObject({
   /** When the deterministic checks last ran. */
   checked_at: timestamp,
-  /** The last model review; `current` turns false when resume.md changes after it. */
-  review: z.looseObject({ reviewed_at: timestamp, model: text, current: z.boolean() }).optional(),
+  /**
+   * The last model review; `current` turns false when resume.md changes after it. `dropped` counts
+   * its findings whose quote wasn't in the claim they named, written only when there were any (F67).
+   */
+  review: z
+    .looseObject({
+      reviewed_at: timestamp,
+      model: text,
+      current: z.boolean(),
+      dropped: z.number().int("must be a whole number").min(1, "must be at least 1").optional(),
+    })
+    .optional(),
   failures: z.array(failureSchema),
 });
 

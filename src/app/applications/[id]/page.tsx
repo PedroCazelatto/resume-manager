@@ -161,7 +161,7 @@ async function Application({ params }: { params: Promise<{ id: string }> }) {
           />
         </div>
         <div className="space-y-6">
-          {verification?.ok && <VerificationView id={id} verification={verification.data} resume={resume.data} />}
+          {verification?.ok && <VerificationView id={id} verification={verification.data} />}
           <SourceList items={sourcedItems} files={citedFiles} />
           {details}
         </div>

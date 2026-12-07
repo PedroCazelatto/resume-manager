@@ -24,6 +24,21 @@ describe("verificationSchema", () => {
     expect(verificationSchema.safeParse(verification({ review: undefined })).success).toBe(true);
   });
 
+  it("accepts a review's dropped count and a finding's quote, and older files without them (F67)", () => {
+    const review = { reviewed_at: "2026-11-10T10:09:00.000Z", model: "fake-model", current: true, dropped: 3 };
+
+    expect(verificationSchema.safeParse(verification({ review, failures: [{ ...failure, quote: "a team of 12" }] })).success).toBe(true);
+    expect(verificationSchema.safeParse(verification({ failures: [failure] })).success).toBe(true);
+  });
+
+  it("rejects a dropped count that isn't a whole number of at least 1, and an empty quote", () => {
+    const review = (dropped: number) => ({ reviewed_at: "2026-11-10T10:09:00.000Z", model: "fake-model", current: true, dropped });
+
+    expect(verificationSchema.safeParse(verification({ review: review(0) })).success).toBe(false);
+    expect(verificationSchema.safeParse(verification({ review: review(1.5) })).success).toBe(false);
+    expect(verificationSchema.safeParse(verification({ failures: [{ ...failure, quote: "" }] })).success).toBe(false);
+  });
+
   it("rejects an unknown check", () => {
     const bad = verification({ failures: [{ ...failure, check: "guess" as Failure["check"] }] });
 

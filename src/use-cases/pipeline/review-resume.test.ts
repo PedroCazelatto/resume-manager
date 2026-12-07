@@ -59,7 +59,8 @@ describe("resumeClaims", () => {
     const input = resume();
 
     expect(resumeClaims(input, input.inferences)).toEqual([
-      { where: "summary", text: "Backend developer since 2019.", sources: ["summary.md"] },
+      // The summary is written from the whole profile, so any file may support it (F67).
+      { where: "summary", text: "Backend developer since 2019.", sources: [] },
       { where: "skills[0].items[0]", text: "TypeScript", sources: [] },
       { where: "skills[0].items[1]", text: "Python", sources: [] },
       { where: "experience[0]", text: "Senior Developer at Acme, Dublin, Ireland, 2023-01 to present", sources: [ACME] },
@@ -89,20 +90,59 @@ describe("reviewResume", () => {
     });
   });
 
-  it("turns each unsupported claim into a failure with the resume's text", async () => {
+  it("turns each unsupported claim into a failure with the resume's text and its quote", async () => {
     const { llm } = fakeLlm({
-      unsupported: [{ id: "experience[0].bullets[0]", problem: "The file doesn't mention latency." }],
+      unsupported: [{ id: "experience[0].bullets[0]", quote: "from 800 ms to 120 ms", problem: "Claims a latency cut; the cited file gives none." }],
     });
 
-    expect((await run(llm)).failures).toEqual([
-      {
-        check: "review",
-        where: "experience[0].bullets[0]",
-        claim: "Cut p95 API latency from 800 ms to 120 ms.",
-        problem: "The file doesn't mention latency.",
-        dismissed: false,
-      },
-    ]);
+    expect(await run(llm)).toEqual({
+      review: { reviewed_at: "2026-11-10T10:09:00.000Z", model: "fake-model", current: true },
+      failures: [
+        {
+          check: "review",
+          where: "experience[0].bullets[0]",
+          claim: "Cut p95 API latency from 800 ms to 120 ms.",
+          quote: "from 800 ms to 120 ms",
+          problem: "Claims a latency cut; the cited file gives none.",
+          dismissed: false,
+        },
+      ],
+    });
+  });
+
+  it("keeps a quote that differs from its claim only in case and white space", async () => {
+    const { llm } = fakeLlm({
+      unsupported: [{ id: "experience[0].bullets[0]", quote: "  P95 api\n latency ", problem: "Claims a latency cut." }],
+    });
+
+    expect((await run(llm)).failures).toMatchObject([{ where: "experience[0].bullets[0]", quote: "P95 api\n latency" }]);
+  });
+
+  it("drops a finding whose quote isn't in the claim it names, and counts it (F67)", async () => {
+    const { llm } = fakeLlm({
+      unsupported: [
+        // Another line's words: "TypeScript" is skills[0].items[0], not this skill.
+        { id: "skills[0].items[1]", quote: "TypeScript", problem: "Claims TypeScript." },
+        // Words the line doesn't say.
+        { id: "certifications[0]", quote: "a five-day course", problem: "Claims a course." },
+        { id: "languages[0]", quote: "", problem: "Claims a level." },
+        { id: "summary", quote: "since 2019", problem: "Claims a start year; no file gives one." },
+      ],
+    });
+
+    expect(await run(llm)).toEqual({
+      review: { reviewed_at: "2026-11-10T10:09:00.000Z", model: "fake-model", current: true, dropped: 3 },
+      failures: [
+        {
+          check: "review",
+          where: "summary",
+          claim: "Backend developer since 2019.",
+          quote: "since 2019",
+          problem: "Claims a start year; no file gives one.",
+          dismissed: false,
+        },
+      ],
+    });
   });
 
   it("gives the model the profile and the delimited claims, at a low temperature", async () => {
@@ -143,7 +183,10 @@ describe("reviewResume", () => {
     };
     expect(json.properties.unsupported.items.properties.id.enum).toContain("summary");
 
-    const bad = fakeLlm({ unsupported: [{ id: "experience[7]", problem: "Made up." }] });
+    const bad = fakeLlm({ unsupported: [{ id: "experience[7]", quote: "Made", problem: "Made up." }] });
     await expect(run(bad.llm)).rejects.toThrow();
+
+    const unquoted = fakeLlm({ unsupported: [{ id: "summary", problem: "Made up." }] });
+    await expect(run(unquoted.llm)).rejects.toThrow();
   });
 });

@@ -212,7 +212,7 @@ describe("runApplication", () => {
   it("leaves the resume a draft when a check fails or a skill is pending", async () => {
     const reply = tailorReply([kubernetes]);
     reply.summary = "Backend developer with 7 years of experience.";
-    const { llm } = fakeLlm([analysisReply, reply, { unsupported: [{ id: "summary", problem: "Not stated." }] }]);
+    const { llm } = fakeLlm([analysisReply, reply, { unsupported: [{ id: "summary", quote: "Backend developer", problem: "Not stated." }] }]);
     const { files, data } = memoryFiles();
 
     await runApplication(input({ llm, files }).run);
@@ -290,7 +290,7 @@ describe("runApplication", () => {
       await expect(runApplication(input({ llm: first.llm, files }).run)).rejects.toThrow("not running");
       const resume = saved.get(`${ID}/resume.md`);
 
-      const second = fakeLlm([{ unsupported: [{ id: "summary", problem: "Not stated." }] }]);
+      const second = fakeLlm([{ unsupported: [{ id: "summary", quote: "Backend developer", problem: "Not stated." }] }]);
       await runApplication(input({ llm: second.llm, files, start: { id: ID } }).run);
 
       expect(second.requests).toHaveLength(1);
@@ -615,7 +615,7 @@ describe("cancelling a run (F32)", () => {
 });
 
 describe("verifyApplication", () => {
-  const flagged = { unsupported: [{ id: "summary", problem: "Not stated." }] };
+  const flagged = { unsupported: [{ id: "summary", quote: "Backend developer", problem: "Not stated." }] };
   const now = () => new Date("2026-11-11T09:00:00.000Z");
 
   /** An application whose review flagged the summary, so the resume is a draft. */
@@ -665,7 +665,7 @@ describe("verifyApplication", () => {
     const { files, saved, data } = await application();
     const failures = (data("verification.md").data.failures as object[]).map((f) => ({ ...f, dismissed: true }));
     saved.set(`${ID}/verification.md`, patchFrontmatter(saved.get(`${ID}/verification.md`)!, { failures }));
-    const llm = fakeLlm([{ unsupported: [{ id: "summary", problem: "Still not stated." }] }]).llm;
+    const llm = fakeLlm([{ unsupported: [{ id: "summary", quote: "Backend developer", problem: "Still not stated." }] }]).llm;
 
     await verifyApplication({ llm, profile: profile(), files, id: ID, now, send: () => {} });
 

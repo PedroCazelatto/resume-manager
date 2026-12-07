@@ -61,8 +61,16 @@ describe("withFullVerification", () => {
     expect(result).toEqual({ checked_at: LATER, review: fresh, failures: [], my_note: "keep me" });
   });
 
-  it("keeps a dismissed review failure when the model flags the same claim in other words", () => {
-    const again = { ...claim, problem: "Nothing in the file says she led a team." };
+  it("records the new review's dropped count, and drops the old one with the old review (F67)", () => {
+    const counted = { ...review, reviewed_at: LATER, dropped: 2 };
+    const before = { ...previous([]), review: { ...review, dropped: 5 } };
+
+    expect(withFullVerification(previous([]), [], LATER, counted).review).toEqual(counted);
+    expect(withFullVerification(before, [], LATER, { ...review, reviewed_at: LATER }).review).toEqual({ ...review, reviewed_at: LATER });
+  });
+
+  it("keeps a dismissed review failure when the model flags the same claim in other words and quote", () => {
+    const again = { ...claim, quote: "Led a team", problem: "Nothing in the file says she led a team." };
 
     const result = withFullVerification(previous([{ ...claim, dismissed: true }]), [again], LATER, review);
 

@@ -2,21 +2,16 @@ import { setFailureDismissed } from "@/app/applications/[id]/actions";
 import { SectionCard } from "@/components/section-card";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import type { ResumeContent } from "@/domain/resume/schema";
 import type { Verification } from "@/domain/verification/schema";
-import { describeWhere } from "@/domain/verification/where";
-
-const CHECK_LABELS: Record<Verification["failures"][number]["check"], string> = {
-  deterministic: "Names, dates and numbers",
-  review: "Model review",
-};
 
 /**
  * What verification found; each failure stays until it is fixed or dismissed (Art. II.5, F15,
- * F17). Each one is labelled, and its place is said in plain words from the resume (F60).
+ * F17). Each one shows its problem and the resume's text (F67), and the card says how many of
+ * the model review's findings were dropped because their quote wasn't in their line.
  */
-export function VerificationView({ id, verification, resume }: { id: string; verification: Verification; resume: ResumeContent }) {
+export function VerificationView({ id, verification }: { id: string; verification: Verification }) {
   const open = verification.failures.filter((f) => !f.dismissed).length;
+  const dropped = verification.review?.dropped ?? 0;
   return (
     <SectionCard
       title="Verification"
@@ -35,6 +30,12 @@ export function VerificationView({ id, verification, resume }: { id: string; ver
           The model review {verification.review ? "is older than the resume's current content" : "has not run yet"}.
         </p>
       )}
+      {dropped > 0 && (
+        <p className="text-sm text-muted-foreground">
+          The model review dropped {dropped} {dropped === 1 ? "finding" : "findings"} whose quote wasn&apos;t in the line they
+          named.
+        </p>
+      )}
       <ul className="divide-y text-sm">
         {verification.failures.map((failure, index) => (
           <li key={index} className={`space-y-1 py-3 first:pt-0 last:pb-0 ${failure.dismissed ? "text-muted-foreground" : ""}`}>
@@ -46,12 +47,6 @@ export function VerificationView({ id, verification, resume }: { id: string; ver
             </div>
             <div>
               <span className="text-muted-foreground">In the resume:</span> {failure.claim}
-            </div>
-            <div>
-              <span className="text-muted-foreground">Check:</span> {CHECK_LABELS[failure.check]}
-            </div>
-            <div>
-              <span className="text-muted-foreground">Where:</span> {describeWhere(failure.where, resume)}
             </div>
             <form action={setFailureDismissed.bind(null, id, index, failure.where, !failure.dismissed)} className="mt-1">
               <Button type="submit" variant="outline" size="sm">
