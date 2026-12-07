@@ -13,6 +13,8 @@ import { DEFAULT_TEMPLATE, templateRepository } from "../composition/templates";
 export default function Home() {
   return (
     <main className="mx-auto max-w-3xl space-y-6 p-4 md:p-8">
+      {/* Every page has an <h1>; the home page's is for screen readers only (decision 42). */}
+      <h1 className="sr-only">Home</h1>
       <Suspense fallback={<p className="text-sm text-muted-foreground">Loading profiles…</p>}>
         <ProfileSection />
       </Suspense>

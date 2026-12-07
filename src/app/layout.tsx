@@ -7,7 +7,8 @@ import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Resume Manager",
+  // Each page names itself first in its tab, e.g. "Profile · Resume Manager" (decision 42).
+  title: { default: "Resume Manager", template: "%s · Resume Manager" },
   description: "Tailored resumes from your own profile, written by a local model.",
 };
 

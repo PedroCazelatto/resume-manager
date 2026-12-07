@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AnalysisView } from "@/components/analysis-view";
@@ -27,6 +28,11 @@ import { readSelectedProfile } from "@/app/profiles";
 import { runRegistry } from "@/composition/runs";
 import type { RunSummary } from "@/use-cases/runs/registry";
 import { templateRepository } from "@/composition/templates";
+import { applicationTitle } from "@/app/titles";
+
+export async function generateMetadata(props: PageProps<"/applications/[id]">): Promise<Metadata> {
+  return { title: await applicationTitle((await props.params).id) };
+}
 
 export default function ApplicationPage(props: PageProps<"/applications/[id]">) {
   return (

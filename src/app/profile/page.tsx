@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { FileProblems } from "@/components/file-problems";
@@ -5,6 +6,8 @@ import { ProfileView } from "@/components/profile-view";
 import { profilePage } from "@/domain/profile/view";
 import { profileRepository } from "@/composition/profiles";
 import { readSelectedProfile } from "@/app/profiles";
+
+export const metadata: Metadata = { title: "Profile" };
 
 // The selected profile, read-only (F58). The profile is the one in the `profile` cookie, never
 // one in the URL (decision 1), and only its files are read (Art. III.7). Nothing here writes.

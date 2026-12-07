@@ -1,9 +1,15 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ResumeTop } from "@/components/resume-top";
 import { readHome } from "@/composition/runs";
 import { profileRepository } from "@/composition/profiles";
 import { readSelectedProfile } from "@/app/profiles";
+import { runTitle } from "@/app/titles";
+
+export async function generateMetadata(props: PageProps<"/runs/[runId]">): Promise<Metadata> {
+  return { title: await runTitle((await props.params).runId) };
+}
 
 /**
  * The main screen of a link that has no application yet, a link waiting to fetch (F55): its

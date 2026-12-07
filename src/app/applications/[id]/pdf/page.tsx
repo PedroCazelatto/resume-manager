@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -14,6 +15,11 @@ import { verificationSchema } from "@/domain/verification/schema";
 import { profileRepository } from "@/composition/profiles";
 import { readSelectedProfile } from "@/app/profiles";
 import { templateRepository } from "@/composition/templates";
+import { applicationTitle } from "@/app/titles";
+
+export async function generateMetadata(props: PageProps<"/applications/[id]/pdf">): Promise<Metadata> {
+  return { title: await applicationTitle((await props.params).id) };
+}
 
 /**
  * The printable resume of an application, which the home page's "View PDF" opens in a new page
