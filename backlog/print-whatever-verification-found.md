@@ -31,14 +31,14 @@ This was the rule of the constitution's Art. VI.7 until 17.0.0, which makes rend
 
 ## Technical notes
 
-- Constitution 17.0.0 (Art. VI.7, II.5) must be committed before this is built (Art. X.4). It is waiting for the user's review.
+- Constitution 17.0.0 (Art. VI.7, II.5), committed 2026-12-07, allows this task (Art. X.4).
 - Layers: the card's actions are derived in the domain (`src/domain/job-application/resume-list.ts`); the editor and the pages are UI (Art. V.3).
 - Art. V.9: the preview and the PDF stay the same HTML.
 - Don't run the app; the user checks it (Art. IX.7).
 
 ## Depends on
 
-- Constitution 17.0.0 committed.
+- Constitution 17.0.0 (committed 2026-12-07).
 
 ## Decisions
 

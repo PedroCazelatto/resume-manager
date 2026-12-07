@@ -68,7 +68,7 @@ Tested on 2026-12-07: verification (F15, F17) lists its failures and tells the u
 
 ## Technical notes
 
-- Constitution 17.0.0 (Art. II.5, IV.5, VI.5) must be committed before this is built (Art. X.4). It is waiting for the user's review.
+- Constitution 17.0.0 (Art. II.5, IV.5, VI.5), committed 2026-12-07, allows this task (Art. X.4).
 - New prompt `src/use-cases/prompts/fix-resume.ts` (Art. V.7) and step `src/use-cases/pipeline/fix-resume.ts`. The pipeline (`src/use-cases/pipeline/run.ts`) and "Verify again" (`src/use-cases/pipeline/verify.ts`, run kind `verify`) both call it. Applying the edits by path, and turning them into `fixes` entries, is pure and goes in the domain (e.g. `src/domain/resume/fix.ts`, `src/domain/verification/update.ts`) (Art. V.3).
 - Suggested reply shape: a list of edits, one per open failure. Each edit names the failure's `where` (an enum of the open failures' paths) and carries either `remove: true` or a value with the schema of the resume field at that path (a string for a line, the item's schema for an item, a list of paths for `sources`). Validate it as any structured output (Art. V.6), at low temperature (0.1).
 - `before`/`after` are the claim texts `resumeClaims` (`src/domain/verification/claims.ts`) gives for that path, before and after the edit; a deterministic failure on a field (e.g. `experience[0].start`) uses the field's value.
@@ -79,8 +79,8 @@ Tested on 2026-12-07: verification (F15, F17) lists its failures and tells the u
 
 ## Depends on
 
-- Constitution 17.0.0 committed.
-- F65 (Write the resume in the first person, without the candidate's name): the shared voice rule.
+- Constitution 17.0.0 (committed 2026-12-07).
+- F65 (Write the resume in the first person, and say each availability once): the shared voice rule.
 - F67 (Review findings must quote what they flag): without its guard, false alarms would delete true lines.
 
 ## Decisions

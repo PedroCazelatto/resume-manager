@@ -46,7 +46,7 @@ This must be fixed before F68 (The model fixes verification problems, then verif
 
 ## Technical notes
 
-- Constitution 17.0.0 (Art. II.5 and the `verification.md` row of Art. IV.5) must be committed before this is built (Art. X.4). It is waiting for the user's review.
+- Constitution 17.0.0 (Art. II.5 and the `verification.md` row of Art. IV.5), committed 2026-12-07, allows this task (Art. X.4).
 - The quote check is pure and belongs in `src/domain/verification/` (Art. V.3); the review step in `src/use-cases/pipeline/review-resume.ts` applies it. "Verify again" (`src/use-cases/pipeline/verify.ts`) and the pipeline (`src/use-cases/pipeline/run.ts`) both go through `reviewResume`, so both get it.
 - `withFullVerification` (`src/domain/verification/update.ts`) sets the new `review`, including `dropped`. Dismissals are still carried over by `check`, `where` and `claim`.
 - Art. V.6: structured output with a schema, low temperature, nothing tied to one model. The guard must work with any model.
@@ -55,7 +55,7 @@ This must be fixed before F68 (The model fixes verification problems, then verif
 
 ## Depends on
 
-- Constitution 17.0.0 committed.
+- Constitution 17.0.0 (committed 2026-12-07).
 
 ## Decisions
 

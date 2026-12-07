@@ -20,13 +20,12 @@ Added 2026-11-28 (the user): the backlog's migration (Art. X.2, docs only), F61,
 
 Added 2026-12-05 (the user), built after constitution 16.0.0 is committed: F63 and F64 are done. Every task of this version is done.
 
-Added 2026-12-07 (the user), from testing the app: problems to fix, each with a priority in its header. P1 is a wrong resume or a blocked PDF, P2 resume quality and the verification work the model should do, P3 the page's layout. They are built one at a time in this order, because F66, F67, F68 and F71 share the resume page and the Verification card. F66, F67 and F68 need constitution 17.0.0 committed first (waiting for the user's review).
+Added 2026-12-07 (the user), from testing the app: problems to fix, each with a priority in its header. P1 is a wrong resume or a blocked PDF, P2 resume quality and the verification work the model should do, P3 the page's layout. They are built one at a time in this order, because F66, F67, F68 and F71 share the resume page and the Verification card. F66, F67 and F68 rely on constitution 17.0.0, committed 2026-12-07. F69 (Say each availability once, without reasons) was merged into F65 the same day.
 
-- [first-person-resume.md](first-person-resume.md) — Write the resume in the first person, without the candidate's name (F65, P1)
+- [first-person-and-availability.md](first-person-and-availability.md) — Write the resume in the first person, and say each availability once (F65, P1)
 - [print-whatever-verification-found.md](print-whatever-verification-found.md) — Print the PDF whatever verification found (F66, P1)
 - [review-findings-quote-their-claim.md](review-findings-quote-their-claim.md) — Review findings must quote what they flag (F67, P1)
 - [model-fixes-verification-problems.md](model-fixes-verification-problems.md) — The model fixes verification problems, then verifies again (F68, P2)
-- [availability-said-once.md](availability-said-once.md) — Say each availability once, without reasons (F69, P2)
 - [header-links-with-icons.md](header-links-with-icons.md) — Clickable header links with LinkedIn and GitHub icons (F70, P2)
 - [resume-page-one-column.md](resume-page-one-column.md) — The resume page in one column, with the PDF in place (F71, P3)
 
