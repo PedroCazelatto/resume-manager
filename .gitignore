@@ -26,3 +26,6 @@ next-env.d.ts
 
 # Throwaway experiments (e.g. speed tests), deleted when done
 /scratch/
+
+# Personal Claude Code settings
+.claude/settings.local.json
