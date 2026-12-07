@@ -11,7 +11,7 @@ const STATUS_TONE: Record<Requirement["status"], Tone> = {
 
 /** The fit/gap table: must-haves first, each with its match and note, its sources behind an 'i' (F12, F60). */
 export function AnalysisView({ analysis }: { analysis: Analysis }) {
-  const requirements = [...analysis.requirements].sort(
+  const requirements = analysis.requirements.toSorted(
     (a, b) => Number(a.importance === "nice-to-have") - Number(b.importance === "nice-to-have"),
   );
   const mustHaves = requirements.filter((r) => r.importance === "must-have");

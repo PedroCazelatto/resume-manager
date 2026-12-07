@@ -50,7 +50,7 @@ export function profileView(profile: Profile): ProfileView {
   const one = (title: string, file: ProfileFile): SectionView => ({ title, files: [fileView(file)] });
   const many = (title: string, files: ProfileFile[]): SectionView => ({
     title,
-    files: [...files].sort((a, b) => a.file.localeCompare(b.file)).map((file) => ({ ...fileView(file), name: itemName(file) })),
+    files: files.toSorted((a, b) => a.file.localeCompare(b.file)).map((file) => ({ ...fileView(file), name: itemName(file) })),
   });
   return {
     name: profile.personal.data.name,

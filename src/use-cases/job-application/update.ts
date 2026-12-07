@@ -11,7 +11,10 @@ import type { RunRegistry } from "@/use-cases/runs/registry";
 
 /** Whether a request names the same folders as the update would touch now. */
 function sameUpdate(shown: ShownUpdate, now: ShownUpdate): boolean {
-  const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && [...a].sort().every((id, i) => id === [...b].sort()[i]);
+  const same = (a: readonly string[], b: readonly string[]) => {
+    const sortedB = b.toSorted();
+    return a.length === b.length && a.toSorted().every((id, i) => id === sortedB[i]);
+  };
   return same(shown.rewrite, now.rewrite) && same(shown.rename, now.rename) && same(shown.delete, now.delete);
 }
 

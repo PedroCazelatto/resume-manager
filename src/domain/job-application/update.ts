@@ -64,7 +64,7 @@ export function updatedJob(source: string): string | null {
  */
 export function planUpdate(applications: readonly SavedApplication[]): UpdatePlan {
   const plan: UpdatePlan = { rewrite: [], rename: [], delete: [], problems: [] };
-  for (const { id, job } of [...applications].sort((a, b) => a.id.localeCompare(b.id))) {
+  for (const { id, job } of applications.toSorted((a, b) => a.id.localeCompare(b.id))) {
     const dated = isDatedApplicationId(id);
     const file = `applications/${id}/job.md`;
     if (job === null) {

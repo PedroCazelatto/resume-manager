@@ -67,7 +67,7 @@ export function skipKnownLinks(
   const busy = new Set(runs.filter((run) => going(run.status)).map((run) => run.applicationId));
   // A link's finished application wins over one that didn't finish; otherwise the first by ID.
   const applications = new Map<string | null, SavedLink>();
-  for (const application of [...saved].sort((a, b) => Number(b.finished) - Number(a.finished))) {
+  for (const application of saved.toSorted((a, b) => Number(b.finished) - Number(a.finished))) {
     if (!applications.has(keyOf(application.url))) applications.set(keyOf(application.url), application);
   }
 

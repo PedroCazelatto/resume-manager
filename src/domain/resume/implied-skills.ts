@@ -31,7 +31,7 @@ export interface ImpliedSkillRow {
  * are sorted by name.
  */
 export function impliedSkillRows(resumes: readonly ResumeInferences[]): ImpliedSkillRow[] {
-  const newestFirst = [...resumes].sort((a, b) => Date.parse(b.generatedAt) - Date.parse(a.generatedAt) || a.id.localeCompare(b.id));
+  const newestFirst = resumes.toSorted((a, b) => Date.parse(b.generatedAt) - Date.parse(a.generatedAt) || a.id.localeCompare(b.id));
   const rows = new Map<string, ImpliedSkillRow>();
   for (const resume of newestFirst) {
     for (const inference of resume.inferences) {
