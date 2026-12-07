@@ -1,6 +1,6 @@
 # Backlog
 
-One file per task. Each file's header says which version carries it: `implemented`, `next version`, or `future version`. This index repeats that status so no file has to be opened to see it; update both together.
+One file per task. Each file's header says which version carries it: `implemented`, `next version`, or `future version`, and may give a `priority` (P1 first, then P2, then P3). This index repeats that status and priority so no file has to be opened to see them; update both together.
 
 Every task file must be doable by a fresh agent that has read only the constitution and that file (constitution Art. X.5): the problem, the behaviour, acceptance criteria, technical notes, what it depends on, and the decisions already made. A file with an open question is not ready; ask the user and write the answer in.
 
@@ -19,6 +19,16 @@ Decided 2026-11-28 (the user): the next version simplifies the app and its code.
 Added 2026-11-28 (the user): the backlog's migration (Art. X.2, docs only), F61, F60 and F59 are done, in that order. Every task of this version is done.
 
 Added 2026-12-05 (the user), built after constitution 16.0.0 is committed: F63 and F64 are done. Every task of this version is done.
+
+Added 2026-12-07 (the user), from testing the app: problems to fix, each with a priority in its header. P1 is a wrong resume or a blocked PDF, P2 resume quality and the verification work the model should do, P3 the page's layout. They are built one at a time in this order, because F66, F67, F68 and F71 share the resume page and the Verification card. F66, F67 and F68 need constitution 17.0.0 committed first (waiting for the user's review).
+
+- [first-person-resume.md](first-person-resume.md) — Write the resume in the first person, without the candidate's name (F65, P1)
+- [print-whatever-verification-found.md](print-whatever-verification-found.md) — Print the PDF whatever verification found (F66, P1)
+- [review-findings-quote-their-claim.md](review-findings-quote-their-claim.md) — Review findings must quote what they flag (F67, P1)
+- [model-fixes-verification-problems.md](model-fixes-verification-problems.md) — The model fixes verification problems, then verifies again (F68, P2)
+- [availability-said-once.md](availability-said-once.md) — Say each availability once, without reasons (F69, P2)
+- [header-links-with-icons.md](header-links-with-icons.md) — Clickable header links with LinkedIn and GitHub icons (F70, P2)
+- [resume-page-one-column.md](resume-page-one-column.md) — The resume page in one column, with the PDF in place (F71, P3)
 
 ## Future version
 
