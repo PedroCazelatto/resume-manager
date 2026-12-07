@@ -23,27 +23,42 @@ export function AnalysisView({ analysis }: { analysis: Analysis }) {
       description={`${matched} of ${mustHaves.length} must-haves matched · ${analysis.model}`}
       contentClassName="space-y-3"
     >
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b text-muted-foreground">
+      {/*
+        The keyboard can reach the table, so it can scroll it sideways when it doesn't fit. Below
+        512 px of width each requirement is a card with "Match:" and "Why:" labels instead of a
+        row under the column headers, which are hidden then (decision 38).
+      */}
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Fit/gap analysis"
+        className="@container overflow-x-auto rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      >
+        <table className="w-full text-left text-sm @max-lg:block">
+          <thead className="border-b text-muted-foreground @max-lg:hidden">
             <tr>
               <th scope="col" className="py-2 pr-3 font-medium">Requirement</th>
               <th scope="col" className="py-2 pr-3 font-medium">Match</th>
               <th scope="col" className="py-2 font-medium">Why</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="@max-lg:block @max-lg:space-y-2">
             {requirements.map((r, i) => (
-              <tr key={i} className="border-b align-top last:border-b-0">
+              <tr
+                key={i}
+                className="align-top @lg:border-b @lg:last:border-b-0 @max-lg:block @max-lg:space-y-1.5 @max-lg:rounded-lg @max-lg:border @max-lg:p-3"
+              >
                 {/* Each requirement heads its row, so a screen reader names it with the match and the note. */}
-                <th scope="row" className="py-2 pr-3 font-normal">
+                <th scope="row" className="py-2 pr-3 font-normal @max-lg:block @max-lg:p-0">
                   {r.text}
                   <div className="text-xs text-muted-foreground">{r.importance}</div>
                 </th>
-                <td className="py-2 pr-3">
+                <td className="py-2 pr-3 @max-lg:block @max-lg:p-0">
+                  <span className="hidden text-muted-foreground @max-lg:inline">Match: </span>
                   <StatusBadge tone={STATUS_TONE[r.status]}>{r.status}</StatusBadge>
                 </td>
-                <td className="py-2">
+                <td className="py-2 @max-lg:block @max-lg:p-0">
+                  <span className="hidden text-muted-foreground @max-lg:inline">Why: </span>
                   {r.note}
                   {r.sources.length > 0 && <SourcesTooltip sources={r.sources} />}
                 </td>
