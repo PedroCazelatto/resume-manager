@@ -1,5 +1,5 @@
 import type { LookupAddress } from "node:dns";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { linkedInJobPage } from "@/domain/posting/linkedin-page.testing";
 import { jobKey, platformName } from "@/domain/posting/sites";
 import {
@@ -11,6 +11,7 @@ import {
   type PageResponse,
   type ResolveHost,
   type SendRequest,
+  timeoutReason,
 } from "./job-fetcher";
 
 const PUBLIC = "93.184.216.34";
@@ -74,8 +75,6 @@ function fakeResolver(hosts: Record<string, string[]> = {}) {
 }
 
 describe("createJobFetcher", () => {
-  afterEach(() => vi.useRealTimers());
-
   it("downloads the page and returns its readable text and address", async () => {
     const { send, calls } = fakeSend({ [JOB]: () => html(PAGE) });
     const { resolve, asked } = fakeResolver();
@@ -284,23 +283,27 @@ describe("createJobFetcher", () => {
   });
 
   describe("limits", () => {
-    it("gives up after 30 seconds with a clear reason", async () => {
-      vi.useFakeTimers();
+    // AbortSignal.timeout runs on Node's own timer, which fake timers don't reach: these tests
+    // give the fetcher a short timeout and wait for it.
+    const SHORT_TIMEOUT_MS = 20;
 
-      const result = createJobFetcher(hanging, fakeResolver().resolve).fetchPosting(JOB);
-      await vi.advanceTimersByTimeAsync(FETCH_TIMEOUT_MS);
+    it("gives up after 30 seconds by default, and says so", () => {
+      expect(FETCH_TIMEOUT_MS).toBe(30_000);
+      expect(timeoutReason(FETCH_TIMEOUT_MS)).toBe("The page didn't answer within 30 seconds.");
+    });
 
-      expect(await result).toEqual({ ok: false, reason: "The page didn't answer within 30 seconds." });
+    it("gives up when the page doesn't answer in time", async () => {
+      const result = await createJobFetcher(hanging, fakeResolver().resolve, SHORT_TIMEOUT_MS).fetchPosting(JOB);
+
+      expect(result).toEqual({ ok: false, reason: timeoutReason(SHORT_TIMEOUT_MS) });
     });
 
     it("gives up when the name takes too long to resolve", async () => {
-      vi.useFakeTimers();
       const { send, calls } = fakeSend({ [JOB]: () => html(PAGE) });
 
-      const result = createJobFetcher(send, () => new Promise(() => {})).fetchPosting(JOB);
-      await vi.advanceTimersByTimeAsync(FETCH_TIMEOUT_MS);
+      const result = await createJobFetcher(send, () => new Promise(() => {}), SHORT_TIMEOUT_MS).fetchPosting(JOB);
 
-      expect(await result).toEqual({ ok: false, reason: "The page didn't answer within 30 seconds." });
+      expect(result).toEqual({ ok: false, reason: timeoutReason(SHORT_TIMEOUT_MS) });
       expect(calls).toEqual([]);
     });
 

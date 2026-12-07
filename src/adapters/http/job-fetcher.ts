@@ -10,6 +10,11 @@ import { PRIVATE_ADDRESS, checkPostingUrl, hostOf, isIpAddress, isPublicAddress 
 export type { FetchedPosting, JobFetcher };
 
 export const FETCH_TIMEOUT_MS = 30_000;
+
+/** Why a fetch gave up when the page took longer than `timeoutMs`. */
+export function timeoutReason(timeoutMs: number): string {
+  return `The page didn't answer within ${timeoutMs / 1000} seconds.`;
+}
 export const MAX_PAGE_BYTES = 5 * 1024 * 1024;
 export const MAX_REDIRECTS = 5;
 
@@ -110,7 +115,12 @@ class Refused extends Error {}
  * is resolved once, and the request connects to an address that was checked. Indeed is never
  * requested. Nothing of the page is logged (Art. III.4).
  */
-export function createJobFetcher(send: SendRequest = sendWithNode, resolve: ResolveHost = resolveWithDns): JobFetcher {
+/** `timeoutMs` is how long a fetch may take in all, redirects and the name's lookup included. */
+export function createJobFetcher(
+  send: SendRequest = sendWithNode,
+  resolve: ResolveHost = resolveWithDns,
+  timeoutMs: number = FETCH_TIMEOUT_MS,
+): JobFetcher {
   /**
    * Refuses a link the app must not request, by its text and by the addresses its name
    * resolves to, and returns the addresses to connect to.
@@ -163,20 +173,15 @@ export function createJobFetcher(send: SendRequest = sendWithNode, resolve: Reso
 
   return {
     async fetchPosting(link, signal) {
-      const timeout = new AbortController();
-      const timer = setTimeout(() => timeout.abort(), FETCH_TIMEOUT_MS);
+      const timeout = AbortSignal.timeout(timeoutMs);
       try {
-        return await download(link, signal ? AbortSignal.any([signal, timeout.signal]) : timeout.signal);
+        return await download(link, signal ? AbortSignal.any([signal, timeout]) : timeout);
       } catch (error) {
         if (signal?.aborted) return { ok: false, reason: "The run was cancelled." };
-        if (timeout.signal.aborted) {
-          return { ok: false, reason: `The page didn't answer within ${FETCH_TIMEOUT_MS / 1000} seconds.` };
-        }
+        if (timeout.aborted) return { ok: false, reason: timeoutReason(timeoutMs) };
         if (error instanceof Refused) return { ok: false, reason: error.message };
         // A failed connection: nothing listening, a closed connection, a certificate that doesn't match the name.
         return { ok: false, reason: "Can't reach the page. Check the link and your connection." };
-      } finally {
-        clearTimeout(timer);
       }
     },
   };
