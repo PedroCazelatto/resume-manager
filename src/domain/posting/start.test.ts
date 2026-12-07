@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { fetchedStart, readLinkStarts, readNewRunStart } from "./start";
+import { NOT_A_LINK } from "./url";
+import { fetchedStart, postingFieldProblems, readLinkStarts, readNewRunStart } from "./start";
 
 describe("fetchedStart", () => {
   const page = "https://jobs.example.com/7";
@@ -18,6 +19,31 @@ describe("fetchedStart", () => {
     const long = "Globex is hiring. ".repeat(10_000);
     expect(long.length).toBeGreaterThan(50_000);
     expect(fetchedStart({ ok: true, text: long, url: page, details: {} })).toEqual({ start: { posting: long, url: page, details: {} } });
+  });
+});
+
+describe("postingFieldProblems", () => {
+  it("finds nothing wrong with text and an http or https link", () => {
+    expect(postingFieldProblems("Globex is hiring.", " https://jobs.example.com/7 ")).toEqual({});
+  });
+
+  it("names each empty field, blank text counting as empty", () => {
+    expect(postingFieldProblems("  ", "")).toEqual({
+      posting: "Paste the posting's text first.",
+      link: "Give the posting's link with its text: every posting keeps its link.",
+    });
+  });
+
+  it("names a link that isn't an http or https link", () => {
+    expect(postingFieldProblems("Globex is hiring.", "jobs.example.com/7")).toEqual({ link: NOT_A_LINK });
+    expect(postingFieldProblems("Globex is hiring.", "ftp://jobs.example.com/7")).toEqual({ link: "Only http and https links are accepted." });
+  });
+
+  it("says what readNewRunStart answers, the text's problem first", () => {
+    for (const [posting, url] of [["", ""], ["Globex is hiring.", ""], ["", "nope"], ["Globex is hiring.", "nope"]]) {
+      const problems = postingFieldProblems(posting, url);
+      expect(readNewRunStart({ posting, url })).toEqual({ error: problems.posting ?? problems.link });
+    }
   });
 });
 

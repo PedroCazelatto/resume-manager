@@ -29,11 +29,33 @@ export function fetchedStart(fetched: FetchedPosting): { start: PostingStart } |
 export function readNewRunStart(body: { posting?: unknown; url?: unknown } | null): { start: PastedStart } | { error: string } {
   const posting = typeof body?.posting === "string" ? body.posting.trim() : "";
   const link = typeof body?.url === "string" ? body.url.trim() : "";
-  if (posting === "") return { error: "Paste the posting's text first." };
-  if (link === "") return { error: "Give the posting's link with its text: every posting keeps its link." };
+  const problems = postingFieldProblems(posting, link);
+  const error = problems.posting ?? problems.link;
+  if (error !== undefined) return { error };
   // The link isn't fetched here, so any http or https link can be kept.
   const kept = parseLink(link);
   return kept.ok ? { start: { posting, url: kept.url.href } } : { error: kept.reason };
+}
+
+/** What keeps each field of a pasted posting from being sent, if anything. */
+export interface PostingFieldProblems {
+  posting?: string;
+  link?: string;
+}
+
+/**
+ * Checks the posting's text and its link field by field, with the words the server answers, so
+ * a form can name each field's problem before sending (decision 43).
+ */
+export function postingFieldProblems(posting: string, link: string): PostingFieldProblems {
+  const problems: PostingFieldProblems = {};
+  if (posting.trim() === "") problems.posting = "Paste the posting's text first.";
+  if (link.trim() === "") problems.link = "Give the posting's link with its text: every posting keeps its link.";
+  else {
+    const kept = parseLink(link);
+    if (!kept.ok) problems.link = kept.reason;
+  }
+  return problems;
 }
 
 /**
