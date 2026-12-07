@@ -22,7 +22,6 @@ Added 2026-12-05 (the user), built after constitution 16.0.0 is committed: F63 a
 
 Added 2026-12-07 (the user), from testing the app: problems to fix, each with a priority in its header. P1 is a wrong resume or a blocked PDF, P2 resume quality and the verification work the model should do, P3 the page's layout. They are built one at a time in this order, because F66, F67, F68 and F71 share the resume page and the Verification card. F66, F67 and F68 rely on constitution 17.0.0, committed 2026-12-07. F69 (Say each availability once, without reasons) was merged into F65 the same day.
 
-- [first-person-and-availability.md](first-person-and-availability.md) — Write the resume in the first person, and say each availability once (F65, P1)
 - [print-whatever-verification-found.md](print-whatever-verification-found.md) — Print the PDF whatever verification found (F66, P1)
 - [review-findings-quote-their-claim.md](review-findings-quote-their-claim.md) — Review findings must quote what they flag (F67, P1)
 - [model-fixes-verification-problems.md](model-fixes-verification-problems.md) — The model fixes verification problems, then verifies again (F68, P2)
@@ -100,6 +99,7 @@ Finished tasks, by ID and title. Their files are deleted once they are done (con
 - F63 — Decide implied skills on the home page, once per skill
 - F64 — Regenerate a done resume from the current profile
 - F54 — Keep a run going when an implied skill is named differently in the skills list
+- F65 — Write the resume in the first person, and say each availability once
 
 ## Out of scope
 

@@ -1,5 +1,10 @@
 // Prompt for pipeline step 4: write the resume content for one posting, following the
-// country template, in English (constitution Art. VI.4, VII, VIII.1; backlog F13, F16, F51, F54, F63).
+// country template, in English (constitution Art. VI.4, VII, VIII.1; backlog F13, F16, F51, F54, F63, F65).
+
+import { VOICE_RULE } from "./voice";
+
+/** Each availability fact once, without reasons (backlog F65). */
+export const AVAILABILITY_RULE = `In an availability entry ("extras.availability"), state each fact once, as short phrases, with no reasons or explanations: never why the candidate is unavailable, nor what they do at that time. The "title" says when the candidate can work; a bullet only adds a fact the title doesn't say, such as when they can start. For example: the title "Available any time except weekday mornings", and one bullet, "Can start immediately".`;
 
 export interface TailorPromptInput {
   files: { file: string; source: string }[];
@@ -29,6 +34,8 @@ Truthfulness rules (they override everything else):
 
 Writing:
 - Write everything in English (en), including every label. Don't translate names of companies, institutions, products, or certifications. A degree keeps its original title, optionally followed by a translation in parentheses.
+- ${VOICE_RULE}
+- ${AVAILABILITY_RULE}
 - Follow the template rules between <template_rules> and </template_rules>. The layout between <template_layout> and </template_layout> shows which fields the template prints; fields it doesn't print can be empty lists.
 - Write the resume's summary from the whole profile (experience, education, projects, skills). summary.md holds only the candidate's goals and target roles: use it to understand what they are looking for, not as the text of the summary.
 - Pick and phrase content to fit the requirements and keywords in the fit/gap analysis.${maxPages ? `\n- The resume must fit on ${maxPages} page${maxPages === 1 ? "" : "s"}: keep only the most relevant content.` : ""}
