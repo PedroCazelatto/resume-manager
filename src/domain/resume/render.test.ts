@@ -70,6 +70,44 @@ describe("renderResume", () => {
     expect(html).toBe("");
   });
 
+  it("gives the template each link's text and kind, and a comparison helper (F70)", () => {
+    const fixture = resumeFixture();
+    const content = {
+      ...fixture,
+      contact: {
+        ...fixture.contact,
+        links: [
+          { label: "LinkedIn", url: "https://www.linkedin.com/in/jane-doe/" },
+          { label: "GitHub", url: "https://github.com/jane-doe" },
+          ...fixture.contact.links,
+        ],
+      },
+    };
+
+    const html = renderResume(
+      template('{{#each contact.links}}[{{linkKind url}} {{linkText url}}{{#if (eq (linkKind url) "github")}} *{{/if}}]{{/each}}'),
+      { content, language: "en", inferences: [] },
+    );
+
+    expect(html).toBe("[linkedin linkedin.com/in/jane-doe][github github.com/jane-doe *][other jane-doe.example.com]");
+  });
+
+  it("escapes a link's text (F70)", () => {
+    const fixture = resumeFixture();
+    const content = {
+      ...fixture,
+      contact: { ...fixture.contact, links: [{ label: "Work", url: "https://example.com/?a=1&b=<2>" }] },
+    };
+
+    const html = renderResume(template("{{#each contact.links}}{{linkText url}}{{/each}}"), {
+      content,
+      language: "en",
+      inferences: [],
+    });
+
+    expect(html).toBe("example.com/?a&#x3D;1&amp;b&#x3D;&lt;2&gt;");
+  });
+
   it("still opens and renders an older resume written in another language as it is (F51)", () => {
     const fixture = resumeFixture();
     const older = resumeFileSchema.parse({

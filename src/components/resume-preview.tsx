@@ -52,7 +52,8 @@ interface Measured {
 /**
  * The rendered resume at its printed width, scaled to fit (F20). The frame runs no
  * scripts; the app reads its layout to count pages and to open the print dialog (F22).
- * `onLoaded` is told once the frame's document has loaded and been measured (F26).
+ * A link in the resume opens in a new tab, outside the frame's sandbox, never inside the
+ * preview (F70). `onLoaded` is told once the frame's document has loaded and been measured (F26).
  */
 export function ResumePreview({
   html,
@@ -106,7 +107,7 @@ export function ResumePreview({
         <iframe
           ref={frameRef}
           title="Resume preview"
-          sandbox="allow-same-origin allow-modals"
+          sandbox="allow-same-origin allow-modals allow-popups allow-popups-to-escape-sandbox"
           srcDoc={html}
           onLoad={measure}
           style={{ width: page.width, height: frameHeight, transform: `scale(${scale})`, transformOrigin: "top left" }}
