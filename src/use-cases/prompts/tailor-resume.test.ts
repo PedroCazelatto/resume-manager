@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AVAILABILITY_RULE, tailorResumeSystem } from "./tailor-resume";
+import { AVAILABILITY_RULE, buildTailorResumePrompt, layoutForModel, tailorResumeSystem } from "./tailor-resume";
 import { VOICE_RULE } from "./voice";
 
 const cases = [
@@ -40,5 +40,33 @@ describe("tailorResumeSystem", () => {
     expect(english).toBeGreaterThan(-1);
     expect(writing.indexOf(VOICE_RULE)).toBeGreaterThan(english);
     expect(writing.indexOf(AVAILABILITY_RULE)).toBeGreaterThan(english);
+  });
+});
+
+describe("layoutForModel (F70)", () => {
+  it("drops inline SVG icons and Handlebars comments, and keeps every placeholder", () => {
+    const layout = [
+      "{{!-- Icons: Phosphor (MIT). --}}",
+      "{{! short comment }}",
+      '<a href="{{url}}">{{~#if (eq (linkKind url) "github")~}}<svg viewBox="0 0 256 256" aria-hidden="true"><path d="M1,2Z"/></svg>{{~else~}}<SVG><path d="M3,4Z"/></SVG>{{~/if~}}{{linkText url}}</a>',
+      "{{~!-- trimmed comment --~}}<h1>{{name}}</h1>",
+    ].join("\n");
+
+    expect(layoutForModel(layout)).toBe(
+      ["", "", '<a href="{{url}}">{{~#if (eq (linkKind url) "github")~}}{{~else~}}{{~/if~}}{{linkText url}}</a>', "<h1>{{name}}</h1>"].join("\n"),
+    );
+  });
+
+  it("is what the tailoring prompt sends as the layout", () => {
+    const prompt = buildTailorResumePrompt({
+      files: [],
+      posting: "p",
+      analysis: "a",
+      rules: "r",
+      layout: '{{!-- note --}}<p>{{#each contact.links}}<svg><path d="M0Z"/></svg>{{url}}{{/each}}</p>',
+      rejected: [],
+    });
+
+    expect(prompt).toContain("<template_layout>\n<p>{{#each contact.links}}{{url}}{{/each}}</p>\n</template_layout>");
   });
 });

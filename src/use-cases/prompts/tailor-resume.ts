@@ -43,6 +43,17 @@ Writing:
 - "sources" lists the profile files each item comes from; "summary_sources" does the same for the summary.`;
 }
 
+/**
+ * The template's layout as the model reads it, to see which fields are printed: without inline SVG
+ * icons and Handlebars comments, which name no field and would cost tokens on every resume (F70).
+ */
+export function layoutForModel(layout: string): string {
+  return layout
+    .replace(/<svg\b[\s\S]*?<\/svg>/gi, "")
+    .replace(/\{\{~?!--[\s\S]*?--~?\}\}/g, "")
+    .replace(/\{\{~?![\s\S]*?\}\}/g, "");
+}
+
 /** Neutralises tags that could close a delimited block early (Art. II.7). */
 function escapeTag(text: string, tag: string): string {
   return text.replace(new RegExp(`<(/?)(${tag})\\b`, "gi"), "<$1 $2");
@@ -54,7 +65,7 @@ export function buildTailorResumePrompt(input: TailorPromptInput): string {
     .join("\n\n");
   return [
     `<template_rules>\n${escapeTag(input.rules, "template_rules").trim()}\n</template_rules>`,
-    `<template_layout>\n${escapeTag(input.layout, "template_layout").trim()}\n</template_layout>`,
+    `<template_layout>\n${escapeTag(layoutForModel(input.layout), "template_layout").trim()}\n</template_layout>`,
     `<analysis>\n${escapeTag(input.analysis, "analysis").trim()}\n</analysis>`,
     `<profile>\n${profile}\n</profile>`,
     ...(input.rejected.length > 0
