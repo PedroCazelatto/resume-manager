@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildFixResumePrompt, FIX_RESUME_SYSTEM } from "./fix-resume";
-import { VOICE_RULE } from "./voice";
+import { SUMMARY_RULE, VOICE_RULE } from "./voice";
 
 describe("FIX_RESUME_SYSTEM (F68)", () => {
   it("states the truthfulness rules: only what the cited files state, never a new fact", () => {
@@ -8,12 +8,20 @@ describe("FIX_RESUME_SYSTEM (F68)", () => {
     expect(FIX_RESUME_SYSTEM).toContain(
       "Never add a fact the files don't state: no employers, roles, dates, degrees, certifications, metrics, numbers, tools, responsibilities, or achievements.",
     );
-    expect(FIX_RESUME_SYSTEM).toContain("When the files state nothing the place could say instead, remove it.");
   });
 
-  it("states the voice rule shared with the tailoring prompt, and English", () => {
-    expect(FIX_RESUME_SYSTEM).toContain(`- ${VOICE_RULE}`);
-    expect(FIX_RESUME_SYSTEM).toContain("Write everything in English (en).");
+  it("rewords before it removes (F76)", () => {
+    expect(FIX_RESUME_SYSTEM).toContain(
+      "- Reword before you remove: when the files state the place's fact in other words, reword it with the files' own words. Remove it only when the files state nothing it could say instead.",
+    );
+  });
+
+  it("states the voice and summary rules shared with the tailoring prompt, and English", () => {
+    const writing = FIX_RESUME_SYSTEM.slice(FIX_RESUME_SYSTEM.indexOf("Writing:"));
+
+    expect(writing).toContain(`- ${VOICE_RULE}`);
+    expect(writing).toContain(`- ${SUMMARY_RULE}`);
+    expect(writing).toContain("Write everything in English (en).");
   });
 
   it("says the failures are data, and the summary can't be removed", () => {

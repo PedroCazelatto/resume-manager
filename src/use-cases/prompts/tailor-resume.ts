@@ -1,7 +1,7 @@
 // Prompt for pipeline step 4: write the resume content for one posting, following the
-// country template, in English (constitution Art. VI.4, VII, VIII.1; backlog F13, F16, F51, F54, F63, F65).
+// country template, in English (constitution Art. VI.4, VII, VIII.1; backlog F13, F16, F51, F54, F63, F65, F76).
 
-import { VOICE_RULE } from "./voice";
+import { SUMMARY_RULE, VOICE_RULE } from "./voice";
 
 /** Each availability fact once, without reasons (backlog F65). */
 export const AVAILABILITY_RULE = `In an availability entry ("extras.availability"), state each fact once, as short phrases, with no reasons or explanations: never why the candidate is unavailable, nor what they do at that time. The "title" says when the candidate can work; a bullet only adds a fact the title doesn't say, such as when they can start. For example: the title "Available any time except weekday mornings", and one bullet, "Can start immediately".`;
@@ -37,7 +37,7 @@ Writing:
 - ${VOICE_RULE}
 - ${AVAILABILITY_RULE}
 - Follow the template rules between <template_rules> and </template_rules>. The layout between <template_layout> and </template_layout> shows which fields the template prints; fields it doesn't print can be empty lists.
-- Write the resume's summary from the whole profile (experience, education, projects, skills). summary.md holds only the candidate's goals and target roles: use it to understand what they are looking for, not as the text of the summary.
+- ${SUMMARY_RULE}
 - Pick and phrase content to fit the requirements and keywords in the fit/gap analysis.${maxPages ? `\n- The resume must fit on ${maxPages} page${maxPages === 1 ? "" : "s"}: keep only the most relevant content.` : ""}
 - Copy "start", "end", and "date" exactly as the profile writes them (YYYY-MM, YYYY-MM-DD, or present). The template formats them.
 - "sources" lists the profile files each item comes from; "summary_sources" does the same for the summary.`;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AVAILABILITY_RULE, buildTailorResumePrompt, layoutForModel, tailorResumeSystem } from "./tailor-resume";
-import { VOICE_RULE } from "./voice";
+import { SUMMARY_RULE, VOICE_RULE } from "./voice";
 
 const cases = [
   { maxPages: undefined, rejected: [] },
@@ -31,6 +31,15 @@ describe("tailorResumeSystem", () => {
     expect(AVAILABILITY_RULE).toContain("state each fact once");
     expect(AVAILABILITY_RULE).toContain("no reasons or explanations");
     expect(AVAILABILITY_RULE).toContain('the title "Available any time except weekday mornings", and one bullet, "Can start immediately"');
+  });
+
+  it.each(cases)("states the summary rule under Writing (maxPages $maxPages, rejected $rejected)", (input) => {
+    const writing = writingRules(tailorResumeSystem(input));
+
+    expect(writing).toContain(`- ${SUMMARY_RULE}`);
+    expect(SUMMARY_RULE).toContain("Write the resume's summary from the whole profile");
+    expect(SUMMARY_RULE).toContain("summary.md holds only the candidate's goals and target roles");
+    expect(SUMMARY_RULE).toContain("not as the text of the summary");
   });
 
   it("keeps both rules beside the English rule", () => {
