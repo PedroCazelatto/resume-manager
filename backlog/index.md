@@ -22,9 +22,7 @@ Added 2026-12-05 (the user), built after constitution 16.0.0 is committed: F63 a
 
 Added 2026-12-07 (the user), from testing the app: problems to fix, each with a priority in its header. P1 is a wrong resume or a blocked PDF, P2 resume quality and the verification work the model should do, P3 the page's layout. They are built one at a time in this order, because F66, F67, F68 and F71 share the resume page and the Verification card. F66, F67 and F68 rely on constitution 17.0.0, committed 2026-12-07. F69 (Say each availability once, without reasons) was merged into F65 the same day. Every task of this version is done.
 
-Added 2026-12-09 (the user), from testing the app, with the priorities in their headers (the user made F75 P1). They are built in priority order: F76, F75, F74, then F72 and F73. They touch different files, so they don't have to wait for each other. F76, F72, F73 and F75 are done.
-
-- [header-links-without-icons.md](header-links-without-icons.md) — Header links without icons (F74, P2)
+Added 2026-12-09 (the user), from testing the app, with the priorities in their headers (the user made F75 P1). They are built in priority order: F76, F75, F74, then F72 and F73. They touch different files, so they don't have to wait for each other. Every task of this version is done.
 
 ## Future version
 
@@ -111,6 +109,7 @@ Finished tasks, by ID and title. Their files are deleted once they are done (con
 - F72 — Fit/gap with must-haves and nice-to-haves in their own groups, without the keywords line
 - F73 — Order the sidebar's resumes by status
 - F75 — Order the experience from the most recent job to the oldest
+- F74 — Header links without icons
 
 ## Out of scope
 

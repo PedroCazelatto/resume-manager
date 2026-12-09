@@ -71,7 +71,7 @@ describe("renderResume", () => {
     expect(html).toBe("");
   });
 
-  it("gives the template each link's text and kind, and a comparison helper (F70)", () => {
+  it("gives the template each link's text (F70)", () => {
     const fixture = resumeFixture();
     const content = {
       ...fixture,
@@ -85,12 +85,13 @@ describe("renderResume", () => {
       },
     };
 
-    const html = renderResume(
-      template('{{#each contact.links}}[{{linkKind url}} {{linkText url}}{{#if (eq (linkKind url) "github")}} *{{/if}}]{{/each}}'),
-      { content, language: "en", inferences: [] },
-    );
+    const html = renderResume(template("{{#each contact.links}}[{{linkText url}}]{{/each}}"), {
+      content,
+      language: "en",
+      inferences: [],
+    });
 
-    expect(html).toBe("[linkedin linkedin.com/in/jane-doe][github github.com/jane-doe *][other jane-doe.example.com]");
+    expect(html).toBe("[linkedin.com/in/jane-doe][github.com/jane-doe][jane-doe.example.com]");
   });
 
   it("escapes a link's text (F70)", () => {
@@ -131,57 +132,41 @@ describe("renderResume", () => {
   });
 });
 
-describe("the Ireland template's header links (F70)", () => {
+describe("the Ireland template's header links (F70, F74)", () => {
   const parsed = parseTemplate("ireland", "templates/ireland.html", irelandHtml);
   if (!parsed.ok) throw new Error(parsed.error.problems.join("; "));
   const ireland = parsed.template;
 
-  // Each icon is a Phosphor icon, regular weight, told apart by the start of its path.
-  const ICONS: Record<string, string> = { "M216,24H40": "LinkedinLogo", "M208.31,75.68": "GithubLogo", "M240,88.23": "Link" };
-  const SVG = /<svg viewBox="0 0 256 256" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="([^"]+)"\/><\/svg>/g;
-
-  /** The header's line of links, each icon written as its name, e.g. `[GithubLogo]`. */
-  function linksLine(links: ResumeContent["contact"]["links"]): string | undefined {
+  function render(links: ResumeContent["contact"]["links"]): string {
     const fixture = resumeFixture();
-    const html = renderResume(ireland, {
+    return renderResume(ireland, {
       content: { ...fixture, contact: { ...fixture.contact, links } },
       language: "en",
       inferences: [],
     });
-    const header = /<header>[\s\S]*<\/header>/.exec(html)?.[0] ?? "";
-    const line = /<p><a [\s\S]*?<\/p>/.exec(header)?.[0];
-    return line?.replace(SVG, (_, d: string) => {
-      const icon = Object.entries(ICONS).find(([start]) => d.startsWith(start));
-      return `[${icon?.[1] ?? "unknown icon"}]`;
-    });
+  }
+
+  /** The header's line of links. */
+  function linksLine(links: ResumeContent["contact"]["links"]): string | undefined {
+    const header = /<header>[\s\S]*<\/header>/.exec(render(links))?.[0] ?? "";
+    return /<p><a [\s\S]*?<\/p>/.exec(header)?.[0];
   }
 
   const link = (url: string) => `<a href="${url}" target="_blank" rel="noopener noreferrer">`;
 
-  it("shows each link as a link, with its icon and its text without scheme, www. or trailing /", () => {
-    const line = linksLine([
+  it("shows each link as a link without an icon, its text without scheme, www. or trailing /", () => {
+    const links = [
       { label: "LinkedIn", url: "https://www.linkedin.com/in/jane-doe/" },
       { label: "GitHub", url: "https://github.com/jane-doe" },
       ...resumeFixture().contact.links,
-    ]);
+    ];
 
-    expect(line).toBe(
-      `<p>${link("https://www.linkedin.com/in/jane-doe/")}[LinkedinLogo]linkedin.com/in/jane-doe</a>` +
-        ` | ${link("https://github.com/jane-doe")}[GithubLogo]github.com/jane-doe</a>` +
-        ` | ${link("https://jane-doe.example.com")}[Link]jane-doe.example.com</a></p>`,
+    expect(linksLine(links)).toBe(
+      `<p>${link("https://www.linkedin.com/in/jane-doe/")}linkedin.com/in/jane-doe</a>` +
+        ` | ${link("https://github.com/jane-doe")}github.com/jane-doe</a>` +
+        ` | ${link("https://jane-doe.example.com")}jane-doe.example.com</a></p>`,
     );
-  });
-
-  it("picks the icon by the link's host, not its label", () => {
-    const line = linksLine([
-      { label: "LinkedIn", url: "https://notlinkedin.com/in/jane-doe" },
-      { label: "Code", url: "http://www.github.com/jane-doe" },
-    ]);
-
-    expect(line).toBe(
-      `<p>${link("https://notlinkedin.com/in/jane-doe")}[Link]notlinkedin.com/in/jane-doe</a>` +
-        ` | ${link("http://www.github.com/jane-doe")}[GithubLogo]github.com/jane-doe</a></p>`,
-    );
+    expect(render(links)).not.toMatch(/<svg/i);
   });
 
   it("escapes the link in its href and its text (Art. V.9)", () => {
@@ -189,7 +174,7 @@ describe("the Ireland template's header links (F70)", () => {
 
     expect(line).toBe(
       `<p>${link("https://example.com/?q&#x3D;&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;")}` +
-        "[Link]example.com/?q&#x3D;&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;</a></p>",
+        "example.com/?q&#x3D;&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;</a></p>",
     );
   });
 
