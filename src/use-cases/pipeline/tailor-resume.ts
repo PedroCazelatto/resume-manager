@@ -7,6 +7,7 @@ import type { Profile } from "../../domain/profile/profile";
 import { listsSkill } from "../../domain/profile/add-skill";
 import { isRejected, profileFilesForModel, rejectedSkills } from "../../domain/profile/rejected";
 import { buildTailorResumePrompt, tailorResumeSystem } from "../prompts/tailor-resume";
+import { experienceNewestFirst } from "../../domain/resume/order";
 import { resumeContentSchema, type ResumeContent, type ResumeFile } from "../../domain/resume/schema";
 import type { ResumeTemplate } from "../../domain/template/template";
 
@@ -101,7 +102,10 @@ export interface TailorResumeInput {
   signal?: AbortSignal;
 }
 
-/** Pipeline step 4: writes the resume content in English as a draft, with implied skills pending (F13, F16, F51, F54, F63). */
+/**
+ * Pipeline step 4: writes the resume content in English as a draft, with implied skills pending,
+ * and the experience from the most recent job to the oldest (F13, F16, F51, F54, F63, F75).
+ */
 export async function tailorResume({
   llm,
   profile,
@@ -166,5 +170,7 @@ export async function tailorResume({
     },
     ...content,
     skills,
+    // Most recent job first, whatever order the model wrote (F75).
+    experience: experienceNewestFirst(content.experience),
   };
 }

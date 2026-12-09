@@ -864,3 +864,63 @@ describe("the model's fix (F68)", () => {
     expect(memory.data("verification.md").data.fixes).toHaveLength(2);
   });
 });
+
+describe("the experience's order (F75)", () => {
+  const INITECH = "experience/2019-03-initech-software-developer.md";
+  // A fictional earlier job, added to the profile only for these tests (Art. III.5).
+  const withInitech = (): Profile => {
+    const result = assembleProfile([
+      ...sources,
+      { file: INITECH, source: "---\ncompany: Initech\nrole: Software Developer\nstart: 2019-03\nend: 2022-12\n---\n- Wrote the billing service.\n" },
+    ]);
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    return result.profile;
+  };
+  const initech = (start: string, end: string) => ({
+    role: "Software Developer",
+    company: "Initech",
+    start,
+    end,
+    bullets: ["Wrote the billing service."],
+    sources: [INITECH],
+  });
+  const companies = (data: Record<string, unknown>) => (data.experience as { company: string }[]).map((job) => job.company);
+
+  it("saves the model's experience from the most recent job to the oldest", async () => {
+    const reply = tailorReply();
+    reply.experience = [initech("2019-03", "2022-12"), ...reply.experience];
+    const { llm } = fakeLlm([analysisReply, reply, { unsupported: [] }]);
+    const { files, data } = memoryFiles();
+
+    await runApplication(input({ llm, files, profile: withInitech() }).run);
+
+    expect(companies(data("resume.md").data)).toEqual(["Acme", "Initech"]);
+    expect(data("resume.md").data).toMatchObject({ status: "ready" });
+  });
+
+  it("saves the experience in its new order when the fix changes a job's dates", async () => {
+    // The model got Initech's dates wrong, which put it first; the checks flag them.
+    const reply = tailorReply();
+    reply.experience = [...reply.experience, initech("2024-03", "present")];
+    const fixReply = {
+      fixes: { "experience[0]": { remove: false, value: { role: "Software Developer", company: "Initech", start: "2019-03", end: "2022-12" } } },
+    };
+    const { llm } = fakeLlm([analysisReply, reply, { unsupported: [] }, fixReply, { unsupported: [] }]);
+    const { files, data } = memoryFiles();
+    const { run, events } = input({ llm, files, profile: withInitech() });
+
+    await runApplication(run);
+
+    expect(steps(events)).toContain("fix:done");
+    expect(companies(data("resume.md").data)).toEqual(["Acme", "Initech"]);
+    expect(data("resume.md").data).toMatchObject({ status: "ready" });
+    // Each change keeps the place it had before the fix.
+    expect(data("verification.md").data).toMatchObject({
+      failures: [],
+      fixes: [
+        { where: "experience[0].start", before: "2024-03", after: "2019-03" },
+        { where: "experience[0].end", before: "present", after: "2022-12" },
+      ],
+    });
+  });
+});

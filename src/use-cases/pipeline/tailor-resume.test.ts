@@ -297,6 +297,19 @@ describe("tailorResume", () => {
     expect(skillClaims.map((claim) => claim.text)).toEqual(["TypeScript", "Kubernetes (Amazon EKS)"]);
   });
 
+  it("orders a reply's experience from the most recent job to the oldest, each job unchanged (F75)", async () => {
+    const oldestFirst = reply();
+    const acme = oldestFirst.experience[0];
+    // A fictional earlier job; it cites the one experience file the test profile has.
+    const initech = { ...acme, role: "Software Developer", company: "Initech", start: "2019-03", end: "2022-12", bullets: ["Wrote the billing service."] };
+    oldestFirst.experience = [initech, acme];
+    const { llm } = fakeLlm(oldestFirst);
+
+    const resume = await run(llm);
+
+    expect(resume.experience).toEqual([acme, initech]);
+  });
+
   it("rejects a reply citing a file that isn't in the profile", async () => {
     const bad = reply();
     bad.experience[0].sources = ["experience/2020-01-made-up.md"];

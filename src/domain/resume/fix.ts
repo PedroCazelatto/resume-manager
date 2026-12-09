@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { resumeClaims } from "../verification/claims";
 import type { Failure } from "../verification/schema";
+import { experienceNewestFirst } from "./order";
 import { EXTRA_TYPES, itemPath, place, SECTIONS, valueAt, type ItemList } from "./paths";
 import { resumeContentSchema, type ResumeContent, type ResumeFile } from "./schema";
 
@@ -132,7 +133,8 @@ const normalise = (skill: string) => skill.trim().toLowerCase();
  * verification are never touched (F68). The summary and sources lists can't be removed. Removed
  * lines and items leave their lists, a skills group left empty goes too, and a removed implied
  * skill leaves `inferences` (Art. II.3). Each failure's place that changed is one change, with
- * its text before and after.
+ * its text before and after, at its path before the fix. The experience is then ordered from the
+ * most recent job to the oldest (F75), which moves jobs without changing them.
  */
 export function applyFixes(
   resume: ResumeFile,
@@ -165,7 +167,10 @@ export function applyFixes(
     changes.push({ where, problem, before, ...(after === undefined ? {} : { after }) });
   }
 
-  return { resume: removeAll(edited, removed), changes };
+  const fixed = removeAll(edited, removed);
+  // A corrected date may move a job: the experience goes most recent job first again (F75).
+  fixed.experience = experienceNewestFirst(fixed.experience);
+  return { resume: fixed, changes };
 }
 
 function setValue(resume: ResumeFile, target: FixTarget, value: NonNullable<FixAnswer["value"]>): void {

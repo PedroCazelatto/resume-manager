@@ -174,6 +174,17 @@ describe("application actions", () => {
       });
     });
 
+    it("keeps the experience in the order the user gave it (F75)", async () => {
+      await application();
+      const acme = content().experience[0];
+      const initech = { role: "Software Developer", company: "Initech", start: "2019-03", end: "2022-12", bullets: [], sources: [INITECH] };
+      const edited = { ...content(), experience: [initech, acme] };
+
+      expect(await saveResume(id, contentYaml(edited))).toEqual({ ok: true });
+
+      expect((await read("resume.md")).experience).toEqual([initech, acme]);
+    });
+
     it("starts verification.md when the run never verified the resume", async () => {
       await application({ verification: null });
 

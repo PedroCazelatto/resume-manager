@@ -223,6 +223,27 @@ describe("applyFixes (F68)", () => {
     expect(changes).toEqual([]);
   });
 
+  it("orders the experience again when a fix changes a job's dates, recording the change at its path before the fix (F75)", () => {
+    const input = resume();
+    const initech = {
+      role: "Software Developer",
+      company: "Initech",
+      start: "2019-03",
+      end: "2022-12",
+      bullets: ["Wrote the billing service."],
+      sources: ["experience/2019-03-initech-software-developer.md"],
+    };
+    input.experience.push(initech);
+
+    const { resume: fixed, changes } = fix([failure("experience[1].start", { check: "deterministic" })], {
+      "experience[1]": { remove: false, value: { role: "Software Developer", company: "Initech", start: "2024-03", end: "present" } },
+    }, input);
+
+    // Both are current jobs now, so the one that started later comes first; only its dates changed.
+    expect(fixed.experience).toEqual([{ ...initech, start: "2024-03", end: "present" }, input.experience[0]]);
+    expect(changes).toEqual([{ where: "experience[1].start", problem: "Problem at experience[1].start.", before: "2019-03", after: "2024-03" }]);
+  });
+
   it("leaves the resume it was given unchanged", () => {
     const input = resume();
     const copy = structuredClone(input);
