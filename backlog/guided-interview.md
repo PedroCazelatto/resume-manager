@@ -41,3 +41,4 @@ Writing a complete profile is a lot of work, and people forget what they did.
 
 - Decided 2026-11-15: one item at a time, not a whole-profile conversation.
 - Decided 2026-11-15: every turn follows `OLLAMA_THINK`; no faster setting for questions.
+- Decided 2026-12-09 (the user): F05 (Edit profile files in the app) and F08 (Guided interview that fills the profile) become in-app profile editing with a chat interview with the model. They are planned together, in a session of their own, but each is still implemented as its own task.

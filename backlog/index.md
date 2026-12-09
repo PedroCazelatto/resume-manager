@@ -22,16 +22,28 @@ Added 2026-12-05 (the user), built after constitution 16.0.0 is committed: F63 a
 
 Added 2026-12-07 (the user), from testing the app: problems to fix, each with a priority in its header. P1 is a wrong resume or a blocked PDF, P2 resume quality and the verification work the model should do, P3 the page's layout. They are built one at a time in this order, because F66, F67, F68 and F71 share the resume page and the Verification card. F66, F67 and F68 rely on constitution 17.0.0, committed 2026-12-07. F69 (Say each availability once, without reasons) was merged into F65 the same day. Every task of this version is done.
 
+Added 2026-12-09 (the user), from testing the app, with the priorities in their headers (the user made F75 P1). They are built in priority order: F76, F75, F74, then F72 and F73. They touch different files, so they don't have to wait for each other.
+
+- [same-meaning-passes-verification.md](same-meaning-passes-verification.md) — Verification accepts the same meaning in other words, and the fix keeps true lines (F76, P1)
+- [experience-newest-first.md](experience-newest-first.md) — Order the experience from the most recent job to the oldest (F75, P1)
+- [header-links-without-icons.md](header-links-without-icons.md) — Header links without icons (F74, P2)
+- [fit-gap-groups.md](fit-gap-groups.md) — Fit/gap with must-haves and nice-to-haves in their own groups, without the keywords line (F72, P3)
+- [sidebar-order-by-status.md](sidebar-order-by-status.md) — Order the sidebar's resumes by status (F73, P3)
+
 ## Future version
+
+Added 2026-12-09 (the user): F77 needs planning in a session of its own before it can be built, and so do F05 and F08, planned together but built as separate tasks.
+
+- [fill-application-forms.md](fill-application-forms.md) — Fill job application forms through the browser extension (F77, to be planned)
 
 - [browser-extension.md](browser-extension.md) — Read Indeed links through a browser extension (F45)
 - [edit-before-restart.md](edit-before-restart.md) — Edit the posting or add a note before starting a run again (F52)
 - [runs-list-push.md](runs-list-push.md) — Push the Runs list from the server instead of polling it (F53)
 
 - [create-and-rename-profiles.md](create-and-rename-profiles.md) — Create and rename profiles in the app (F04)
-- [profile-editor.md](profile-editor.md) — Edit profile files in the app (F05)
+- [profile-editor.md](profile-editor.md) — Edit profile files in the app (F05, to be planned with F08)
 - [cv-import.md](cv-import.md) — Import an existing CV (F06)
-- [guided-interview.md](guided-interview.md) — Guided interview that fills the profile (F08)
+- [guided-interview.md](guided-interview.md) — Guided interview that fills the profile (F08, to be planned with F05)
 - [one-click-pdf.md](one-click-pdf.md) — One-click PDF (F23)
 - [regenerate-application.md](regenerate-application.md) — Regenerate the resume with a change request (F27)
 - [debug-logging.md](debug-logging.md) — Opt-in debug logging (F31)

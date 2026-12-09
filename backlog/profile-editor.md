@@ -41,3 +41,4 @@ Profile files are edited in an external editor.
 ## Decisions
 
 - Decided 2026-11-15: edit, add and delete.
+- Decided 2026-12-09 (the user): F05 (Edit profile files in the app) and F08 (Guided interview that fills the profile) become in-app profile editing with a chat interview with the model. They are planned together, in a session of their own, but each is still implemented as its own task.
