@@ -199,14 +199,17 @@ function time(iso: string | undefined): number | null {
 }
 
 /**
- * The list of a profile's resumes (F55), newest first. `runs` are the profile's runs as the
- * registry orders them (`runsOf`: the running one, the waiting ones in order, the fetch queue in
- * fetch order, then the ended ones, latest first), without the archived ones.
+ * The list of a profile's resumes (F55), grouped by state (F73): running or fetching the posting,
+ * waiting or waiting to fetch, needs the posting's text, failed, has problems, draft, ready, then
+ * cancelled. `runs` are the profile's runs as the registry orders them (`runsOf`: the running
+ * one, the waiting ones in order, the fetch queue in fetch order, then the ended ones, latest
+ * first), without the archived ones.
  *
- * The cards without a date (`fetched_at`: links waiting or being fetched, failed fetches, Indeed
- * links still without their text) come first: those with a run in memory, newest added first
- * (the fetch queue's last link first, then the other runs in the registry's order), then those
- * without one, by key. Then the others, newest `fetched_at` first, by key when two are equal.
+ * Within a state, the cards without a date (`fetched_at`: links waiting or being fetched, failed
+ * fetches, Indeed links still without their text) come first: those with a run in memory, newest
+ * added first (the fetch queue's last link first, then the other runs in the registry's order),
+ * then those without one, by key. Then the others, newest `fetched_at` first, by key when two are
+ * equal.
  */
 export function resumeList(applications: readonly ApplicationSummary[], runs: readonly HomeRun[]): ResumeCard[] {
   const keyOf = (run: HomeRun) => run.applicationId ?? run.runId;
@@ -222,7 +225,26 @@ export function resumeList(applications: readonly ApplicationSummary[], runs: re
 
 type Sorted = { card: ResumeCard; run?: HomeRun };
 
+/** Where each state's cards sit in the list (F73), lowest first; states with the same rank share a group. */
+const STATE_RANK: Record<CardState, number> = {
+  running: 0,
+  "fetching the posting": 0,
+  waiting: 1,
+  "waiting to fetch": 1,
+  "needs the posting's text": 2,
+  failed: 3,
+  "has problems": 4,
+  draft: 5,
+  ready: 6,
+  cancelled: 7,
+};
+
 function compare(a: Sorted, b: Sorted, position: ReadonlyMap<string, number>): number {
+  return STATE_RANK[a.card.state] - STATE_RANK[b.card.state] || compareWithinState(a, b, position);
+}
+
+/** The order within one state: undated cards first, then newest `fetched_at` first. */
+function compareWithinState(a: Sorted, b: Sorted, position: ReadonlyMap<string, number>): number {
   const [x, y] = [time(a.card.date), time(b.card.date)];
   if (x === null && y === null) {
     const [ra, rb] = [undatedRank(a, position), undatedRank(b, position)];

@@ -194,24 +194,77 @@ describe("resumeList (F55)", () => {
   });
 
   describe("order", () => {
-    it("puts undated cards first, the fetch queue newest added first, then the dated ones newest first", () => {
+    it("groups the cards by state: running, waiting, needs the text, failed, has problems, draft, ready, cancelled (F73)", () => {
+      // Older first in the input, so that only the state can put them in this order.
+      const date = (day: number) => `2026-11-${String(day).padStart(2, "0")}T10:00:00Z`;
+      const cards = resumeList(
+        [
+          app("cancelled", { date: date(1) }),
+          finishedApp("ready", { date: date(2) }),
+          finishedApp("draft", { resumeStatus: "draft", date: date(3) }),
+          finishedApp("has-problems", { problems: [PROBLEM("has-problems", "resume.md")], date: date(4) }),
+          app("failed", { date: date(5) }),
+          app("needs-text", { hasText: false }),
+          app("waiting", { date: date(7) }),
+          app("running", { date: date(8) }),
+        ],
+        [
+          run("r-running", { applicationId: "running", status: "running", stop: "cancel" }),
+          waiting("r-waiting", { applicationId: "waiting" }),
+          run("r-needs-text", { applicationId: "needs-text", status: "failed", fetchFailed: true }),
+          run("r-failed", { applicationId: "failed", status: "failed" }),
+        ],
+      );
+
+      expect(cards.map((c) => c.state)).toEqual(["running", "waiting", "needs the posting's text", "failed", "has problems", "draft", "ready", "cancelled"]);
+      expect(keys(cards)).toEqual(["running", "waiting", "needs-text", "failed", "has-problems", "draft", "ready", "cancelled"]);
+    });
+
+    it("puts fetching the posting with running, and waiting to fetch with waiting (F73)", () => {
+      const cards = resumeList(
+        [app("cancelled"), app("waiting", { date: "2026-11-21T10:00:00Z" })],
+        [waiting("r-waiting", { applicationId: "waiting" }), fetching("r-queued"), fetching("r-fetching", { steps: [{ step: "fetch", status: "running" }] })],
+      );
+
+      expect(cards.map((c) => [c.key, c.state])).toEqual([
+        ["r-fetching", "fetching the posting"],
+        ["r-queued", "waiting to fetch"],
+        ["waiting", "waiting"],
+        ["cancelled", "cancelled"],
+      ]);
+    });
+
+    it("orders two drafts newest first", () => {
+      const cards = resumeList(
+        [finishedApp("old", { resumeStatus: "draft", date: "2026-11-10T10:00:00Z" }), finishedApp("new", { resumeStatus: "draft", date: "2026-11-21T10:00:00Z" })],
+        [],
+      );
+
+      expect(keys(cards)).toEqual(["new", "old"]);
+    });
+
+    it("keeps today's order within a state: a waiting run without a date before one with a date", () => {
+      const cards = resumeList(
+        [app("dated", { date: "2026-11-21T10:00:00Z" })],
+        [waiting("r-dated", { applicationId: "dated" }), waiting("r-undated")],
+      );
+
+      expect(keys(cards)).toEqual(["r-undated", "dated"]);
+    });
+
+    it("within a state, puts undated cards first, the fetch queue newest added first, then the dated ones newest first", () => {
       const cards = resumeList(
         [
           finishedApp("old", { date: "2026-11-10T10:00:00Z" }),
           finishedApp("new", { date: "2026-11-21T10:00:00Z" }),
-          app("failed-fetch", { hasText: false }),
-          app("after-restart", { hasText: false }),
-          finishedApp("undated-b"),
+          finishedApp("undated"),
+          app("after-restart-b"),
+          app("after-restart-a"),
         ],
-        [
-          waiting("r-wait", { applicationId: "new" }),
-          fetching("r-first"),
-          fetching("r-second"),
-          run("r-failed", { applicationId: "failed-fetch", status: "failed", fetchFailed: true }),
-        ],
+        [fetching("r-first"), fetching("r-second")],
       );
 
-      expect(keys(cards)).toEqual(["r-second", "r-first", "failed-fetch", "after-restart", "undated-b", "new", "old"]);
+      expect(keys(cards)).toEqual(["r-second", "r-first", "undated", "new", "old", "after-restart-a", "after-restart-b"]);
     });
 
     it("orders cards with the same date by key", () => {
