@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Resume Manager",
+  "version": "0.1.0",
+  "description": "Starts a tailored resume from the job page you're on, with Resume Manager running on your computer.",
+  "minimum_chrome_version": "116",
+  "permissions": ["sidePanel", "scripting", "storage", "tabs"],
+  "host_permissions": ["http://localhost/*", "http://127.0.0.1/*"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "background": { "service_worker": "service-worker.js" },
+  "side_panel": { "default_path": "side-panel.html" },
+  "action": { "default_title": "Open Resume Manager" }
+}

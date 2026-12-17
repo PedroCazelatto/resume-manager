@@ -11,7 +11,13 @@ Applying for a job means filling its application form by hand: the same name, co
 
 In the user's words (2026-12-16): "I need a Chrome extension to make the model read the web page that I'm in and fill all the inputs for an application. At first, it doesn't need to click on any buttons, but this will be a sub-feature after the input filling works. It always need to follow all the information on my profile."
 
-F45 (Start a resume from the job page you're on, through a browser extension, `backlog/browser-extension.md`) builds the extension, its side panel, the reading of the page, and the model's decision of what kind of page it is. This task adds what happens when the model says the page is an application form.
+F45 (Start a resume from the job page you're on, through a browser extension) built the extension, its side panel, the reading of the page, and the model's decision of what kind of page it is (decision 52). This task adds what happens when the model says the page is an application form. What F45 left for it:
+
+- `extension/side-panel.js` shows "This page is an application form. Filling forms isn't available yet." (`answerMessage` in `extension/panel-logic.js`) when the app answers `{ kind: "form" }`: that is where filling starts.
+- `extension/page.js` `read()` returns the fields as `PageField`s (`src/domain/page/schemas.ts`: `id`, `kind`, `inputType`, `label`, `help`, `required`, `options`, `filled`) and marks each element with `data-resume-manager-field="<id>"`; a radio group's buttons all carry the group's `id`, in the order of its `options`. It reads the top frame only.
+- `src/use-cases/extension/act-on-page.ts` asks the model for the page's kind (`readPageKind`) and answers `{ kind: "form" }` without filling.
+- `src/app/api/extension/` holds the routes, with the header rule in `src/app/extension.ts`.
+- `extensionLlmClient` in `src/composition/llm.ts` is the model whose calls go ahead of the queue (the gate in `src/use-cases/model-gate.ts`).
 
 ## Behaviour
 

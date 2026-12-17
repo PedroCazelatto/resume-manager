@@ -1,0 +1,115 @@
+/* The side panel (F45). System fonts only: nothing is loaded from the network (Art. III.2). */
+:root {
+  color-scheme: light dark;
+  --text: #18181b;
+  --muted: #52525b;
+  --line: #e4e4e7;
+  --surface: #ffffff;
+  --accent: #18181b;
+  --accent-text: #fafafa;
+  --done: #15803d;
+  --problem: #b91c1c;
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #fafafa;
+    --muted: #a1a1aa;
+    --line: #3f3f46;
+    --surface: #18181b;
+    --accent: #fafafa;
+    --accent-text: #18181b;
+    --done: #4ade80;
+    --problem: #f87171;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--text);
+}
+
+main {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 16px;
+}
+
+p {
+  margin: 0;
+}
+
+.status {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+}
+
+button {
+  font: inherit;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  padding: 6px 12px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+#use-page {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+  padding: 8px 12px;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.result {
+  display: grid;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 12px;
+}
+
+.done {
+  color: var(--done);
+}
+
+.problem {
+  color: var(--problem);
+}
+
+.note {
+  color: var(--muted);
+}
+
+.address summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.address form {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.address input {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+}
