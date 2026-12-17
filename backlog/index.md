@@ -28,7 +28,10 @@ Added 2026-12-09 (the user), from testing the app, with the priorities in their 
 
 Added 2026-12-09 (the user): F77 needs planning in a session of its own before it can be built, and so do F05 and F08, planned together but built as separate tasks.
 
+Added 2026-12-16 (the user): F77 fills inputs only; clicking the form's buttons is F78, planned once input filling works.
+
 - [fill-application-forms.md](fill-application-forms.md) — Fill job application forms through the browser extension (F77, to be planned)
+- [click-form-buttons.md](click-form-buttons.md) — Click an application form's buttons through the browser extension (F78, to be planned after F77 works)
 
 - [browser-extension.md](browser-extension.md) — Read Indeed links through a browser extension (F45)
 - [edit-before-restart.md](edit-before-restart.md) — Edit the posting or add a note before starting a run again (F52)
