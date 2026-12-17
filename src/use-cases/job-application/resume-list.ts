@@ -5,8 +5,9 @@ import type { ProfileRepository } from "@/ports/profile-repository";
 import type { RunRegistry, RunSummary, SkillRunSummary } from "@/use-cases/runs/registry";
 
 // The sidebar's list of resumes (F55), read for the given profile only (Art. III.7): its
-// applications' files through ProfileRepository, and its runs in memory. `GET /api/runs` answers
-// it every time the list refreshes, and a resume's page reads its own card from it first.
+// applications' files through ProfileRepository, and its runs in memory. The open pages get it
+// over their WebSocket each time it changes (F53), `GET /api/runs` answers it once, and a resume's
+// page reads its own card from it first.
 
 /**
  * What the list shows: the profile's runs, which the notifications follow (F38), and its cards;

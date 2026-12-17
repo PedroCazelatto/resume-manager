@@ -184,10 +184,19 @@ export function createRunRegistry(
 ) {
   let runs: AppRun[] = [];
   const followers = new Map<string, Set<RunFollower>>();
+  /** Told after every change of the runs, so the lists can be pushed (F53). */
+  const watchers = new Set<() => void>();
   /** The running run and what cancels it (F32). */
   let active: { runId: string; cancel: AbortController } | null = null;
   /** The run whose posting is being fetched and what stops the fetch (F10). */
   let fetching: { runId: string; cancel: AbortController } | null = null;
+
+  /** Every change of the runs goes through here, so the watchers hear of it (F53). */
+  function setRuns(next: AppRun[]) {
+    if (next === runs) return;
+    runs = next;
+    for (const watcher of watchers) watcher();
+  }
 
   /** Sends a run's latest event to everyone following it. */
   function publish(runId: string) {
@@ -197,7 +206,7 @@ export function createRunRegistry(
 
   /** Notes when a run ended, so a step it was in stops there (F59), and tells its followers. */
   function ended(runId: string) {
-    runs = recordEvent(runs, runId, { type: "ended", at: now() });
+    setRuns(recordEvent(runs, runId, { type: "ended", at: now() }));
     publish(runId);
   }
 
@@ -210,7 +219,7 @@ export function createRunRegistry(
   async function work() {
     for (let run = nextRun(runs); run; run = nextRun(runs)) {
       const { runId } = run;
-      runs = startRun(runs, runId, now());
+      setRuns(startRun(runs, runId, now()));
       publish(runId);
       const cancel = new AbortController();
       active = { runId, cancel };
@@ -220,7 +229,7 @@ export function createRunRegistry(
           run,
           (event) => {
             // A step is timed from when it is recorded here (F59).
-            runs = recordEvent(runs, runId, event.type === "step" ? { ...event, at: now() } : event);
+            setRuns(recordEvent(runs, runId, event.type === "step" ? { ...event, at: now() } : event));
             publish(runId);
           },
           cancel.signal,
@@ -233,7 +242,7 @@ export function createRunRegistry(
       // to its end is finished.
       const cancelled = error !== null && cancel.signal.aborted;
       ended(runId);
-      runs = cancelled ? cancelRun(runs, runId) : finishRun(runs, runId, error);
+      setRuns(cancelled ? cancelRun(runs, runId) : finishRun(runs, runId, error));
       if (error !== null) publish(runId);
       close(runId);
     }
@@ -252,7 +261,7 @@ export function createRunRegistry(
       const { runId, profile, input } = run;
       const cancel = new AbortController();
       fetching = { runId, cancel };
-      runs = startFetch(runs, runId, now());
+      setRuns(startFetch(runs, runId, now()));
       publish(runId);
       const link = linkToFetch(input.start) ?? "";
       const removed = () => !runs.some((other) => other.runId === runId);
@@ -263,7 +272,7 @@ export function createRunRegistry(
       try {
         if (folders && run.applicationId === undefined) {
           made = await folders.create(profile, link);
-          if (!removed()) runs = madeApplication(runs, runId, made);
+          if (!removed()) setRuns(madeApplication(runs, runId, made));
         }
         if (!removed()) read = fetchedStart(await fetchOne(link, cancel.signal));
         const applicationId = made ?? run.applicationId;
@@ -282,11 +291,11 @@ export function createRunRegistry(
       }
       if (failure !== null || read === null || "error" in read) {
         ended(runId);
-        runs = failFetch(runs, runId, failure ?? (read && "error" in read ? read.error : FOLDER_FAILED));
+        setRuns(failFetch(runs, runId, failure ?? (read && "error" in read ? read.error : FOLDER_FAILED)));
         publish(runId);
         close(runId);
       } else {
-        runs = fetchDone(runs, runId, { ...input, start: read.start }, now());
+        setRuns(fetchDone(runs, runId, { ...input, start: read.start }, now()));
         publish(runId);
         void work();
       }
@@ -314,15 +323,15 @@ export function createRunRegistry(
     const applicationId = input.applicationId ?? ("id" in input.start ? input.start.id : undefined);
     const run = { runId, profile, kind, input, ...(applicationId === undefined ? {} : { applicationId }) };
     if (link !== null && isIndeedLink(link)) {
-      runs = addNotFetched(runs, run, INDEED_BLOCKED);
+      setRuns(addNotFetched(runs, run, INDEED_BLOCKED));
       return runId;
     }
     if (link !== null) {
-      runs = enqueueFetch(runs, run);
+      setRuns(enqueueFetch(runs, run));
       void fetchWork();
       return runId;
     }
-    runs = enqueue(runs, run);
+    setRuns(enqueue(runs, run));
     void work();
     return runId;
   }
@@ -381,7 +390,7 @@ export function createRunRegistry(
       if (!findRun(runs, profile, runId)) return "unknown";
       const result = pasteText(runs, profile, runId, { start, ...(applicationId === undefined ? {} : { applicationId }) });
       if (!result.pasted) return "refused";
-      runs = applicationId === undefined ? result.runs : madeApplication(result.runs, runId, applicationId);
+      setRuns(applicationId === undefined ? result.runs : madeApplication(result.runs, runId, applicationId));
       void work();
       return "queued";
     },
@@ -412,7 +421,7 @@ export function createRunRegistry(
       if (!run || run.kind !== "skill") return "unknown";
       if (run.status !== "failed" || run.triedAgainAs !== undefined) return "refused";
       const again = add(profile, "skill", run.input);
-      runs = triedAgain(runs, runId, again);
+      setRuns(triedAgain(runs, runId, again));
       return { runId: again };
     },
 
@@ -450,12 +459,12 @@ export function createRunRegistry(
 
     /** Archives a row of this profile at `at`, an ISO timestamp: its runs that ended leave the list (F48). */
     archive(profile: string, target: ArchiveTarget, at: string): void {
-      runs = archiveRuns(runs, profile, target, at);
+      setRuns(archiveRuns(runs, profile, target, at));
     },
 
     /** Restores a row of this profile: an unfinished run comes back as cancelled, a finished one as it was (F48). */
     restore(profile: string, target: ArchiveTarget): void {
-      runs = restoreRuns(runs, profile, target);
+      setRuns(restoreRuns(runs, profile, target));
     },
 
     /**
@@ -464,13 +473,15 @@ export function createRunRegistry(
      */
     renamed(profile: string, from: string, to: string): void {
       const rename = (id: string | undefined) => (id === from ? to : id);
-      runs = moveApplication(runs, profile, from, to).map((run) => {
-        if (run.applicationId !== to) return run;
-        const { start, applicationId } = run.input;
-        const input: RunRequest = { ...run.input, start: "id" in start ? { id: rename(start.id)! } : start };
-        if (applicationId !== undefined) input.applicationId = rename(applicationId);
-        return { ...run, input };
-      });
+      setRuns(
+        moveApplication(runs, profile, from, to).map((run) => {
+          if (run.applicationId !== to) return run;
+          const { start, applicationId } = run.input;
+          const input: RunRequest = { ...run.input, start: "id" in start ? { id: rename(start.id)! } : start };
+          if (applicationId !== undefined) input.applicationId = rename(applicationId);
+          return { ...run, input };
+        }),
+      );
     },
 
     /**
@@ -478,7 +489,7 @@ export function createRunRegistry(
      * (F26): its runs leave the list.
      */
     forget(profile: string, applicationId: string): void {
-      runs = forgetApplication(runs, profile, applicationId);
+      setRuns(forgetApplication(runs, profile, applicationId));
     },
 
     /**
@@ -495,8 +506,18 @@ export function createRunRegistry(
       // again into it, any other run continues it from its job.md (F50).
       const input = run.applicationId === undefined ? run.input : { ...run.input, applicationId: run.applicationId };
       const again = add(profile, "new", input);
-      runs = triedAgain(runs, runId, again);
+      setRuns(triedAgain(runs, runId, again));
       return { runId: again };
+    },
+
+    /**
+     * Calls `watcher` after every change of the runs, of any profile, from now on: a run queued,
+     * started, a step, an event, an end, … The watcher reads what it needs (`list`, `skillRuns`)
+     * and decides whether that changed (F53). Returns how to stop watching.
+     */
+    watch(watcher: () => void): () => void {
+      watchers.add(watcher);
+      return () => watchers.delete(watcher);
     },
 
     /**
@@ -535,26 +556,26 @@ export function createRunRegistry(
         return "cancelling";
       }
       if (run.status === "queued") {
-        runs = cancelRun(runs, runId);
+        setRuns(cancelRun(runs, runId));
         publish(runId);
         close(runId);
         return "cancelled";
       }
       const notFetched = cancelNotFetched(runs, profile, runId);
       if (notFetched.cancelled) {
-        runs = notFetched.runs;
+        setRuns(notFetched.runs);
         return "cancelled";
       }
       // An archived row without an application that never finished, deleted once confirmed (F26).
       const discarded = discardRun(runs, profile, runId);
       if (discarded.discarded) {
-        runs = discarded.runs;
+        setRuns(discarded.runs);
         return "removed";
       }
       const result = removeLink(runs, profile, runId);
       if (!result.removed) return "ended";
       if (fetching?.runId === runId) fetching.cancel.abort();
-      runs = result.runs;
+      setRuns(result.runs);
       for (const follower of followers.get(runId) ?? []) follower.event({ type: "removed" });
       close(runId);
       return "removed";

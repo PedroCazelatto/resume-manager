@@ -5,6 +5,8 @@ import { profileRepository } from "@/composition/profiles";
 import { DEFAULT_TEMPLATE, templateRepository } from "@/composition/templates";
 import { createArchiveOperations } from "@/use-cases/job-application/archive";
 import { createReadHome } from "@/use-cases/job-application/resume-list";
+import { createWatchHome } from "@/use-cases/job-application/watch-home";
+import { onFilesChanged } from "@/composition/changes";
 import { createUpdateOperations } from "@/use-cases/job-application/update";
 import { createImpliedSkills } from "@/use-cases/profile/implied-skills";
 import { createExecuteRun } from "@/use-cases/runs/execute";
@@ -37,4 +39,6 @@ export const runOperations = createRunOperations({ profiles: profileRepository, 
 export const archiveOperations = createArchiveOperations({ profiles: profileRepository, registry: runRegistry, now });
 export const updateOperations = createUpdateOperations({ profiles: profileRepository, registry: runRegistry, newId: randomUUID });
 export const readHome = createReadHome({ profiles: profileRepository, registry: runRegistry });
+/** Pushes a profile's list to the open pages each time it changes (F53). */
+export const watchHome = createWatchHome({ readHome, registry: runRegistry, onFilesChanged });
 export const impliedSkills = createImpliedSkills({ profiles: profileRepository, registry: runRegistry });

@@ -3,10 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Home, SkillRunSummary } from "@/app/home";
 import type { ResumeCard } from "@/domain/job-application/resume-list";
+import { reconnect, subscribeHome } from "@/components/live";
 import { tellEndedRuns } from "@/components/run-notifications";
-import { RUNS_CHANGED } from "@/components/use-run";
-
-const REFRESH_MS = 2000;
 
 /** Tells the list that the selected profile changed, so it empties at once (Art. III.7). */
 export const PROFILE_CHANGED = "profile-changed";
@@ -23,48 +21,51 @@ interface ResumeListState {
 const ResumeListContext = createContext<ResumeListState>({ list: null, skills: [], refresh: async () => {} });
 
 /**
- * Keeps the selected profile's list of resumes for the sidebar and the main screen (F55). It
- * reads `GET /api/runs` every 2 seconds on every page, and at once when this tab queues or
- * cancels something; every refresh tells about the runs that ended (F38).
+ * Keeps the selected profile's list of resumes for the sidebar and the main screen (F55). The
+ * server pushes it over the tab's WebSocket each time it changes, so nothing polls (F53); an
+ * action of this tab may also read it once with `refresh`. Every list tells about the runs that
+ * ended (F38).
  */
 export function ResumeListProvider({ children }: { children: ReactNode }) {
   const [list, setList] = useState<ResumeCard[] | null>(null);
   const [skills, setSkills] = useState<SkillRunSummary[]>([]);
 
+  /** Shows a list read for the selected profile, and tells about the runs that ended since the last one (F38). */
+  const show = useCallback((home: Home | "no-profile") => {
+    // No profile chosen yet: nothing to list.
+    if (home === "no-profile") {
+      setList([]);
+      setSkills([]);
+      return;
+    }
+    setList(home.list);
+    setSkills(home.skills);
+    tellEndedRuns(home.runs);
+  }, []);
+
   const refresh = useCallback(async () => {
     const response = await fetch("/api/runs").catch(() => null);
     if (!response?.ok) {
       // No profile chosen yet, or the app is unreachable: nothing to list.
-      if (response?.status === 400) {
-        setList([]);
-        setSkills([]);
-      }
+      if (response?.status === 400) show("no-profile");
       return;
     }
-    const next = (await response.json()) as Home;
-    setList(next.list);
-    setSkills(next.skills);
-    // A run that ended since this tab saw it waiting or running is told about (F38).
-    tellEndedRuns(next.runs);
-  }, []);
+    show((await response.json()) as Home);
+  }, [show]);
 
   useEffect(() => {
-    const first = setTimeout(refresh, 0);
-    const timer = setInterval(refresh, REFRESH_MS);
+    const stop = subscribeHome(show);
     const changedProfile = () => {
       setList(null);
       setSkills([]);
-      void refresh();
+      reconnect();
     };
-    window.addEventListener(RUNS_CHANGED, refresh);
     window.addEventListener(PROFILE_CHANGED, changedProfile);
     return () => {
-      clearTimeout(first);
-      clearInterval(timer);
-      window.removeEventListener(RUNS_CHANGED, refresh);
+      stop();
       window.removeEventListener(PROFILE_CHANGED, changedProfile);
     };
-  }, [refresh]);
+  }, [show]);
 
   return <ResumeListContext.Provider value={{ list, skills, refresh }}>{children}</ResumeListContext.Provider>;
 }

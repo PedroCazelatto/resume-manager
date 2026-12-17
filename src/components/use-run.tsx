@@ -4,9 +4,10 @@ import { useCallback, useRef, useState, type ReactNode } from "react";
 import type { RunEvent, RunStep } from "@/domain/run/events";
 import type { SkippedLine } from "@/domain/posting/known-links";
 import type { FileError } from "@/domain/shared/markdown/validate";
-import type { QueueEvent, RunKind, RunStepState } from "@/domain/run/queue";
+import type { RunKind, RunStepState } from "@/domain/run/queue";
 import { endSteps, stepEvent, stepSeconds, totalSeconds } from "@/domain/run/timing";
 import { Icon } from "@/components/icon";
+import { LOST_CONNECTION, runEvents } from "@/components/live";
 import { askToNotify, tellRunEnded, watchRun } from "@/components/run-notifications";
 import { Button } from "@/components/ui/button";
 import { useNow } from "@/components/use-now";
@@ -71,9 +72,6 @@ interface FollowOptions {
   signal?: AbortSignal;
 }
 
-/** Tells the Runs list that a run was queued or cancelled, so it doesn't wait for its next refresh. */
-export const RUNS_CHANGED = "runs-changed";
-
 /** Queues a run through a run endpoint (F42). Starting a run is when the notification permission is asked (F38). */
 export async function enqueueRun(url: string, body: Record<string, string>): Promise<{ runId: string } | { error: string }> {
   const reply = await enqueueRuns(url, body);
@@ -109,7 +107,6 @@ export async function enqueueRuns(
       return { error: reply?.error ?? `The server answered ${response.status}.` };
     }
     runIds.forEach(watchRun);
-    window.dispatchEvent(new Event(RUNS_CHANGED));
     return { runIds, skipped, problems: reply?.problems ?? [] };
   } catch {
     return { error: "Can't reach the app." };
@@ -148,14 +145,20 @@ export function useRun(): Run {
     let finished: string | null = null;
     let failed = false;
     let job: { company?: string; title?: string } = {};
+    // The socket opened again after a drop: the run's events are replayed from the start (F53).
+    const restart = () => {
+      finished = null;
+      failed = false;
+      job = {};
+      setWaiting(false);
+      setSteps([]);
+      setProgress(null);
+      setWarnings({});
+      setError(null);
+      setCancelled(false);
+    };
     try {
-      const response = await fetch(`/api/runs/${runId}/events`, { signal: options.signal });
-      if (!response.ok || !response.body) {
-        const reply = (await response.json().catch(() => null)) as { error?: string } | null;
-        setError(reply?.error ?? `The server answered ${response.status}.`);
-        return null;
-      }
-      for await (const event of readEvents(response.body)) {
+      for await (const event of runEvents(runId, { signal: options.signal, restart })) {
         if (event.type === "waiting") {
           setWaiting(true);
         } else if (event.type === "started") {
@@ -185,9 +188,9 @@ export function useRun(): Run {
       }
       // A cancelled run, or a lost connection, is not told about (F38).
       if (finished !== null || failed) tellRunEnded(runId, { kind: options.kind, status: failed ? "failed" : "done", ...job });
-    } catch {
+    } catch (thrown) {
       // Not an error when the page itself stopped following.
-      if (!options.signal?.aborted) setError("Lost the connection to the app while the run was in progress.");
+      if (!options.signal?.aborted) setError(thrown instanceof Error ? thrown.message : LOST_CONNECTION);
     } finally {
       if (follows.current === mine) {
         setRunning(false);
@@ -219,7 +222,6 @@ export function useRun(): Run {
     void fetch(`/api/runs/${followedId}`, { method: "DELETE" })
       .then((response) => {
         if (!response.ok) setCancelling(false);
-        window.dispatchEvent(new Event(RUNS_CHANGED));
       })
       .catch(() => setCancelling(false));
   }
@@ -338,19 +340,4 @@ export function RunProgress({ run, cancellable = false }: { run: Run; cancellabl
       {run.cancelled && <p className="text-muted-foreground">This run was cancelled. The finished steps stay saved.</p>}
     </div>
   );
-}
-
-/** Reads newline-delimited JSON events from the response body. */
-async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<QueueEvent> {
-  const reader = body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split("\n");
-    buffer = lines.pop() ?? "";
-    for (const line of lines) if (line.trim()) yield JSON.parse(line) as QueueEvent;
-  }
 }

@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 
 // The selected profile lives in a cookie, not in the URL (F03).
-const PROFILE_COOKIE = "profile";
+export const PROFILE_COOKIE = "profile";
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
 /** The selected profile, if the cookie names one that still exists. */

@@ -3,7 +3,8 @@ import { selectedProfile } from "@/app/http";
 
 /**
  * The selected profile's runs (the active one, the waiting ones in order, then the finished ones,
- * F42) and the home page's table of its applications, which reads it every 2 seconds (F26).
+ * F42) and its list of resumes, read once. The open pages get the same list pushed over their
+ * WebSocket each time it changes (F53).
  */
 export async function GET(): Promise<Response> {
   const selected = await selectedProfile();

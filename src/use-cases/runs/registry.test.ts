@@ -318,6 +318,44 @@ describe("run registry", () => {
     expect(statuses(registry)).toEqual(["done"]);
   });
 
+  describe("watching changes (F53)", () => {
+    it("tells its watchers of every change of the runs, of any profile, until they stop", async () => {
+      const { execute, sends, ends } = manualRuns();
+      const registry = createRunRegistry(execute, undefined, () => STARTED);
+      const watcher = vi.fn();
+      const stop = registry.watch(watcher);
+
+      const runId = registry.enqueue("jane-doe", "new", posting());
+      expect(watcher).toHaveBeenCalled();
+
+      watcher.mockClear();
+      sends.get(runId)!({ type: "step", step: "analyse", status: "running" });
+      expect(watcher).toHaveBeenCalled();
+
+      watcher.mockClear();
+      registry.enqueue("john-roe", "new", posting());
+      expect(watcher).toHaveBeenCalled();
+
+      stop();
+      watcher.mockClear();
+      ends.get(runId)!.resolve();
+      await vi.waitFor(() => expect(statuses(registry)).toEqual(["done"]));
+      expect(watcher).not.toHaveBeenCalled();
+    });
+
+    it("doesn't change what the list shows when the model only sends tokens", () => {
+      const { execute, sends } = manualRuns();
+      const registry = createRunRegistry(execute, undefined, () => STARTED);
+      const runId = registry.enqueue("jane-doe", "new", posting());
+      sends.get(runId)!({ type: "step", step: "analyse", status: "running" });
+      const before = JSON.stringify(registry.list("jane-doe"));
+
+      sends.get(runId)!({ type: "progress", step: "analyse", phase: "writing", tokens: 120 });
+
+      expect(JSON.stringify(registry.list("jane-doe"))).toBe(before);
+    });
+  });
+
   describe("skill runs (F63)", () => {
     it("wait their turn behind a resume, aren't listed with the resumes, and leave the skill list once done", async () => {
       const { execute, ends, started } = manualRuns();
