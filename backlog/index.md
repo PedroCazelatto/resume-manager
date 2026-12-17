@@ -24,18 +24,21 @@ Added 2026-12-07 (the user), from testing the app: problems to fix, each with a 
 
 Added 2026-12-09 (the user), from testing the app, with the priorities in their headers (the user made F75 P1). They are built in priority order: F76, F75, F74, then F72 and F73. They touch different files, so they don't have to wait for each other. Every task of this version is done.
 
+Added 2026-12-17 (the user): F77, F45 and F53 move to the next version. They are planned with the user, and every question answered, before any of them is built.
+
+- [fill-application-forms.md](fill-application-forms.md) — Fill job application forms through the browser extension (F77, being planned)
+- [browser-extension.md](browser-extension.md) — Read Indeed links through a browser extension (F45, being planned)
+- [runs-list-push.md](runs-list-push.md) — Push the Runs list from the server instead of polling it (F53, being planned)
+
 ## Future version
 
-Added 2026-12-09 (the user): F77 needs planning in a session of its own before it can be built, and so do F05 and F08, planned together but built as separate tasks.
+Added 2026-12-09 (the user): F05 and F08 need planning in a session of their own before they can be built, planned together but built as separate tasks. (F77 too, moved to the next version on 2026-12-17.)
 
 Added 2026-12-16 (the user): F77 fills inputs only; clicking the form's buttons is F78, planned once input filling works.
 
-- [fill-application-forms.md](fill-application-forms.md) — Fill job application forms through the browser extension (F77, to be planned)
 - [click-form-buttons.md](click-form-buttons.md) — Click an application form's buttons through the browser extension (F78, to be planned after F77 works)
 
-- [browser-extension.md](browser-extension.md) — Read Indeed links through a browser extension (F45)
 - [edit-before-restart.md](edit-before-restart.md) — Edit the posting or add a note before starting a run again (F52)
-- [runs-list-push.md](runs-list-push.md) — Push the Runs list from the server instead of polling it (F53)
 
 - [create-and-rename-profiles.md](create-and-rename-profiles.md) — Create and rename profiles in the app (F04)
 - [profile-editor.md](profile-editor.md) — Edit profile files in the app (F05, to be planned with F08)

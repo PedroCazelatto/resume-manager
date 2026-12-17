@@ -1,7 +1,7 @@
 ---
 title: Fill job application forms through the browser extension
 id: F77
-version: future version
+version: next version
 reported: 2026-12-09
 ---
 
@@ -49,3 +49,4 @@ In the user's words (2026-12-16): "I need a Chrome extension to make the model r
 - Decided 2026-12-16 (the user): "I need a Chrome extension to make the model read the web page that I'm in and fill all the inputs for an application."
 - Decided 2026-12-16 (the user): "At first, it doesn't need to click on any buttons, but this will be a sub-feature after the input filling works." Button clicking is F78 (Click an application form's buttons through the browser extension).
 - Decided 2026-12-16 (the user): "It always need to follow all the information on my profile."
+- Decided 2026-12-17 (the user): moved to the next version, with F45, F53 and F77, planned with the user before any of them is built.

@@ -1,7 +1,7 @@
 ---
 title: Push the Runs list from the server instead of polling it
 id: F53
-version: future version
+version: next version
 reported: 2026-11-21
 ---
 
@@ -49,3 +49,4 @@ The Runs list (`src/components/runs-list.tsx`) and the sidebar's runs count (`sr
 - Decided 2026-11-21 (the user): the list is pushed by the server ("Server push"), chosen over polling only while a run is open and over polling more slowly. No polling at all, and instant updates, also for runs started from another tab.
 - Decided 2026-11-21 (the user): this is a backlog task of the next version, not an immediate fix ("Do not implement it now, create a backlog file and add it to the next-version feature list").
 - Decided 2026-11-21 (the user): moved to the future version. Until it is built, the list keeps its 2-second refresh.
+- Decided 2026-12-17 (the user): moved to the next version, with F45, F53 and F77, planned with the user before any of them is built.
