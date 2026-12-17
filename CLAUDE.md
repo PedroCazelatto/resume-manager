@@ -52,6 +52,8 @@ npm run typecheck
 | `src/adapters/` | Their implementations: `fs/`, `ollama/`, `http/`, and `config.ts` |
 | `src/composition/` | Builds the adapters and the use cases; the only place that picks an implementation |
 | `src/app/`, `src/components/` | Next.js routes, route handlers, server actions (thin: cookie, use case, answer), shadcn/ui components |
+| `server.mts` | The custom Node server: Next.js, plus each tab's WebSocket, handed to `src/app/live.ts` through `src/instrumentation.ts` |
+| `extension/` | The Chrome extension (Manifest V3, plain JavaScript, no build step): its side panel and the script it injects into the page the user is on |
 | `templates/<country>.html` | Country resume templates: layout, model rules, parameters (owned by the user; edit only when they ask, Art. VII.5) |
 | `profiles/` | Real user profiles. Gitignored. Don't read it unless asked. Each run is saved in `<profile>/applications/<id>/` as `job.md`, `analysis.md`, `resume.md`, `verification.md` |
 | `example-profiles/` | Fictional profile for tests. Its `applications/` holds your dev runs: gitignored, and never copied into a test |

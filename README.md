@@ -16,8 +16,9 @@ Resumes tailored to each job, written by a local AI model from your own data. No
 - **Lists every resume in the sidebar,** as cards under your profile and the "New resume" button, newest first. Clicking a card shows that resume's progress and actions (View PDF, Regenerate, Try again, Cancel, Paste the text) at the top of the screen, and the resume, its checks and its analysis below. Regenerate writes a done resume again from your current profile, keeping the earlier one in the application's archive. The home page shows your profile's state, the template's, and the implied skills waiting for your decision.
 - **Shows your profile** read-only, from "View profile" under the profile picker: each section's files, with their fields and their text.
 - **Supports multiple profiles** on the same machine.
+- **Starts a resume from the job page you're on,** through a Chrome extension: press "Use this page" in its side panel, and the model reads the page. A job posting without an application form becomes a new resume in the list, Indeed included.
 
-Planned later: a browser extension that reads Indeed postings, editing a posting or adding a note before trying again, one-click PDF, a profile editor, and CV import.
+Planned later: filling application forms through the extension, editing a posting or adding a note before trying again, one-click PDF, a profile editor, and CV import.
 
 ## How it works
 
@@ -40,7 +41,8 @@ Every claim in the resume traces back to a file in your profile. Printing stays 
 | AI | [Ollama](https://ollama.com) on the host. Default model `qwen3.5:27b-int4` |
 | PDF | The country's HTML template, previewed in the app and printed from the browser (one-click PDF later) |
 | Storage | Markdown files with YAML frontmatter. No database |
-| Runtime | On the host (`npm run dev` / `npm run start`), next to Ollama. No Docker |
+| Runtime | On the host (`npm run dev` / `npm run start`, through the small custom server `server.mts`, which also pushes live updates to the open pages over a WebSocket), next to Ollama. No Docker |
+| Browser extension | Chrome, Manifest V3, plain JavaScript in `extension/`, loaded unpacked |
 | Tests | Vitest |
 
 Docker has one planned use: if the model is ever given a tool that chooses file paths, that access will run in a sandbox that can reach only the selected profile's folder.
@@ -82,7 +84,19 @@ Settings live in `.env`:
 | `OLLAMA_THINK` | model default | Thinking mode for models that have one (`true`/`false`). Unset uses the model's default; `false` is much faster but may judge less carefully |
 | `PROFILES_DIR` | `./profiles` | Folder holding the profile folders |
 
-The port is 3000; pass `-- -p 3001` to `npm run dev` or `npm run start` for another one.
+The port is 3000; run `PORT=3001 npm run dev` (or `npm run start`) for another one, and change the extension's "App address" to match.
+
+## Browser extension
+
+The extension in `extension/` starts a resume from the job page you're on. To install it once, in Chrome (or another Chromium browser):
+
+1. Open `chrome://extensions` and turn on **Developer mode**.
+2. Click **Load unpacked** and choose this project's `extension/` folder.
+3. Pin Resume Manager to the toolbar.
+
+With the app running, click its toolbar button to open the side panel. It shows whether the app answers and which profile is selected in the app. On a job page, press **Use this page**. The first time on a site, Chrome asks you to allow it. The model then reads the page: a posting without an application form is added to your list of resumes, and you print its PDF from the app as usual. A security-check page is never used: pass the check, then press again.
+
+The extension reads a page only when you press the button, only on sites you allowed, and sends what it read only to the app on your computer. It asks for the `tabs` permission so the side panel knows which page you're on, which Chrome describes as reading your browsing history.
 
 ## Your data
 
@@ -137,6 +151,7 @@ Each country has one HTML template at `templates/<country>.html`, starting with 
 
 - AI runs only on your own Ollama instance, with no cloud AI APIs.
 - The only outbound requests go to Ollama. No telemetry.
+- The browser extension reads a page only when you press "Use this page", on sites you allowed, and sends it only to the app.
 - Your data stays in `profiles/` on your machine. It is never committed.
 
 ## Features and plans
