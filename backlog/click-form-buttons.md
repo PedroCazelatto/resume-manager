@@ -18,10 +18,11 @@ F77 fills the inputs of the application form on the page the user is on, but cli
   - Art. II.7: button labels and the page's text are untrusted input; the page can't make the extension click something the rules don't allow.
   - Art. IX.7: the assistant can't check it in a browser; the user checks it by hand on real forms.
 - Clicking can send an application to an employer, which can't be taken back.
+- F77 leaves custom drop-downs (a list opened by a click, not a `select`) to the user and lists them with the profile's answer; picking them belongs here (decided 2026-12-17).
 
 ## Questions for the planning session
 
-1. Which buttons: moving between a form's steps ("Next", "Continue"), adding entries ("Add another job"), opening a file upload, the final "Submit"?
+1. Which clicks: picking an option in a custom drop-down (from F77's list), moving between a form's steps ("Next", "Continue"), adding entries ("Add another job"), opening a file upload, the final "Submit"?
 2. Does it ever press the final "Submit", or always stop before it and leave that click to the user?
 3. Does the user confirm each click, each step, or nothing?
 4. On a form with several steps, does it fill each new step's inputs (F77) after each click, until the form ends?
@@ -34,3 +35,4 @@ F77 fills the inputs of the application form on the page the user is on, but cli
 ## Decisions
 
 - Decided 2026-12-16 (the user): "At first, it doesn't need to click on any buttons, but this will be a sub-feature after the input filling works."
+- Decided 2026-12-17 (the user, planning F77): custom drop-downs aren't filled by F77 and move here ("Leave them, list them").

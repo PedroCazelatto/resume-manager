@@ -1,5 +1,5 @@
 ---
-title: Read Indeed links through a browser extension
+title: Start a resume from the job page you're on, through a browser extension
 id: F45
 version: next version
 reported: 2026-11-15
@@ -7,61 +7,72 @@ reported: 2026-11-15
 
 ## Problem
 
-Indeed is one of the two job sites that must work. It blocks every request the app's server can make, and it has no API an individual can use. The user wants to copy a job's link on Indeed and paste it into Resume Manager, nothing more.
+Starting a resume today means copying the posting's text and its link into "New resume" by hand (F61 (Turn fetching off, and start a resume from a posting's text)). Fetching links is off, and Indeed blocks every request the app's server can make anyway. The user wants a Chrome extension that works on the page they are on: "The extension now will be used to fill the application, that is the main goal. If there is no application form and the posting just expects a PDF, them the model will start generating the PDF. If it expects a filled form, them the model must fill the form." (2026-12-17).
+
+This task builds the extension and the first half of that: reading the page, the model deciding what kind of page it is, and starting a resume from a posting. Filling a form is F77 (Fill job application forms through the browser extension, `backlog/fill-application-forms.md`), built after this task.
 
 ## Behaviour
 
-- A small Chrome extension, installed once, lets Resume Manager read Indeed job pages through the user's own signed-in browser.
-- In the "From links" tab (the add-links modal once F26 (Home page as one table of all applications, with the queue in tabs) is built), the user pastes Indeed links like any other link. For each Indeed link, the extension opens the page in a background tab, reads its text, closes the tab and hands the text to the app, which puts the run in the queue. Other links are fetched by the server as in F10 (Give a link to the job posting instead of pasting it).
-- Indeed links are read one at a time, in the order given.
-- When Indeed shows a security check or a "blocked" page instead of the job, that link fails with "Indeed asked for a security check: open the link once yourself, then try again", the tab is left open and brought to the front so the user can pass the check, and the remaining links continue.
-- Without the extension, an Indeed link becomes a row that needs its text, with "Paste the text" (F47 (Link handling changes decided on 2026-11-17)), and a short message says how to install the extension; the home page links to the same instructions.
-- An Indeed row that needs its text offers "Paste the text" and the archive button. With the extension installed, it also offers "Try again", which asks the extension to read the page again; without it, there is no "Try again". A link the extension fails to read (security check, blocked page, 30-second limit) becomes that same row, showing the reason.
-- The text taken from the page is the visible text of its main area (the `main` element or `[role="main"]`), otherwise of the whole page, with no length limit (F47 (Link handling changes decided on 2026-11-17)). It keeps the title, company and location above the description.
-- The run's `job.md` has the link and `source: Indeed`, like any posting with an Indeed link (F46 (Job posting details: title, company, source and more)).
+- A Chrome extension, installed once by hand. Its toolbar button opens Chrome's side panel next to the page. The side panel stays open while the user works on the page.
+- The side panel shows:
+  - whether Resume Manager answers at its address (`http://localhost:3000` by default, changeable in the side panel and remembered by the extension); when it doesn't: "Resume Manager isn't running at <address>.";
+  - the profile selected in the app, by name ("No profile is selected in Resume Manager." when there is none; the profile is switched in the app);
+  - a "Use this page" button, and below it what happened.
+- The first time the user presses "Use this page" on a site, Chrome asks to allow the extension on that site. Other sites stay unreadable until allowed. If the user refuses, the side panel says the extension can't read this site until it is allowed.
+- Pressing "Use this page" reads the active tab: its address, its title, the visible text of its main area (the `main` element or `[role="main"]`), otherwise of the whole page, and a description of its visible form fields (used by F77). The text keeps the job's title, company and location above the description, and has no length limit.
+- A page whose title shows a security check or a block ("Security Check", "Blocked", "Just a moment") is never used: the side panel says "The site is showing a security check: pass it, then press again." No model call is made.
+- Otherwise the app asks the model what the page is: a job posting without an application form, an application form, or neither. While it works, the side panel shows "Reading the page…" with the time spent. This call doesn't wait for the resumes in the queue: it runs as soon as the model's current call ends, ahead of the waiting resumes.
+- **A posting without a form:** the app starts a resume from the page's text and address exactly as "New resume" does, so one application per link (decision 14), `source` from the link (decision 4) and the queue (decision 2) all apply. The side panel says "Added to the list of resumes.", or the reason it was refused. When the resume is done, the user opens it in the app and prints the PDF as today ("View PDF", then "Print / Save as PDF").
+- **An application form:** F77 fills it. Until F77 is built, the side panel says "This page is an application form. Filling forms isn't available yet."
+- **Neither:** the side panel says "This page doesn't look like a job posting or an application form." Nothing starts.
 
 ## Acceptance criteria
 
-- [ ] With the extension installed, pasting one Indeed link and pressing Generate starts or queues a run whose `job.md` holds that posting's text and link, with no other action by the user.
-- [ ] Pasting three Indeed links queues three runs.
-- [ ] A security-check or blocked page is detected (by its title: "Security Check", "Blocked", "Just a moment") and reported as described; it is never used as a posting.
-- [ ] A page that doesn't finish loading within 30 seconds fails with a clear reason and its tab is closed.
-- [ ] Without the extension, Indeed links ask for their text as in F47 (Link handling changes decided on 2026-11-17), with the install instructions, and non-Indeed links still work.
-- [ ] The extension reads pages only on `indeed.com` (and its country subdomains), only links the user pasted, and sends text only to the page of the local app that asked for it. It makes no other request.
-- [ ] The user checks the extension by hand on a real Indeed job link (the assistant doesn't run the app, Art. IX.7), and the result is written under Decisions. If Indeed blocks background tabs every time, the work stops there instead of working around it.
-- [ ] Recognising Indeed links, detecting a blocked page and picking the text are pure functions with unit tests.
+- [ ] On an Indeed job page in the user's own browser, one press on "Use this page" starts or queues a resume whose `job.md` holds that page's text and address, with `source: Indeed`, and no other action by the user.
+- [ ] The same works on a LinkedIn job page while logged in.
+- [ ] A page the model calls an application form, or neither, starts nothing and says so.
+- [ ] A security-check page is detected by its title and never sent to the model or used as a posting.
+- [ ] The extension reads a page only when the user presses "Use this page", only on sites the user allowed, and sends what it read only to the app's address. It makes no other request.
+- [ ] The app's routes for the extension refuse a request without the extension's header (unit tests), so no website can call them.
+- [ ] The page-kind call uses structured output validated against a schema, delimits the page's text as untrusted data (Art. II.7), and is tested with the model mocked (Art. IX.2).
+- [ ] The page-kind call runs ahead of waiting resumes, and never beside another model call (unit test).
+- [ ] Picking the text, detecting a security check and describing the form fields are pure functions with unit tests.
+- [ ] The user checks the extension by hand on a real Indeed job page and a real LinkedIn job page (the assistant doesn't run the app or a browser, Art. IX.7), and the result is written under Decisions. If it works on Indeed, F44 (Send a posting from your browser with a bookmarklet) is deleted from the backlog (decided 2026-11-15).
+- [ ] `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` pass.
+- [ ] This task is marked done as the backlog's rules say (Art. X.2).
 
 ## Technical notes
 
-- A Manifest V3 extension in a new top-level folder `extension/`, plain JavaScript with no build step, loaded unpacked through `chrome://extensions` (Chrome and other Chromium browsers). It is not published to a store.
-- Parts: a content script that runs only on the app's pages (`http://127.0.0.1/*`, `http://localhost/*`) and relays messages between the page (`window.postMessage`) and the extension (`chrome.runtime`); and a background service worker that does the reading.
-- Reading one link, in the service worker: `chrome.tabs.create({ url, active: false })`; wait for the tab to finish loading (30-second limit); `chrome.scripting.executeScript` to return the page's title and picked text; close the tab; answer the page.
-- Permissions: `scripting`, `tabs`, and host permissions for `*://*.indeed.com/*` only.
-- The app's form (`src/components/new-application-form.tsx`) detects the extension by sending a "ping" message and waiting briefly for the answer.
-- For each Indeed link the form asks the extension for the text, then posts the text and the link to `POST /api/applications` (no language since F51 (Write every resume in English and remove the language choice)); the server saves the link and takes `source` from the link's site (`Indeed`), as for any posting (F46 (Job posting details: title, company, source and more)). Whether the text was pasted or read by the extension makes no difference. Indeed links never reach the server's fetcher.
-- Put the shared pure functions in one plain JavaScript file inside `extension/` and test them with Vitest (add `extension/**/*.test.ts` to the `include` list in `vitest.config.mts`).
-- The app's server must not imitate a browser or drive one (Art. V.10): the reading happens in the user's own browser, started by the user pasting the link.
-- Art. II.7 (the text is untrusted input), Art. III.2 (requests go only to links the user submitted).
-- Not known in advance: whether Indeed lets a background tab through as it does a tab the user opened. The hand check in the acceptance criteria answers it.
-- Indeed's terms of use were not checked; the user accepted this approach on 2026-11-15.
+- **Extension:** a Manifest V3 extension in a new top-level folder `extension/`, plain JavaScript with no build step, loaded unpacked through `chrome://extensions`. It is not published to a store. The README says how to install it (the user reviews README changes before they are committed, Art. XI.5).
+- **Manifest:** permissions `sidePanel`, `scripting` and `storage`; `host_permissions` for the app only (`http://localhost/*`, `http://127.0.0.1/*`); `optional_host_permissions` for `http://*/*` and `https://*/*`, requested for the active tab's origin with `chrome.permissions.request` on the click of "Use this page" (it needs the user's click). The service worker calls `chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true })`. The side panel finds the active tab with `chrome.tabs.query({ active: true, currentWindow: true })`. If Chrome hides the tab's address before the site is allowed, the `tabs` permission is needed: check it by hand and write the result here.
+- **Reading the page:** `chrome.scripting.executeScript` on the active tab returns the address, title, picked text and field descriptions. Keep the code that runs in the page thin: it collects plain data, and pure functions decide what is visible, which text to pick and how to describe a field. The Vitest environment is `node`, with no DOM library; adding one (jsdom, happy-dom) needs the user's OK (Art. IX.4).
+- **App side:** routes under `src/app/api/extension/` (for example `GET /api/extension/status` for the selected profile's name, and `POST /api/extension/page` for what was read). The side panel calls them with `fetch` and a custom header (for example `X-Resume-Manager: extension`). A web page that tries the same request needs a CORS preflight, which the app never approves, so no website can call these routes; the extension can, through its host permission for the app. Each route refuses a request without the header. The profile comes from the app's cookie (`SameSite=Lax`, set in `src/app/profiles.ts`): check by hand that Chrome sends it with the side panel's requests. If it doesn't, stop and bring it back.
+- **Page kind:** a use case with its prompt in `src/use-cases/prompts/` (for example `page-kind.ts`), through `LlmClient` with structured output `{ kind: "posting" | "form" | "other" }`, validated with a schema, at a low temperature (Art. V.6). It gets the page's title, address, text and field descriptions, delimited as untrusted data (Art. II.7). It gets nothing from the profile.
+- **Ahead of the queue:** decision 2 (one run at a time) stays: no resume starts beside another. Model calls go through one gate, built in `src/composition/` around the `LlmClient`, that lets one call through at a time and lets the extension's calls go first. So an extension call runs as soon as the current model call ends, between a running resume's steps if one is running. The time a resume's step waits behind an extension call counts in that step's time (decision 39). F77's form filling uses the same gate.
+- **Starting the resume:** the same use case `POST /api/applications` uses for a posting's text and link (`readNewRunStart` in `src/domain/posting/start.ts`, `enqueuePasted` in `src/app/run.ts`). Whether the text was pasted or read by the extension makes no difference (decision 4).
+- **Tests:** the extension's pure functions sit in plain JavaScript files inside `extension/`, tested by Vitest: add `extension/**/*.test.ts` to the `include` list in `vitest.config.mts`. Make sure `npm run lint` covers `extension/`.
+- Art. III.2: the app itself makes no new outbound request. The extension reads a page the user opened, when the user presses the button, and sends it only to the app. Art. III.4: no page text in the logs. Art. V.10: no headless browser; the reading happens in the user's own browser.
+- No rule forbids the extension: it serves the core flow (Art. I), and the app makes no new outbound request (Art. III.2). Constitution 17.2.0, proposed with this plan, describes it (Art. I.3, III.2, III.6, V.11). It doesn't block this task.
 
 ## Depends on
 
-- F10 (Give a link to the job posting instead of pasting it): the "From links" tab and saving a link in `job.md`.
-- F33 (Accept a list of job links at once): for more than one link.
+- F61 (Turn fetching off, and start a resume from a posting's text): starting a resume from a text and its link.
+- F46 (Job posting details: title, company, source and more): `source` as the platform's name.
 - F42 (Queue runs and track them on the server).
-- F46 (Job posting details: title, company, source and more): `source` as the platform name.
-- F47 (Link handling changes decided on 2026-11-17): how Indeed links ask for their text without the extension.
+- F53 (Push the resume list and the run's progress over a WebSocket instead of polling), built before this task (decided 2026-12-17), so the list shows the new resume at once.
 
 ## Decisions
 
 - Checked 2026-11-15: Indeed answers 403 "Security Check" or "Blocked" to a plain request and to an undisguised headless Chrome. No official API for individuals was found.
-- Decided 2026-11-15: the flow must be "copy the link, paste it in the app"; the extension is the way to get it.
-- Decided 2026-11-15: if the extension works on Indeed, delete the bookmarklet task ([indeed-postings](indeed-postings.md)).
+- Decided 2026-11-15: if the extension works on Indeed, delete the bookmarklet task, F44 (Send a posting from your browser with a bookmarklet), `backlog/indeed-postings.md`.
 - Decided 2026-11-15: whatever sends a posting, it goes to the queue when a run is already working.
 - Decided 2026-11-17: `source` names the platform ("LinkedIn", "Indeed" or another), not how the text arrived, so the extension needs no way to tell its text from pasted text.
-- Decided 2026-11-17 (the user): "We will use the browser extension (until I build a way to bypass the Indeed automation blocker)."
-- Decided 2026-11-21 (the user, Indeed rows and "Try again"): "Without the extension, an Indeed row offers only 'Paste the text' and the archive button, with no 'Try again'. With the extension installed, it also offers 'Try again', which asks the extension to read the page again. A link the extension fails to read becomes that same row, showing the reason."
-- Decided 2026-11-21 (the user): moved to the future version. Until it is built, Indeed links become rows that need their text, with "Paste the text" (F47 (Link handling changes decided on 2026-11-17)).
-- Decided 2026-11-28 (the user): fetching is off for the MVP (F61 (Turn fetching off, and start a resume from a posting's text)); this task stays in the future version ("Stay in the future version").
 - Decided 2026-12-17 (the user): moved to the next version, with F45, F53 and F77, planned with the user before any of them is built.
+- Decided 2026-12-17 (the user): the extension works on the page the user is on: "The extension now will be used to fill the application, that is the main goal. If there is no application form and the posting just expects a PDF, them the model will start generating the PDF. If it expects a filled form, them the model must fill the form." This replaces the earlier plan, where the user pasted Indeed links in the app and the extension read each one in a background tab. The earlier decisions about Indeed rows, "Try again" and background tabs (2026-11-15 to 2026-11-28) no longer apply; git history keeps them.
+- Decided 2026-12-17 (the user): the model decides what kind of page it is ("The model decides").
+- Decided 2026-12-17 (the user): when a resume started this way is done, its PDF is printed from the app as today ("Print it from the app").
+- Decided 2026-12-17 (the user): the side panel, opened by the extension's toolbar button, is where the user starts it and follows it ("Side panel").
+- Decided 2026-12-17 (the user): the extension uses the profile selected in the app ("The app's selected one").
+- Decided 2026-12-17 (the user): the extension's model calls go ahead of the resumes waiting in the queue, as soon as the current model call ends ("Form jumps the queue").
+- Decided 2026-12-17 (the user): Chrome asks once per site before the extension can read it ("Ask once per site").
+- Decided 2026-12-17 (the user): built after F53 and before F77.
