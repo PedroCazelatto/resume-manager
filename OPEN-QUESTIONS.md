@@ -129,6 +129,11 @@ Asked 2026-11-22, after your answer to question 25.
 
 Archiving was chosen instead of deleting, so that "nothing is deleted, so no confirmation box is needed" (decision 9). Answer 25 adds "Delete" as the main action of an archived row that never finished. Art. IV.8 says the app must not delete a user file without explicit confirmation in the UI. It is undecided whether Delete asks for confirmation in a dialog, or whether the click itself is the confirmation, as for the X on a link being fetched (F50). It is also undecided what it deletes: the application's whole folder (`job.md`, and any `analysis.md`, `resume.md`, `verification.md` and `archive/`), or something less.
 
+### 41. Files you edit outside the app, and the pushed list (F53, built)
+Asked 2026-12-17, after building F53.
+
+Before F53, the sidebar read the list every 2 seconds, so a change you made to an application's files in your editor (for example `resume.md`'s `status`, or a deleted application folder) showed in the sidebar within 2 seconds. Now the server pushes the list when a run changes it and when the app itself writes the profile's files. A change made outside the app shows only at the next of those, or when the page is reloaded. Making it show at once would mean the server watching the profiles folder for changes. It is undecided whether edits made outside the app must show in the open pages by themselves, or whether a reload is enough.
+
 <!--
 Format for a new question (numbered, no options, never erased once answered):
 
