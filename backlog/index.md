@@ -26,6 +26,10 @@ Added 2026-12-09 (the user), from testing the app, with the priorities in their 
 
 Added 2026-12-17 (the user): F77, F45 and F53 move to the next version, planned with the user the same day. They are built one at a time, in this order: F53, F45, then F77, which builds on F45's extension. All three are implemented.
 
+Added 2026-12-18 (the user): F79, planned with the user the same day. It is built once constitution 18.0.0 is committed.
+
+- [redo-steps.md](redo-steps.md) — Redo a step of a resume, alone or with the steps after it (F79)
+
 
 ## Future version
 
