@@ -16,9 +16,9 @@ Resumes tailored to each job, written by a local AI model from your own data. No
 - **Lists every resume in the sidebar,** as cards under your profile and the "New resume" button, newest first. Clicking a card shows that resume's progress and actions (View PDF, Regenerate, Try again, Cancel, Paste the text) at the top of the screen, and the resume, its checks and its analysis below. Regenerate writes a done resume again from your current profile, keeping the earlier one in the application's archive. The home page shows your profile's state, the template's, and the implied skills waiting for your decision.
 - **Shows your profile** read-only, from "View profile" under the profile picker: each section's files, with their fields and their text.
 - **Supports multiple profiles** on the same machine.
-- **Starts a resume from the job page you're on,** through a Chrome extension: press "Use this page" in its side panel, and the model reads the page. A job posting without an application form becomes a new resume in the list, Indeed included.
+- **Works on the job page you're on,** through a Chrome extension: press "Use this page" in its side panel, and the model reads the page. A job posting without an application form becomes a new resume in the list, Indeed included. An application form gets its empty fields filled from your profile: what the profile doesn't say stays empty, every answer is listed with the profile files it came from, and nothing is clicked or sent, so you review the page and send it yourself.
 
-Planned later: filling application forms through the extension, editing a posting or adding a note before trying again, one-click PDF, a profile editor, and CV import.
+Planned later: clicking a form's buttons and custom drop-downs, editing a posting or adding a note before trying again, one-click PDF, a profile editor, and CV import.
 
 ## How it works
 
@@ -94,7 +94,12 @@ The extension in `extension/` starts a resume from the job page you're on. To in
 2. Click **Load unpacked** and choose this project's `extension/` folder.
 3. Pin Resume Manager to the toolbar.
 
-With the app running, click its toolbar button to open the side panel. It shows whether the app answers and which profile is selected in the app. On a job page, press **Use this page**. The first time on a site, Chrome asks you to allow it. The model then reads the page: a posting without an application form is added to your list of resumes, and you print its PDF from the app as usual. A security-check page is never used: pass the check, then press again.
+With the app running, click its toolbar button to open the side panel. It shows whether the app answers and which profile is selected in the app. On a job page, press **Use this page**. The first time on a site, Chrome asks you to allow it. The model then reads the page:
+
+- A posting without an application form is added to your list of resumes, and you print its PDF from the app as usual.
+- An application form has its empty text fields, drop-downs, radio buttons and checkboxes filled from your profile, in English. The side panel lists each answer with the profile files it came from, flags in red any name, date or number those files don't hold, and lists the fields left empty: those your profile doesn't answer, custom drop-downs to pick by hand, and fields that already had a value. File uploads, such as your CV, are yours to attach. On a form with several steps, press the button again on each step. When the form sits in a frame from another site (a Greenhouse form inside a company's page, for example), the side panel offers to allow that site too.
+
+A security-check page is never used: pass the check, then press again.
 
 The extension reads a page only when you press the button, only on sites you allowed, and sends what it read only to the app on your computer. It asks for the `tabs` permission so the side panel knows which page you're on, which Chrome describes as reading your browsing history.
 
