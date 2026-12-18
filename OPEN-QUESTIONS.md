@@ -134,6 +134,8 @@ Asked 2026-12-17, after building F53.
 
 Before F53, the sidebar read the list every 2 seconds, so a change you made to an application's files in your editor (for example `resume.md`'s `status`, or a deleted application folder) showed in the sidebar within 2 seconds. Now the server pushes the list when a run changes it and when the app itself writes the profile's files. A change made outside the app shows only at the next of those, or when the page is reloaded. Making it show at once would mean the server watching the profiles folder for changes. It is undecided whether edits made outside the app must show in the open pages by themselves, or whether a reload is enough.
 
+Answered 2026-12-18 in the chat: no folder watching, since the files are temporary until the data moves into a database. Recorded in decision 51.
+
 <!--
 Format for a new question (numbered, no options, never erased once answered):
 
