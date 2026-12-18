@@ -1,7 +1,8 @@
 // Injected into the page the user is on, only when they press "Use this page" in the side panel,
 // on a site they allowed (F45). It reads the page's address, title, visible text and visible form
-// fields, and marks each field with a number so F77 can fill the same element later. It changes
-// nothing else, clicks nothing and sends nothing: the side panel gets what it returns.
+// fields, and marks each field with a number. When the page is an application form, it fills the
+// marked fields the app answered (F77): only empty ones, and it presses no button and sends
+// nothing. The side panel gets what it returns.
 //
 // A classic script, not a module, because Chrome injects it that way: it puts its functions on
 // globalThis.resumeManagerPage, in the extension's own isolated world. The decisions are pure
@@ -103,6 +104,16 @@
     return { fields, idOf };
   }
 
+  /**
+   * Where a choice is among a radio group's labels, whatever the case and spaces, or -1.
+   * @param {string[]} labels
+   * @param {string} value
+   */
+  function choiceIndex(labels, value) {
+    const wanted = String(value).trim().toLowerCase();
+    return labels.findIndex((label) => label.trim().toLowerCase() === wanted);
+  }
+
   // ----- The page itself (not unit-tested; kept thin) -----
 
   /** @param {Element} element */
@@ -197,13 +208,72 @@
     const { fields, idOf } = groupRadios(raws);
     elements.forEach((element, at) => element.setAttribute(MARK, String(idOf[at])));
     const main = document.querySelector("main, [role='main']");
+    // Frames the page shows, which may hold a form from another site (F77).
+    const frames = [...document.querySelectorAll("iframe")].filter(shows).map((frame) => {
+      const box = frame.getBoundingClientRect();
+      return { src: frame.src, width: box.width, height: box.height };
+    });
     return {
       url: location.href,
       title: document.title,
       text: pickText(main ? /** @type {HTMLElement} */ (main).innerText : "", document.body?.innerText),
       fields,
+      frames,
     };
   }
 
-  globalThis.resumeManagerPage = { tidyText, pickText, fieldKind, firstLabel, groupRadios, read };
+  /**
+   * Sets a text field's or drop-down's value the way typing does, so the page's own scripts
+   * (React and the like) see it: through the element's native setter, then input and change events.
+   * @param {any} element
+   * @param {string} value
+   */
+  function setValue(element, value) {
+    const prototype =
+      element instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : element instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+    const setter = Object.getOwnPropertyDescriptor(prototype, "value")?.set;
+    if (setter) setter.call(element, value);
+    else element.value = value;
+    element.dispatchEvent(new Event("input", { bubbles: true }));
+    element.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  /**
+   * Puts the app's answers into the fields `read` marked (F77). A field that got a value since is
+   * left alone. A radio button or checkbox is changed through its own click, which is how pages
+   * see it: it is an input, not one of the page's buttons. Answers what happened to each.
+   * @param {Array<{ field: number, kind: string, value: string | boolean }>} items
+   * @returns {Array<{ field: number, status: "filled" | "left" | "missing" }>}
+   */
+  function fill(items) {
+    return items.map(({ field, kind, value }) => {
+      /** @type {any[]} */
+      const elements = [...document.querySelectorAll(`[${MARK}="${field}"]`)];
+      if (elements.length === 0) return { field, status: "missing" };
+      if (kind === "radio") {
+        if (elements.some((element) => element.checked)) return { field, status: "left" };
+        const at = choiceIndex(elements.map(labelOf), String(value));
+        if (at === -1) return { field, status: "missing" };
+        elements[at].click();
+        return { field, status: "filled" };
+      }
+      const element = elements[0];
+      if (kind === "checkbox") {
+        if (element.checked) return { field, status: "left" };
+        if (value === true) element.click();
+        return { field, status: "filled" };
+      }
+      if (isFilled(element, kind)) return { field, status: "left" };
+      if (kind === "select") {
+        const option = [...element.options].find((choice) => choiceIndex([firstLabel([choice.text])], String(value)) === 0);
+        if (!option) return { field, status: "missing" };
+        setValue(element, option.value);
+        return { field, status: "filled" };
+      }
+      setValue(element, String(value));
+      return { field, status: "filled" };
+    });
+  }
+
+  globalThis.resumeManagerPage = { tidyText, pickText, fieldKind, firstLabel, groupRadios, choiceIndex, read, fill };
 })();

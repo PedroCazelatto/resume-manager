@@ -8,6 +8,7 @@ type Page = {
   fieldKind(element: { tag: string; type?: string; role?: string | null; hasPopup?: string | null }): string | null;
   firstLabel(candidates: (string | null | undefined)[]): string;
   groupRadios(raws: object[]): { fields: object[]; idOf: number[] };
+  choiceIndex(labels: string[], value: string): number;
 };
 let page: Page;
 
@@ -70,3 +71,11 @@ describe("reading the page (F45)", () => {
     expect(idOf).toEqual([0, 1, 1, 2, 3]);
   });
 });
+
+describe("filling the page (F77)", () => {
+  it("finds a radio group's choice among its labels, whatever the case and spaces", () => {
+    expect(page.choiceIndex(["Yes", "No"], " no")).toBe(1);
+    expect(page.choiceIndex(["Yes", "No"], "Maybe")).toBe(-1);
+  });
+});
+

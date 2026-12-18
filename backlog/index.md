@@ -24,9 +24,8 @@ Added 2026-12-07 (the user), from testing the app: problems to fix, each with a 
 
 Added 2026-12-09 (the user), from testing the app, with the priorities in their headers (the user made F75 P1). They are built in priority order: F76, F75, F74, then F72 and F73. They touch different files, so they don't have to wait for each other. Every task of this version is done.
 
-Added 2026-12-17 (the user): F77, F45 and F53 move to the next version, planned with the user the same day. They are built one at a time, in this order: F53 (since implemented), F45 (since implemented), then F77, which builds on F45's extension.
+Added 2026-12-17 (the user): F77, F45 and F53 move to the next version, planned with the user the same day. They are built one at a time, in this order: F53, F45, then F77, which builds on F45's extension. All three are implemented.
 
-- [fill-application-forms.md](fill-application-forms.md) — Fill job application forms through the browser extension (F77)
 
 ## Future version
 
@@ -116,6 +115,7 @@ Finished tasks, by ID and title. Their files are deleted once they are done (con
 - F74 — Header links without icons
 - F53 — Push the resume list and the run's progress over a WebSocket instead of polling
 - F45 — Start a resume from the job page you're on, through a browser extension
+- F77 — Fill job application forms through the browser extension
 
 ## Out of scope
 

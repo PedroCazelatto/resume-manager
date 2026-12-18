@@ -12,6 +12,12 @@ export type ModelPriority = "first" | "queue";
 export interface ModelGate {
   /** The same client, whose calls wait their turn at the gate with this priority. */
   client(llm: LlmClient, priority: ModelPriority): LlmClient;
+  /**
+   * Waits for one turn with this priority, then lets `work` make every call it needs with `llm`
+   * before anyone else gets the model, so nothing slips in between them (F77: the extension's
+   * page-kind call, then filling the form).
+   */
+  turn<T>(llm: LlmClient, priority: ModelPriority, work: (llm: LlmClient) => Promise<T>): Promise<T>;
 }
 
 export function createModelGate(): ModelGate {
@@ -48,6 +54,15 @@ export function createModelGate(): ModelGate {
   }
 
   return {
+    async turn(llm, priority, work) {
+      await enter(priority);
+      try {
+        return await work(llm);
+      } finally {
+        leave();
+      }
+    },
+
     client(llm, priority) {
       return {
         get model() {

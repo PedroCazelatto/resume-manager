@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { assembleProfile, type Profile, type SourceFile } from "../profile/profile";
 import { resumeFixture } from "../resume/fixture.testing";
-import { checkResume, numbersIn } from "./checks";
+import { checkFormAnswer, checkResume, numbersIn } from "./checks";
 
 const ACME = "experience/2023-01-acme-senior-developer.md";
 
@@ -142,3 +142,36 @@ describe("checkResume", () => {
     ]);
   });
 });
+
+describe("checkFormAnswer (F77, Art. II.8)", () => {
+  const answer = (value: string | boolean | null, sources: string[], names: { employers?: string[]; institutions?: string[] } = {}) => ({
+    value,
+    sources,
+    employers: names.employers ?? [],
+    institutions: names.institutions ?? [],
+  });
+
+  it("passes an answer whose employer, institution and numbers are in its files", () => {
+    expect(checkFormAnswer(profile(), answer("Acme, since 2023", [ACME], { employers: ["acme"] }))).toEqual([]);
+    expect(
+      checkFormAnswer(profile(), answer("BSc at Universidade de São Paulo", ["education/2015-usp-bsc-computer-science.md"], { institutions: ["Universidade de São Paulo"] })),
+    ).toEqual([]);
+    expect(checkFormAnswer(profile(), answer("I cut p95 latency from 800 ms to 120 ms at Acme.", [ACME]))).toEqual([]);
+  });
+
+  it("flags an employer, an institution or a number its files don't hold", () => {
+    expect(checkFormAnswer(profile(), answer("Globex", [ACME], { employers: ["Globex"] }))).toEqual([`The employer Globex isn't in ${ACME}.`]);
+    expect(checkFormAnswer(profile(), answer("Trinity College", [ACME], { institutions: ["Trinity College"] }))).toEqual([`The institution Trinity College isn't in ${ACME}.`]);
+    expect(checkFormAnswer(profile(), answer("I served 2,000 customers.", [ACME]))).toEqual([`The number 2000 isn't in ${ACME}.`]);
+  });
+
+  it("checks a date field's whole date, day included", () => {
+    expect(checkFormAnswer(profile(), answer("2023-01", [ACME]), "month")).toEqual([]);
+    expect(checkFormAnswer(profile(), answer("2023-01-01", [ACME]), "date")).toEqual([`The date 2023-01-01 isn't in ${ACME}.`]);
+  });
+
+  it("has nothing to check in a checkbox's answer", () => {
+    expect(checkFormAnswer(profile(), answer(true, ["personal.md"]))).toEqual([]);
+  });
+});
+

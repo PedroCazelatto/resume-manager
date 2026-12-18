@@ -18,6 +18,13 @@ const HEADER = { "X-Resume-Manager": "extension", "Content-Type": "application/j
 const post = (body: unknown, headers: Record<string, string> = HEADER) =>
   POST(new Request("http://127.0.0.1:3000/api/extension/page", { method: "POST", headers, body: JSON.stringify(body) }));
 
+/** The streamed messages, one JSON object per line. */
+const messages = async (response: Response) =>
+  (await response.text())
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+
 describe("POST /api/extension/page (F45)", () => {
   beforeEach(() => {
     mocks.actOnPage.mockReset();
@@ -31,14 +38,21 @@ describe("POST /api/extension/page (F45)", () => {
     expect(mocks.actOnPage).not.toHaveBeenCalled();
   });
 
-  it("hands the page to the use case for the selected profile, and answers what it did", async () => {
-    mocks.actOnPage.mockResolvedValue({ ok: true, value: { kind: "posting", runId: "run-1" } });
+  it("hands the page to the use case for the selected profile, and streams the page's kind, then what it did", async () => {
+    mocks.actOnPage.mockImplementation(async (_slug: string, _page: unknown, onKind: (kind: string) => void) => {
+      onKind("form");
+      return { ok: true, value: { kind: "form", plan: { fill: [], notInProfile: [], notAnswered: [], byHand: [], leftAlone: [] } } };
+    });
 
     const response = await post(PAGE);
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ kind: "posting", runId: "run-1" });
-    expect(mocks.actOnPage).toHaveBeenCalledWith("jane-doe", PAGE);
+    expect(response.headers.get("Content-Type")).toContain("application/x-ndjson");
+    expect(await messages(response)).toEqual([
+      { type: "kind", kind: "form" },
+      { type: "answer", kind: "form", plan: { fill: [], notInProfile: [], notAnswered: [], byHand: [], leftAlone: [] } },
+    ]);
+    expect(mocks.actOnPage).toHaveBeenCalledWith("jane-doe", PAGE, expect.any(Function));
   });
 
   it("refuses a page it can't read, and when no profile is selected", async () => {
@@ -48,12 +62,12 @@ describe("POST /api/extension/page (F45)", () => {
     expect(mocks.actOnPage).not.toHaveBeenCalled();
   });
 
-  it("answers the model's error with 502", async () => {
-    mocks.actOnPage.mockRejectedValue(new LlmError("unreachable", "Can't reach Ollama."));
+  it("streams the model's error, and a generic one for anything else", async () => {
+    mocks.actOnPage.mockRejectedValueOnce(new LlmError("unreachable", "Can't reach Ollama."));
+    expect(await messages(await post(PAGE))).toEqual([{ type: "error", error: "Can't reach Ollama." }]);
 
-    const response = await post(PAGE);
-
-    expect(response.status).toBe(502);
-    expect(await response.json()).toEqual({ error: "Can't reach Ollama." });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.actOnPage.mockRejectedValueOnce(new Error("boom"));
+    expect(await messages(await post(PAGE))).toEqual([{ type: "error", error: "Something went wrong. See the server console." }]);
   });
 });

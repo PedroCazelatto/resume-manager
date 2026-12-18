@@ -1,5 +1,6 @@
 import { ollamaSettings } from "@/adapters/config";
 import { createOllamaClient } from "@/adapters/ollama/ollama-client";
+import type { LlmClient } from "@/ports/llm-client";
 import { createModelGate, type ModelGate } from "@/use-cases/model-gate";
 
 // One gate for the whole server, kept on globalThis like the run registry, so every model call
@@ -12,7 +13,10 @@ export function llmClient() {
   return gate.client(createOllamaClient(ollamaSettings()), "queue");
 }
 
-/** The model for the browser extension, whose calls go ahead of the queue's (F45). */
-export function extensionLlmClient() {
-  return gate.client(createOllamaClient(ollamaSettings()), "first");
+/**
+ * One turn at the model for the browser extension, ahead of the queue (F45): every call `work`
+ * makes follows the one before at once, with no waiting call in between (F77).
+ */
+export function withExtensionModel<T>(work: (llm: LlmClient) => Promise<T>): Promise<T> {
+  return gate.turn(createOllamaClient(ollamaSettings()), "first", work);
 }

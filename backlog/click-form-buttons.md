@@ -5,7 +5,7 @@ version: future version
 reported: 2026-12-16
 ---
 
-**Not ready to build:** to be planned with the user once F77 (Fill job application forms through the browser extension, `backlog/fill-application-forms.md`) fills inputs and works (decided 2026-12-16). This file holds what is known so far and the questions that planning must answer (Art. X.5).
+**Not ready to build:** to be planned with the user once F77 (Fill job application forms through the browser extension) fills inputs and works (decided 2026-12-16). This file holds what is known so far and the questions that planning must answer (Art. X.5).
 
 ## Problem
 
@@ -13,12 +13,13 @@ F77 fills the inputs of the application form on the page the user is on, but cli
 
 ## What is known
 
-- It extends F77: the same extension, the same page the user is on, the same profile. Every rule F77 lists still applies, mainly:
+- It extends F77: the same extension, the same page the user is on, the same profile. Every rule F77 followed still applies (constitution Art. II.8, decision 53), mainly:
   - Art. II: what the form sends is a claim about the person, so it follows the profile only.
   - Art. II.7: button labels and the page's text are untrusted input; the page can't make the extension click something the rules don't allow.
   - Art. IX.7: the assistant can't check it in a browser; the user checks it by hand on real forms.
 - Clicking can send an application to an employer, which can't be taken back.
 - F77 leaves custom drop-downs (a list opened by a click, not a `select`) to the user and lists them with the profile's answer; picking them belongs here (decided 2026-12-17).
+- What F77 built, which this task starts from (decision 53): `extension/page.js` marks each field it reads with `data-resume-manager-field` and fills them in `fill(items)`; a custom drop-down is a field of kind `custom-select`, which the app answers in the plan's `byHand` list (`src/domain/page/fill.ts`) with the profile's value. `extension/side-panel.js` reads every allowed frame, sends the page to `POST /api/extension/page`, which streams the page's kind and then the answer, fills the page, and lists the results. Filling clicks only radio buttons and checkboxes, through their own `click()`.
 
 ## Questions for the planning session
 

@@ -125,3 +125,50 @@ export function checkResume(profile: Profile, resume: ResumeContent): Failure[] 
 
   return failures;
 }
+
+/** What `checkFormAnswer` reads of an answer the browser extension puts into a form (F77). */
+export interface FormAnswer {
+  value: string | string[] | boolean | null;
+  sources: string[];
+  employers: string[];
+  institutions: string[];
+}
+
+const DATE_INPUTS = new Set(["date", "month"]);
+
+/**
+ * The deterministic checks of Art. II.5 for an answer put into an application form (Art. II.8,
+ * F77): each employer and institution it names, its date, and each number in it must appear in
+ * the profile files it cites. Answers the problems, which the side panel shows in red.
+ */
+export function checkFormAnswer(profile: Profile, answer: FormAnswer, inputType?: string): string[] {
+  const byPath = new Map(listProfileFiles(profile).map((file) => [file.file, file]));
+  const files = answer.sources.flatMap((source) => byPath.get(source) ?? []);
+  const listed = files.map((file) => file.file).join(", ") || "any cited file";
+  const problems: string[] = [];
+
+  for (const employer of answer.employers) {
+    if (!files.some((file) => file.kind === "experience" && sameName(file.data.company, employer))) {
+      problems.push(`The employer ${employer} isn't in ${listed}.`);
+    }
+  }
+  for (const institution of answer.institutions) {
+    if (!files.some((file) => file.kind === "education" && sameName(file.data.institution, institution))) {
+      problems.push(`The institution ${institution} isn't in ${listed}.`);
+    }
+  }
+
+  if (typeof answer.value === "boolean" || answer.value === null) return problems;
+  const text = Array.isArray(answer.value) ? answer.value.join("\n") : answer.value;
+  // A date field holds one date, which must be one of the cited files' dates, day included.
+  if (inputType && DATE_INPUTS.has(inputType)) {
+    const known = new Set(files.flatMap(datesIn));
+    if (text.trim() && !known.has(text.trim())) problems.push(`The date ${text.trim()} isn't in ${listed}.`);
+    return problems;
+  }
+  const numbers = new Set(files.flatMap((file) => numbersIn(file.source)));
+  for (const n of new Set(numbersIn(text))) {
+    if (!numbers.has(n)) problems.push(`The number ${n} isn't in ${listed}.`);
+  }
+  return problems;
+}

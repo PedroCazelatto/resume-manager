@@ -93,6 +93,31 @@ describe("the model gate (F45)", () => {
     await next;
   });
 
+  it("keeps the model for every call of one turn, so no waiting call slips in between (F77)", async () => {
+    const { llm, started, ends } = manualModel();
+    const gate = createModelGate();
+    const queue = gate.client(llm, "queue");
+
+    void queue.generate(request("resume step 1"));
+    void queue.generate(request("resume step 2"));
+    const turn = gate.turn(llm, "first", async (model) => {
+      const kind = model.generate(request("page kind"));
+      await settle();
+      ends.get("page kind")!();
+      await kind;
+      const fill = model.generate(request("fill"));
+      await settle();
+      ends.get("fill")!();
+      return fill;
+    });
+    await settle();
+    ends.get("resume step 1")!();
+    await turn;
+    await settle();
+
+    expect(started).toEqual(["resume step 1", "page kind", "fill", "resume step 2"]);
+  });
+
   it("keeps the model's name and context size", () => {
     const { llm } = manualModel();
     const client = createModelGate().client(llm, "first");
