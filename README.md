@@ -10,8 +10,8 @@ Resumes tailored to each job, written by a local AI model from your own data. No
 - **Starts from a job posting's text.** You paste the posting with its link through "New resume" in the sidebar. Postings you add while one runs wait in a queue and run one after another. Reading postings from their links is turned off for now.
 - **Shows how well you fit.** A fit/gap analysis marks each requirement as matched, partial, or missing.
 - **Writes a tailored resume** following a country's resume template (Ireland first), in English, whatever the posting's language. It never invents anything. Skills that your experience only implies wait on the home page for you to approve or reject, once for every resume: an approved one is added to your profile's `skills.md`, and a rejected one is never suggested again.
-- **Verifies every claim.** Code checks employers, institutions, dates, and numbers against your profile, then the model reviews each claim against the files it cites. You fix what failed, or dismiss a false alarm.
-- **Lets you edit and print.** You edit the resume's content with a live preview and save it as a PDF through the browser's print dialog, once nothing is left to review.
+- **Verifies every claim.** Code checks employers, institutions, dates, and numbers against your profile, then the model reviews each claim against the files it cites. When something fails, the model fixes it once and both checks run again; you can ask for another fix, or dismiss a false alarm.
+- **Lets you edit and print.** You edit the resume's content with a live preview and save it as a PDF through the browser's print dialog at any time, even while it is still a draft.
 - **Saves every application** in its own folder, and a run that fails can be tried again from its last saved step.
 - **Lists every resume in the sidebar,** as cards under your profile and the "New resume" button, newest first. Clicking a card shows that resume's progress and actions (View PDF, Regenerate, Try again, Cancel, Paste the text) at the top of the screen, and the resume, its checks and its analysis below. Regenerate writes a done resume and its checks again from your current profile, keeping its analysis. The fit/gap analysis, and each step of the resume (writing it, the model review, the model's fix) in the Resume card above the checks, have Redo, which has the model redo that step alone, and Restart from here, which redoes it and every step after it. Whatever a redo replaces is kept in the application's archive. The home page shows your profile's state, the template's, and the implied skills waiting for your decision.
 - **Shows your profile** read-only, from "View profile" under the profile picker: each section's files, with their fields and their text.
@@ -31,7 +31,7 @@ Planned later: clicking a form's buttons and custom drop-downs, editing a postin
                               profiles/<you>/   templates/ireland.html
 ```
 
-Every claim in the resume traces back to a file in your profile. Printing stays disabled while a failed check is neither fixed nor dismissed, or the model review is older than your last edit. An implied skill you haven't decided yet stays out of the PDF.
+Every claim in the resume traces back to a file in your profile. You can print the resume whatever verification found: while a failed check is still open, or the model review is older than your last edit, it stays a draft. An implied skill you haven't decided yet stays out of the PDF.
 
 ## Tech stack
 
