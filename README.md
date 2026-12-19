@@ -13,7 +13,7 @@ Resumes tailored to each job, written by a local AI model from your own data. No
 - **Verifies every claim.** Code checks employers, institutions, dates, and numbers against your profile, then the model reviews each claim against the files it cites. You fix what failed, or dismiss a false alarm.
 - **Lets you edit and print.** You edit the resume's content with a live preview and save it as a PDF through the browser's print dialog, once nothing is left to review.
 - **Saves every application** in its own folder, and a run that fails can be tried again from its last saved step.
-- **Lists every resume in the sidebar,** as cards under your profile and the "New resume" button, newest first. Clicking a card shows that resume's progress and actions (View PDF, Regenerate, Try again, Cancel, Paste the text) at the top of the screen, and the resume, its checks and its analysis below. Regenerate writes a done resume again from your current profile, keeping the earlier one in the application's archive. The home page shows your profile's state, the template's, and the implied skills waiting for your decision.
+- **Lists every resume in the sidebar,** as cards under your profile and the "New resume" button, newest first. Clicking a card shows that resume's progress and actions (View PDF, Regenerate, Try again, Cancel, Paste the text) at the top of the screen, and the resume, its checks and its analysis below. Regenerate writes a done resume and its checks again from your current profile, keeping its analysis. The fit/gap analysis, and each step of the resume (writing it, the model review, the model's fix) in the Resume card above the checks, have Redo, which has the model redo that step alone, and Restart from here, which redoes it and every step after it. Whatever a redo replaces is kept in the application's archive. The home page shows your profile's state, the template's, and the implied skills waiting for your decision.
 - **Shows your profile** read-only, from "View profile" under the profile picker: each section's files, with their fields and their text.
 - **Supports multiple profiles** on the same machine.
 - **Works on the job page you're on,** through a Chrome extension: press "Use this page" in its side panel, and the model reads the page. A job posting without an application form becomes a new resume in the list, Indeed included. An application form gets its empty fields filled from your profile: what the profile doesn't say stays empty, every answer is listed with the profile files it came from, and nothing is clicked or sent, so you review the page and send it yourself.
@@ -124,7 +124,8 @@ profiles/jane-doe/
         ├── job.md                # the posting
         ├── analysis.md           # fit/gap
         ├── resume.md             # editable tailored resume
-        └── verification.md       # failed checks, the ones you dismissed, and the model's fixes
+        ├── verification.md       # failed checks, the ones you dismissed, and the model's fixes
+        └── archive/01/           # the earlier files a redo or Regenerate replaced
 ```
 
 Example item, `experience/2023-01-acme-senior-developer.md`:
