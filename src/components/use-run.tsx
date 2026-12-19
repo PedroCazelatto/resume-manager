@@ -13,7 +13,8 @@ import { Button } from "@/components/ui/button";
 import { useNow } from "@/components/use-now";
 import { formatElapsed } from "@/lib/utils";
 
-const STEP_LABELS: Record<RunStep, string> = {
+/** Each step's name, as the top area and the Resume card list it (F30, F79). */
+export const STEP_LABELS: Record<RunStep, string> = {
   fetch: "Fetching the posting",
   analyse: "Analysing the posting and matching it to your profile",
   save: "Saving the application",
@@ -73,7 +74,7 @@ interface FollowOptions {
 }
 
 /** Queues a run through a run endpoint (F42). Starting a run is when the notification permission is asked (F38). */
-export async function enqueueRun(url: string, body: Record<string, string>): Promise<{ runId: string } | { error: string }> {
+export async function enqueueRun(url: string, body: Record<string, string | boolean>): Promise<{ runId: string } | { error: string }> {
   const reply = await enqueueRuns(url, body);
   return "error" in reply ? reply : { runId: reply.runIds[0] };
 }
@@ -85,7 +86,7 @@ export async function enqueueRun(url: string, body: Record<string, string>): Pro
  */
 export async function enqueueRuns(
   url: string,
-  body: Record<string, string | string[]>,
+  body: Record<string, string | string[] | boolean>,
 ): Promise<{ runIds: string[]; skipped: SkippedLine[]; problems: FileError[] } | { error: string }> {
   askToNotify();
   try {

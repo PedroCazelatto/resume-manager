@@ -11,7 +11,7 @@ import type { ResumeContent } from "../../domain/resume/schema";
 import { parseTemplate } from "../../domain/template/template";
 import type { RunEvent } from "../../domain/run/events";
 import { runApplication, type ApplicationFiles, type RunInput } from "./run";
-import { verifyApplication } from "./verify";
+import { redoVerification, verifyApplication } from "./verify";
 
 const ACME = "experience/2023-01-acme-senior-developer.md";
 const ID = "3f2b8c1e-5a7d-4c9e-9b1a-2d6e8f0c4a73";
@@ -103,9 +103,13 @@ function jobFile(posting = "Globex is hiring.", url = LINK, details: JobDetails 
   return stringifyFrontmatter({ ...parsed.data, ...details }, parsed.body);
 }
 
-/** The application's files in memory; `job` is its job.md, or null for an application without one. */
+/**
+ * The application's files in memory; `job` is its job.md, or null for an application without one.
+ * `archives` holds each archive/<NN>/ in order, with the files moved into it (F79).
+ */
 function memoryFiles(job: string | null = jobFile()) {
   const saved = new Map<string, string>();
+  const archives: Record<string, string>[] = [];
   if (job !== null) saved.set(`${ID}/job.md`, job);
   const files: ApplicationFiles = {
     async read(id, file) {
@@ -116,7 +120,18 @@ function memoryFiles(job: string | null = jobFile()) {
       saved.set(`${id}/${file}`, content);
     },
     async replace(id, file, content) {
+      if (!saved.has(`${id}/${file}`)) throw new Error(`${file} doesn't exist`);
       saved.set(`${id}/${file}`, content);
+    },
+    async archive(id, names) {
+      const moved: Record<string, string> = {};
+      for (const name of names) {
+        const content = saved.get(`${id}/${name}`);
+        if (content === undefined) continue;
+        moved[name] = content;
+        saved.delete(`${id}/${name}`);
+      }
+      archives.push(moved);
     },
   };
   const data = (file: ApplicationFile) => {
@@ -124,7 +139,7 @@ function memoryFiles(job: string | null = jobFile()) {
     if (!parsed.ok) throw new Error(`${file}: ${parsed.problem}`);
     return parsed;
   };
-  return { files, saved, data };
+  return { files, saved, data, archives };
 }
 
 const TEMPLATE =
@@ -922,5 +937,201 @@ describe("the experience's order (F75)", () => {
         { where: "experience[0].end", before: "present", after: "2022-12" },
       ],
     });
+  });
+});
+
+describe("redoing a step (F79)", () => {
+  const later = () => new Date("2026-11-12T08:00:00.000Z");
+  const RESUME = `${ID}/resume.md`;
+  const VERIFICATION = `${ID}/verification.md`;
+  const ANALYSIS = `${ID}/analysis.md`;
+  const fixedSummary = { fixes: { summary: { value: "Backend developer." } } };
+
+  /** A done application whose review flagged the summary twice; the fix kept it, so one failure is open. */
+  async function done() {
+    const memory = memoryFiles();
+    await runApplication(input({ llm: fakeLlm([analysisReply, tailorReply(), flaggedSummary, keptSummary(), flaggedSummary]).llm, files: memory.files }).run);
+    return { ...memory, before: new Map(memory.saved) };
+  }
+
+  function verifyInput(llm: LlmClient, files: ApplicationFiles, signal?: AbortSignal) {
+    const events: RunEvent[] = [];
+    return { events, input: { llm, profile: profile(), files, id: ID, now: later, send: (e: RunEvent) => events.push(e), ...(signal ? { signal } : {}) } };
+  }
+
+  it("Redo of the analysis: analyses again and archives analysis.md alone, leaving the resume and its verification", async () => {
+    const memory = await done();
+    const { llm, requests } = fakeLlm([{ ...analysisReply, keywords: ["Go"] }]);
+    const { run, events } = input({ llm, files: memory.files, now: later, redo: { step: "analysis", after: false } });
+
+    expect(await runApplication(run)).toBe(ID);
+
+    expect(requests).toHaveLength(1);
+    expect(memory.archives).toEqual([{ "analysis.md": memory.before.get(ANALYSIS) }]);
+    expect(memory.data("analysis.md").data).toMatchObject({ keywords: ["Go"], generated_at: "2026-11-12T08:00:00.000Z" });
+    expect(memory.saved.get(RESUME)).toBe(memory.before.get(RESUME));
+    expect(memory.saved.get(VERIFICATION)).toBe(memory.before.get(VERIFICATION));
+    expect(steps(events)).toEqual(["analyse:running", "analyse:done", "save:running", "save:done", "saved", "done"]);
+  });
+
+  it("Restart from the analysis: archives the analysis, the resume and its verification together, then writes them all again", async () => {
+    const memory = await done();
+    const { llm, requests } = fakeLlm([analysisReply, tailorReply(), { unsupported: [] }]);
+
+    await runApplication(input({ llm, files: memory.files, now: later, redo: { step: "analysis", after: true } }).run);
+
+    expect(requests).toHaveLength(3);
+    expect(memory.archives).toEqual([
+      { "analysis.md": memory.before.get(ANALYSIS), "resume.md": memory.before.get(RESUME), "verification.md": memory.before.get(VERIFICATION) },
+    ]);
+    expect(memory.data("resume.md").data).toMatchObject({ status: "ready", generated_at: "2026-11-12T08:00:00.000Z" });
+    expect(memory.data("verification.md").data).toMatchObject({ review: { current: true }, failures: [] });
+  });
+
+  it("Redo of the resume: writes a new resume from the saved analysis, runs only the code checks, and leaves it a draft", async () => {
+    const memory = await done();
+    const { llm, requests } = fakeLlm([tailorReply()]);
+    const { run, events } = input({ llm, files: memory.files, now: later, redo: { step: "resume", after: false } });
+
+    await runApplication(run);
+
+    expect(requests).toHaveLength(1);
+    expect(memory.archives).toEqual([{ "resume.md": memory.before.get(RESUME), "verification.md": memory.before.get(VERIFICATION) }]);
+    expect(memory.saved.get(ANALYSIS)).toBe(memory.before.get(ANALYSIS));
+    expect(memory.data("resume.md").data).toMatchObject({ status: "draft", generated_at: "2026-11-12T08:00:00.000Z" });
+    expect(memory.data("verification.md").data).toEqual({ checked_at: "2026-11-12T08:00:00.000Z", failures: [] });
+    expect(steps(events)).toEqual(["analyse:done", "save:done", "saved", "tailor:running", "tailor:done", "check:running", "check:done", "done"]);
+  });
+
+  it("Regenerate: keeps the analysis, archives the resume and its verification, and writes and verifies them again", async () => {
+    const memory = await done();
+    const { llm, requests } = fakeLlm([tailorReply(), { unsupported: [] }]);
+
+    await runApplication(input({ llm, files: memory.files, now: later, redo: { step: "resume", after: true } }).run);
+
+    expect(requests).toHaveLength(2);
+    expect(memory.archives).toEqual([{ "resume.md": memory.before.get(RESUME), "verification.md": memory.before.get(VERIFICATION) }]);
+    expect(memory.saved.get(ANALYSIS)).toBe(memory.before.get(ANALYSIS));
+    expect(memory.data("resume.md").data).toMatchObject({ status: "ready" });
+    expect(memory.data("verification.md").data).toMatchObject({ review: { current: true }, failures: [] });
+  });
+
+  it("changes and archives nothing when cancelled during its model call", async () => {
+    const memory = await done();
+    for (const redo of [{ step: "analysis", after: true }, { step: "resume", after: false }] as const) {
+      const { llm } = fakeLlm([new LlmError("cancelled", "The run was cancelled.")]);
+      await expect(runApplication(input({ llm, files: memory.files, redo }).run)).rejects.toMatchObject({ kind: "cancelled" });
+    }
+    for (const redo of [{ step: "review", after: false }, { step: "fix", after: true }] as const) {
+      const { llm } = fakeLlm([new LlmError("cancelled", "The run was cancelled.")]);
+      await expect(redoVerification(verifyInput(llm, memory.files).input, redo)).rejects.toMatchObject({ kind: "cancelled" });
+    }
+
+    expect(memory.saved).toEqual(memory.before);
+    expect(memory.archives).toEqual([]);
+  });
+
+  it("Redo of the review: both checks again, no fix, archiving verification.md and keeping dismissals and fixes", async () => {
+    const memory = memoryFiles();
+    // The fix rewords the summary, which the second review flags again; the user dismisses it.
+    const twice = { unsupported: [...flaggedSummary.unsupported, { id: "experience[0].bullets[0]", quote: "from 800 ms to 120 ms", problem: "Claims a latency cut." }] };
+    await runApplication(input({ llm: fakeLlm([analysisReply, tailorReply(), twice, { fixes: { ...fixedSummary.fixes, "experience[0].bullets[0]": { remove: true } } }, flaggedSummary]).llm, files: memory.files }).run);
+    const failures = (memory.data("verification.md").data.failures as object[]).map((f) => ({ ...f, dismissed: true }));
+    memory.saved.set(VERIFICATION, patchFrontmatter(memory.saved.get(VERIFICATION)!, { failures }));
+    const before = memory.saved.get(VERIFICATION);
+    const { llm, requests } = fakeLlm([flaggedSummary]);
+    const { input: redo, events } = verifyInput(llm, memory.files);
+
+    expect(await redoVerification(redo, { step: "review", after: false })).toBe(ID);
+
+    expect(requests).toHaveLength(1);
+    expect(memory.archives).toEqual([{ "verification.md": before }]);
+    expect(memory.data("verification.md").data).toMatchObject({
+      checked_at: "2026-11-12T08:00:00.000Z",
+      review: { current: true, reviewed_at: "2026-11-12T08:00:00.000Z" },
+      failures: [{ check: "review", where: "summary", dismissed: true }],
+    });
+    expect(memory.data("verification.md").data.fixes).toHaveLength(2);
+    expect(memory.data("resume.md").data).toMatchObject({ status: "ready" });
+    expect(steps(events)).toEqual(["saved", "check:running", "check:done", "review:running", "review:done", "done"]);
+  });
+
+  it("Restart from the review: verifies first even with failures open, fixes what it finds and verifies again, archiving once", async () => {
+    const memory = await done();
+    const { llm, requests } = fakeLlm([flaggedSummary, fixedSummary, { unsupported: [] }]);
+    const { input: redo, events } = verifyInput(llm, memory.files);
+
+    await redoVerification(redo, { step: "review", after: true });
+
+    expect(requests).toHaveLength(3);
+    expect(memory.archives).toEqual([{ "verification.md": memory.before.get(VERIFICATION) }]);
+    expect(memory.data("resume.md").data).toMatchObject({ summary: "Backend developer.", status: "ready" });
+    expect(steps(events)).toEqual([
+      "saved",
+      "check:running",
+      "check:done",
+      "review:running",
+      "review:done",
+      "fix:running",
+      "fix:done",
+      "check-again:running",
+      "check-again:done",
+      "review-again:running",
+      "review-again:done",
+      "done",
+    ]);
+  });
+
+  it("Redo of the fix: fixes the open failures, runs the code checks, archives the resume and its verification, and the review isn't current", async () => {
+    const memory = await done();
+    const { llm, requests } = fakeLlm([fixedSummary]);
+    const { input: redo, events } = verifyInput(llm, memory.files);
+
+    await redoVerification(redo, { step: "fix", after: false });
+
+    expect(requests).toHaveLength(1);
+    expect(memory.archives).toEqual([{ "resume.md": memory.before.get(RESUME), "verification.md": memory.before.get(VERIFICATION) }]);
+    expect(memory.data("resume.md").data).toMatchObject({ summary: "Backend developer.", status: "draft" });
+    expect(memory.data("verification.md").data).toMatchObject({
+      checked_at: "2026-11-12T08:00:00.000Z",
+      review: { current: false },
+      failures: [],
+      fixes: [{ where: "summary", before: "Backend developer since 2019.", after: "Backend developer." }],
+    });
+    expect(steps(events)).toEqual(["saved", "fix:running", "fix:done", "check-again:running", "check-again:done", "done"]);
+  });
+
+  it("Redo of the fix that changes nothing writes and archives nothing", async () => {
+    const memory = await done();
+
+    await redoVerification(verifyInput(fakeLlm([keptSummary()]).llm, memory.files).input, { step: "fix", after: false });
+
+    expect(memory.saved).toEqual(memory.before);
+    expect(memory.archives).toEqual([]);
+  });
+
+  it("Restart from the fix: fixes, then verifies again", async () => {
+    const memory = await done();
+    const { llm, requests } = fakeLlm([fixedSummary, { unsupported: [] }]);
+
+    await redoVerification(verifyInput(llm, memory.files).input, { step: "fix", after: true });
+
+    expect(requests).toHaveLength(2);
+    expect(memory.archives).toEqual([{ "resume.md": memory.before.get(RESUME), "verification.md": memory.before.get(VERIFICATION) }]);
+    expect(memory.data("resume.md").data).toMatchObject({ summary: "Backend developer.", status: "ready" });
+    expect(memory.data("verification.md").data).toMatchObject({ review: { current: true }, failures: [], fixes: [{ where: "summary" }] });
+  });
+
+  it("refuses to redo the fix with no open failure, without calling the model", async () => {
+    const memory = await done();
+    const failures = (memory.data("verification.md").data.failures as object[]).map((f) => ({ ...f, dismissed: true }));
+    memory.saved.set(VERIFICATION, patchFrontmatter(memory.saved.get(VERIFICATION)!, { failures }));
+    const { llm, requests } = fakeLlm([]);
+
+    await expect(redoVerification(verifyInput(llm, memory.files).input, { step: "fix", after: false })).rejects.toThrow(
+      "Verification has no open problems to fix.",
+    );
+    expect(requests).toHaveLength(0);
+    expect(memory.archives).toEqual([]);
   });
 });

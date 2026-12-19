@@ -1,5 +1,6 @@
 import type { JobSummary } from "../job-application/job";
 import type { RunEvent, RunStep } from "./events";
+import type { RedoKind } from "./redo";
 import { endSteps, stepEvent, type RunStepState } from "./timing";
 
 // The run queue (F42): one run uses the model at a time, the others wait in order. A run
@@ -13,10 +14,10 @@ export type RunStatus = "fetching" | "queued" | "running" | "done" | "failed" | 
 
 /**
  * A new application from a pasted posting or a link, "Try again", "Verify again", "Fix and verify
- * again" (F68) or "Regenerate" on a saved one (F64), or an approved implied skill written into the
- * profile (F63), which isn't a resume.
+ * again" (F68), "Regenerate" (F64) or the redo of one of its steps (F79) on a saved one, or an
+ * approved implied skill written into the profile (F63), which isn't a resume.
  */
-export type RunKind = "new" | "retry" | "verify" | "fix" | "regenerate" | "skill";
+export type RunKind = "new" | "retry" | "verify" | "fix" | "regenerate" | "skill" | RedoKind;
 
 /** A run of the Verification card's button: "Verify again" or "Fix and verify again" (F68). */
 export const isVerifyRun = (kind: RunKind) => kind === "verify" || kind === "fix";

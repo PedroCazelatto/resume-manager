@@ -82,6 +82,22 @@ describe("resumeList (F55)", () => {
     expect(failed).toMatchObject({ state: "failed", label: "Regenerate", actions: ["try-again"] });
   });
 
+  it("labels the run of each redo by its button and step (F79)", () => {
+    const labels = (["redo-analysis", "restart-analysis", "redo-resume", "redo-review", "restart-review", "redo-fix", "restart-fix"] as const).map(
+      (kind) => resumeList([finishedApp("a")], [run("r1", { applicationId: "a", kind, status: "queued", stop: "cancel" })])[0].label,
+    );
+    expect(labels).toEqual([
+      "Redo the analysis",
+      "Restart from the analysis",
+      "Redo the resume",
+      "Redo the review",
+      "Restart from the review",
+      "Redo the fix",
+      "Restart from the fix",
+    ]);
+    expect(resumeList([], [run("r1", { kind: "new", status: "queued", stop: "cancel" })])[0].label).toBeUndefined();
+  });
+
   it("offers nothing on an application with an invalid file, whose page names it (Art. IV.6)", () => {
     const [broken] = resumeList([finishedApp("a", { problems: [PROBLEM("a", "verification.md")] })], []);
 

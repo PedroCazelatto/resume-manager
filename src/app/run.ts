@@ -59,6 +59,13 @@ export async function regenerateApplication(id: string): Promise<Response> {
   return answer(await runOperations.regenerateApplication(selected.slug, id), 202);
 }
 
+/** "Redo" or "Restart from here" on a step of a resume's page (F79). */
+export async function redoApplication(id: string, body: unknown): Promise<Response> {
+  const selected = await selectedProfile();
+  if ("error" in selected) return selected.error;
+  return answer(await runOperations.redoApplication(selected.slug, id, body), 202);
+}
+
 /** The Verification card's button: "Verify again", or "Fix and verify again" with failures open (F68). */
 export async function verifyAgain(id: string): Promise<Response> {
   const selected = await selectedProfile();

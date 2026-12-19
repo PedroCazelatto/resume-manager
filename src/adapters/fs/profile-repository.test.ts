@@ -384,21 +384,34 @@ describe("createFsProfileRepository in a scratch folder", () => {
         expect(await readFile(path.join(target, "job.md"), "utf8")).toBe("theirs");
       });
 
-      it("archives an application's analysis, resume and verification into archive/01, then 02, keeping job.md (F64)", async () => {
+      it("archives the files it is given into archive/01, then 02, keeping the others (F64, F79)", async () => {
         const store = createFsProfileRepository(profilesDir);
         const folder = path.join(profileDir, "applications", ID);
         await store.createApplication("jane-doe", ID, { ...files, "resume.md": "first", "verification.md": "checked" });
+        const all = ["analysis.md", "resume.md", "verification.md"] as const;
 
-        expect(await store.archiveApplicationFiles("jane-doe", ID)).toBe("01");
+        expect(await store.archiveApplicationFiles("jane-doe", ID, all)).toBe("01");
         await store.addApplicationFile("jane-doe", ID, "resume.md", "second");
-        expect(await store.archiveApplicationFiles("jane-doe", ID)).toBe("02");
+        await store.addApplicationFile("jane-doe", ID, "verification.md", "again");
+        expect(await store.archiveApplicationFiles("jane-doe", ID, ["verification.md"])).toBe("02");
+        // Only the files that exist are moved.
+        expect(await store.archiveApplicationFiles("jane-doe", ID, all)).toBe("03");
 
         expect((await readdir(folder)).sort()).toEqual(["archive", "job.md"]);
         expect((await readdir(path.join(folder, "archive", "01"))).sort()).toEqual(["analysis.md", "resume.md", "verification.md"]);
         expect(await readFile(path.join(folder, "archive", "01", "resume.md"), "utf8")).toBe("first");
-        // Only the files that exist are moved.
-        expect(await readdir(path.join(folder, "archive", "02"))).toEqual(["resume.md"]);
-        expect(await readFile(path.join(folder, "archive", "02", "resume.md"), "utf8")).toBe("second");
+        expect(await readdir(path.join(folder, "archive", "02"))).toEqual(["verification.md"]);
+        expect(await readFile(path.join(folder, "archive", "02", "verification.md"), "utf8")).toBe("again");
+        expect(await readdir(path.join(folder, "archive", "03"))).toEqual(["resume.md"]);
+        expect(await readFile(path.join(folder, "archive", "03", "resume.md"), "utf8")).toBe("second");
+      });
+
+      it("never archives job.md, and makes no archive folder then (F79)", async () => {
+        const store = createFsProfileRepository(profilesDir);
+        await store.createApplication("jane-doe", ID, files);
+
+        await expect(store.archiveApplicationFiles("jane-doe", ID, ["job.md"])).rejects.toThrow("job.md can't be archived");
+        expect((await readdir(path.join(profileDir, "applications", ID))).sort()).toEqual(["analysis.md", "job.md"]);
       });
 
       it("never archives through a symlinked archive/ or application folder into another profile (Art. III.7)", async () => {
@@ -407,12 +420,12 @@ describe("createFsProfileRepository in a scratch folder", () => {
         await store.createApplication("jane-doe", ID, files);
         await symlink(target, path.join(profileDir, "applications", ID, "archive"));
 
-        await expect(store.archiveApplicationFiles("jane-doe", ID)).rejects.toThrow("isn't a folder");
+        await expect(store.archiveApplicationFiles("jane-doe", ID, ["analysis.md"])).rejects.toThrow("isn't a folder");
         expect(await readdir(target)).toEqual(["job.md"]);
         expect((await readdir(path.join(profileDir, "applications", ID))).sort()).toEqual(["analysis.md", "archive", "job.md"]);
 
         await symlink(target, path.join(profileDir, "applications", OTHER));
-        await expect(store.archiveApplicationFiles("jane-doe", OTHER)).rejects.toThrow("doesn't exist");
+        await expect(store.archiveApplicationFiles("jane-doe", OTHER, ["analysis.md"])).rejects.toThrow("doesn't exist");
         expect(await readdir(target)).toEqual(["job.md"]);
       });
 

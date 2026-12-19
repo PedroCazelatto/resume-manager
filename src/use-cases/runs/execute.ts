@@ -1,10 +1,11 @@
 import type { LlmClient } from "@/ports/llm-client";
 import { LlmError } from "@/ports/llm-client";
 import { isVerifyRun } from "@/domain/run/queue";
+import { redoOf } from "@/domain/run/redo";
 import type { ProfileRepository } from "@/ports/profile-repository";
 import type { TemplateRepository } from "@/ports/template-repository";
 import { runApplication } from "@/use-cases/pipeline/run";
-import { verifyApplication } from "@/use-cases/pipeline/verify";
+import { redoVerification, verifyApplication } from "@/use-cases/pipeline/verify";
 import { writeImpliedSkill } from "@/use-cases/profile/write-skill";
 import type { AppRun, ExecuteRun } from "@/use-cases/runs/registry";
 
@@ -19,7 +20,7 @@ export interface ExecuteRunDeps {
 
 /**
  * Does the work of one queued run for its profile: the pipeline, "Verify again" (F42) and "Fix and
- * verify again" (F68), "Regenerate" (F64), or an approved skill (F63).
+ * verify again" (F68), "Regenerate" (F64), the redo of a step (F79), or an approved skill (F63).
  */
 export function createExecuteRun({ profiles, templates, llm, template, now }: ExecuteRunDeps): ExecuteRun {
   return async (run: AppRun, send, signal) => {
@@ -32,6 +33,9 @@ export function createExecuteRun({ profiles, templates, llm, template, now }: Ex
       read: (id, file) => store.readApplicationFile(slug, id, file),
       add: (id, file, content) => store.addApplicationFile(slug, id, file, content),
       replace: (id, file, content) => store.replaceApplicationFile(slug, id, file, content),
+      archive: async (id, names) => {
+        await store.archiveApplicationFiles(slug, id, names);
+      },
     } satisfies Parameters<typeof runApplication>[0]["files"];
     // The application's folder and job.md were made before the run reached the model (F50).
     const id = run.applicationId;
@@ -43,12 +47,14 @@ export function createExecuteRun({ profiles, templates, llm, template, now }: Ex
         return;
       }
       if (id === undefined) throw new Error("This run has no application folder. Add its link again.");
+      // "Regenerate" and the other redos archive the files they replace just before they write
+      // their own, so nothing changes while they wait or until the model answers (Art. VI, F79).
+      const redo = redoOf(run.kind);
       if (isVerifyRun(run.kind)) {
         await verifyApplication({ llm: llm(), profile: loaded.profile, files, id, now, send, signal });
+      } else if (redo?.step === "review" || redo?.step === "fix") {
+        await redoVerification({ llm: llm(), profile: loaded.profile, files, id, now, send, signal }, { ...redo, step: redo.step });
       } else {
-        // "Regenerate" archives the current analysis, resume and verification when its turn comes,
-        // so nothing changes while it waits; the pipeline then starts again from the analysis (Art. VI, F64).
-        if (run.kind === "regenerate") await store.archiveApplicationFiles(slug, id);
         await runApplication({
           llm: llm(),
           profile: loaded.profile,
@@ -59,6 +65,7 @@ export function createExecuteRun({ profiles, templates, llm, template, now }: Ex
           now,
           send,
           signal,
+          ...(redo ? { redo: { ...redo, step: redo.step } } : {}),
         });
       }
     } catch (error) {

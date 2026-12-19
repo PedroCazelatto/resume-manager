@@ -87,7 +87,7 @@ export function ResumeTop({ id, by, initial }: Props) {
       if ("error" in reply) setProblem(reply.error);
       await refresh();
     } else if (action === "regenerate" && current.applicationId !== undefined) {
-      // Archives the current resume and writes it again from the current profile when its turn comes (F64).
+      // Writes the resume and its verification again from the current profile, keeping the analysis (F64, F79).
       const reply = await enqueueRun(`/api/applications/${current.applicationId}/regenerate`, {});
       if ("error" in reply) setProblem(reply.error);
       await refresh();

@@ -8,6 +8,7 @@ import type { ListedLink } from "@/domain/posting/links";
 import { isIndeedLink } from "@/domain/posting/sites";
 import { readNewRunStart, type PastedStart } from "@/domain/posting/start";
 import type { RunKind } from "@/domain/run/queue";
+import { readRedo, redoKind, redoRefusal } from "@/domain/run/redo";
 import { validateMarkdownFile, type FileError } from "@/domain/shared/markdown/validate";
 import { verificationSchema } from "@/domain/verification/schema";
 import type { ProfileRepository } from "@/ports/profile-repository";
@@ -233,12 +234,46 @@ export function createRunOperations({ profiles, registry, folders }: RunOperatio
   }
 
   /**
-   * "Regenerate" on a done resume (F64): queues a run that, when its turn comes, archives the
-   * application's analysis, resume and verification and writes them again from the current
-   * profile (Art. VI). Unknown application; a conflict while its resume isn't done, one of its
-   * files has problems, or a run of it is waiting or running.
+   * "Regenerate" on a done resume (F64): queues a run that writes the resume and its verification
+   * again from the current profile, keeping the analysis, and archives the earlier ones just before
+   * it writes (Art. VI, F79). Unknown application; a conflict while its resume isn't done, one of
+   * its files has problems, or a run of it is waiting or running.
    */
   async function regenerateApplication(slug: string, id: string): Promise<Outcome<Queued>> {
+    const read = await redoable(slug, id);
+    if (!read.ok) return read;
+    if (!read.value.summary.finished) return refused("This resume isn't done yet.");
+    return ok({ runId: registry().enqueue(slug, "regenerate", { start: { id }, applicationId: id }) });
+  }
+
+  /**
+   * "Redo" or "Restart from here" on a step of a resume (F79), named by the request's body as
+   * `{ step, after }`: queues the run that redoes it, which archives the files it replaces just
+   * before it writes its own. Invalid body; unknown application; a conflict while one of its
+   * files has problems, a run of it waits or works, or the step can't be redone on its files.
+   */
+  async function redoApplication(slug: string, id: string, body: unknown): Promise<Outcome<Queued>> {
+    const redo = readRedo(body);
+    if (redo === null) return fail("invalid", "Name the step to redo.");
+    const read = await redoable(slug, id);
+    if (!read.ok) return read;
+    const { files } = read.value;
+    const verification = files["verification.md"];
+    const parsed = typeof verification === "string" ? validateMarkdownFile(verificationSchema, "verification.md", verification) : null;
+    const refusal = redoRefusal(redo, {
+      analysis: typeof files["analysis.md"] === "string",
+      resume: typeof files["resume.md"] === "string",
+      openFailures: parsed?.ok ? parsed.data.failures.filter((failure) => !failure.dismissed).length : 0,
+    });
+    if (refusal !== null) return refused(refusal);
+    return ok({ runId: registry().enqueue(slug, redoKind(redo), { start: { id }, applicationId: id }) });
+  }
+
+  /**
+   * An application of a valid profile that "Regenerate" or a redo may start on: known, its files
+   * without problems (Art. IV.6), and no run of it waiting or working.
+   */
+  async function redoable(slug: string, id: string): Promise<Outcome<{ files: ApplicationSources; summary: NonNullable<ReturnType<typeof summarizeApplication>> }>> {
     const valid = await ready(slug);
     if (!valid.ok) return valid;
     if (!isApplicationId(id)) return unknownApplication();
@@ -248,9 +283,8 @@ export function createRunOperations({ profiles, registry, folders }: RunOperatio
     const summary = summarizeApplication(id, files);
     if (summary === null || files["job.md"] === null) return unknownApplication();
     if (summary.problems.length > 0) return refused("Fix this application's files first.");
-    if (!summary.finished) return refused("This resume isn't done yet.");
     if (registry().busy(slug, { applicationId: id })) return refused("This application has a run waiting or running.");
-    return ok({ runId: registry().enqueue(slug, "regenerate", { start: { id }, applicationId: id }) });
+    return ok({ files, summary });
   }
 
   /**
@@ -286,6 +320,7 @@ export function createRunOperations({ profiles, registry, folders }: RunOperatio
     enqueueLinks,
     retryApplication,
     regenerateApplication,
+    redoApplication,
     verifyAgain,
     retryRun,
   };

@@ -3,9 +3,11 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AnalysisView } from "@/components/analysis-view";
 import { FileProblems } from "@/components/file-problems";
+import { RedoButtons } from "@/components/redo-buttons";
 import { ResumeTop } from "@/components/resume-top";
 import { ResumeEditor } from "@/components/resume-editor";
 import { ResumePageProvider, ResumePageView } from "@/components/resume-page-context";
+import { ResumeStepsCard } from "@/components/resume-steps-card";
 import { SectionCard } from "@/components/section-card";
 import type { ActiveRun } from "@/components/use-active-run";
 import { VerificationView } from "@/components/verification-view";
@@ -18,6 +20,7 @@ import { contentYaml } from "@/domain/resume/edit";
 import { renderResume } from "@/domain/resume/render";
 import { resumeFileSchema } from "@/domain/resume/schema";
 import { activeRun } from "@/domain/run/reconnect";
+import { resumeCardSteps } from "@/domain/run/redo";
 import { verificationSchema } from "@/domain/verification/schema";
 import { readHome } from "@/composition/runs";
 import { profileRepository } from "@/composition/profiles";
@@ -84,6 +87,8 @@ async function Application({ params }: { params: Promise<{ id: string }> }) {
   // selected profile's runs are looked at (Art. III.7).
   const runs = runRegistry().list(slug);
   const verifying = followed(activeRun(runs, id, "verification"));
+  // Any run of the application keeps the redo buttons busy (F79).
+  const busy = followed(activeRun(runs, id, "resume") ?? activeRun(runs, id, "verification"));
   // The top of the page: the resume's state, its run's progress and its actions, as its card
   // in the sidebar says them (F55).
   const card = (await readHome(slug)).list.find((c) => c.applicationId === id) ?? null;
@@ -100,13 +105,13 @@ async function Application({ params }: { params: Promise<{ id: string }> }) {
       </p>
     </header>
   );
-  // The steps' outputs, newest first: verification (once there is a resume), the fit/gap
-  // analysis, then the posting, always open (F71). Each verification problem's 'i' lists the
+  // The steps' outputs, newest first: the Resume card with its steps (F79) and verification (once
+  // there is a resume), the fit/gap analysis, then the posting, always open (F71). Each verification problem's 'i' lists the
   // files its line cites, so there is no Sources card.
   const outputs = (
     <>
       {analysis?.ok ? (
-        <AnalysisView analysis={analysis.data} />
+        <AnalysisView analysis={analysis.data} actions={<RedoButtons id={id} step="analysis" active={busy} />} />
       ) : (
         <p className="text-sm">The analysis has not been saved yet.</p>
       )}
@@ -135,6 +140,19 @@ async function Application({ params }: { params: Promise<{ id: string }> }) {
         {top}
         <div className="relative">
           <ResumePageView view="details">
+            <ResumeStepsCard
+              id={id}
+              active={busy}
+              steps={resumeCardSteps(
+                verification?.ok
+                  ? {
+                      reviewCurrent: verification.data.review?.current === true,
+                      fixes: verification.data.fixes?.length ?? 0,
+                      openFailures: verification.data.failures.filter((failure) => !failure.dismissed).length,
+                    }
+                  : null,
+              )}
+            />
             {verification?.ok && (
               <VerificationView id={id} verification={verification.data} resume={resume.data} active={verifying} />
             )}

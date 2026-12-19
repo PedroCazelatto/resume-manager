@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { StatusBadge, type Tone } from "@/components/status-badge";
 import { SectionCard } from "@/components/section-card";
 import { SourcesTooltip } from "@/components/sources-tooltip";
@@ -18,9 +19,10 @@ const GROUPS: { importance: Requirement["importance"]; heading: string }[] = [
 /**
  * The fit/gap analysis: the must-haves, then the nice-to-haves, each group under its heading with
  * its own table; a group without requirements is left out. Each requirement shows its match and
- * note, its sources behind an 'i' (F12, F60, F72).
+ * note, its sources behind an 'i' (F12, F60, F72). `actions` go under the description: its
+ * "Redo" and "Restart from here" (F79).
  */
-export function AnalysisView({ analysis }: { analysis: Analysis }) {
+export function AnalysisView({ analysis, actions }: { analysis: Analysis; actions?: ReactNode }) {
   const mustHaves = analysis.requirements.filter((r) => r.importance === "must-have");
   const matched = mustHaves.filter((r) => r.status === "matched").length;
 
@@ -30,6 +32,7 @@ export function AnalysisView({ analysis }: { analysis: Analysis }) {
       description={`${matched} of ${mustHaves.length} must-haves matched · ${analysis.model}`}
       contentClassName="space-y-3"
     >
+      {actions}
       {GROUPS.map(({ importance, heading }) => {
         const requirements = analysis.requirements.filter((r) => r.importance === importance);
         if (requirements.length === 0) return null;

@@ -40,13 +40,13 @@ export interface ProfileRepository {
    */
   replaceApplicationFile(slug: string, id: string, file: ApplicationFile, content: string): Promise<void>;
   /**
-   * Moves an application's analysis.md, resume.md and verification.md, those that exist, into its
-   * next archive/<NN>/ folder (two digits, from 01), each with one rename, so nothing is
-   * overwritten or deleted (Art. IV.8): the first thing a regenerated resume's run does (Art. VI,
-   * F64). applications/, the folder and archive/ must be real folders of the profile: a symlink is
+   * Moves `files` of an application, those that exist, into its next archive/<NN>/ folder (two
+   * digits, from 01), each with one rename, so nothing is overwritten or deleted (Art. IV.8): what
+   * a redone step does just before it writes the files it replaces (Art. VI, F64, F79).
+   * applications/, the folder and archive/ must be real folders of the profile: a symlink is
    * refused (Art. III.7). Answers the archive folder's name.
    */
-  archiveApplicationFiles(slug: string, id: string): Promise<string>;
+  archiveApplicationFiles(slug: string, id: string, files: readonly ApplicationFile[]): Promise<string>;
   /**
    * Deletes an application's folder with everything in it. Only after the user's confirmation in
    * the UI (Art. IV.8): the X on a link being fetched, or the confirmed update of old applications

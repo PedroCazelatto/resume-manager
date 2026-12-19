@@ -15,6 +15,7 @@ import {
   enqueueRun,
   pasteApplication,
   pasteRun,
+  redoApplication,
   regenerateApplication,
   retryApplication,
   verifyAgain,
@@ -622,17 +623,23 @@ describe("Regenerate (F64)", () => {
     await writeFile(folder("job.md"), patchFrontmatter(source, { url: "https://jobs.example.com/globex", source: "jobs.example.com" }));
   });
 
-  it("archives a done resume's analysis, resume and verification when its turn comes, keeping job.md, then analyses again", async () => {
-    const before = await readFile(folder("resume.md"), "utf8");
+  it("keeps the analysis, and archives nothing while the model writes the new resume (F79)", async () => {
     app.modelHangs = true;
 
     const { status, body } = await regenerate(SAVED);
 
     expect(status).toBe(202);
-    await vi.waitFor(async () => expect(await files("archive", "01")).toEqual(["analysis.md", "resume.md", "verification.md"]));
-    expect(await readFile(folder("archive", "01", "resume.md"), "utf8")).toBe(before);
-    expect(await files()).toEqual(["archive", "job.md"]);
-    expect(runRegistry().list("jane-doe")[0]).toMatchObject({ runId: body.runId, kind: "regenerate", status: "running", applicationId: SAVED });
+    await vi.waitFor(() =>
+      expect(runRegistry().list("jane-doe")[0]).toMatchObject({ runId: body.runId, kind: "regenerate", status: "running", applicationId: SAVED }),
+    );
+    await vi.waitFor(() => expect(runRegistry().list("jane-doe")[0].steps.map((step) => step.step)).toContain("tailor"));
+    // The analysis is kept, not analysed again, and nothing moves until the model has answered.
+    expect(runRegistry().list("jane-doe")[0].steps).toMatchObject([
+      { step: "analyse", status: "done" },
+      { step: "save", status: "done" },
+      { step: "tailor", status: "running" },
+    ]);
+    expect(await files()).toEqual(["analysis.md", "job.md", "resume.md", "verification.md"]);
   });
 
   it("archives nothing while it waits, and cancelling it then leaves the resume as it was", async () => {
@@ -648,14 +655,13 @@ describe("Regenerate (F64)", () => {
     expect(await files()).toEqual(["analysis.md", "job.md", "resume.md", "verification.md"]);
   });
 
-  it("is tried again after a failure that came after the archiving", async () => {
-    // No model: the run fails right after archiving the files.
+  it("leaves the resume as it was when it fails before the model answers (F79)", async () => {
+    // No model: the run fails before it writes anything.
     await regenerate(SAVED);
     await vi.waitFor(() => expect(runRegistry().list("jane-doe")[0]).toMatchObject({ status: "failed" }));
 
-    expect(await files()).toEqual(["archive", "job.md"]);
-    expect((await readHome("jane-doe")).list.find((card) => card.key === SAVED)).toMatchObject({ state: "failed", actions: ["try-again"] });
-    expect((await retryApplication(SAVED)).status).toBe(202);
+    expect(await files()).toEqual(["analysis.md", "job.md", "resume.md", "verification.md"]);
+    expect((await readHome("jane-doe")).list.find((card) => card.key === SAVED)).toMatchObject({ state: "draft", actions: ["view-pdf", "regenerate"] });
   });
 
   it("refuses a resume that isn't done, and an unknown application", async () => {
@@ -668,5 +674,87 @@ describe("Regenerate (F64)", () => {
     await writeFile(folder("verification.md"), "no frontmatter");
 
     expect(await regenerate(SAVED)).toEqual({ status: 409, body: { error: "Fix this application's files first." } });
+  });
+});
+
+describe("Redo a step (F79)", () => {
+  const UNFINISHED = "2026-11-10-globex-corporation-senior-backend-engineer";
+  const folder = (...parts: string[]) => path.join(profileDir, "applications", SAVED, ...parts);
+  const files = async () => (await readdir(folder())).sort();
+  const redo = async (id: string, body: unknown) => {
+    const response = await redoApplication(id, body);
+    return { status: response.status, body: (await response.json()) as { runId?: string; error?: string } };
+  };
+  const card = async (id: string) => (await readHome("jane-doe")).list.find((c) => c.key === id);
+
+  // The saved example predates links in job.md (F50); the pipeline reads a job.md with its link.
+  beforeEach(async () => {
+    const source = await readFile(folder("job.md"), "utf8");
+    await writeFile(folder("job.md"), patchFrontmatter(source, { url: "https://jobs.example.com/globex", source: "jobs.example.com" }));
+  });
+
+  it("queues each redo as a run of its own kind, labelled on the resume's card, and changes nothing while it waits", async () => {
+    app.modelHangs = true;
+    // A run whose model call never ends keeps the queue busy, so each redo waits its turn.
+    await enqueueRun("new", { start: { posting: "Umbrella is hiring.", url: "https://jobs.example.com/3" } });
+    const cases = [
+      [{ step: "analysis", after: false }, "redo-analysis", "Redo the analysis"],
+      [{ step: "analysis", after: true }, "restart-analysis", "Restart from the analysis"],
+      [{ step: "resume", after: false }, "redo-resume", "Redo the resume"],
+      [{ step: "resume", after: true }, "regenerate", "Regenerate"],
+      [{ step: "review", after: false }, "redo-review", "Redo the review"],
+      [{ step: "review", after: true }, "restart-review", "Restart from the review"],
+      [{ step: "fix", after: false }, "redo-fix", "Redo the fix"],
+      [{ step: "fix", after: true }, "restart-fix", "Restart from the fix"],
+    ] as const;
+
+    for (const [body, kind, label] of cases) {
+      const queued = await redo(SAVED, body);
+      expect(queued.status).toBe(202);
+      expect(runRegistry().list("jane-doe").find((run) => run.runId === queued.body.runId)).toMatchObject({ kind, status: "queued", applicationId: SAVED });
+      expect(await card(SAVED)).toMatchObject({ state: "waiting", label });
+      // One run of the application at a time.
+      expect(await redo(SAVED, { step: "review", after: true })).toEqual({ status: 409, body: { error: "This application has a run waiting or running." } });
+      expect(runRegistry().remove("jane-doe", queued.body.runId!)).toBe("cancelled");
+    }
+    expect(await files()).toEqual(["analysis.md", "job.md", "resume.md", "verification.md"]);
+  });
+
+  it("archives nothing while the model redoes the analysis", async () => {
+    app.modelHangs = true;
+
+    await redo(SAVED, { step: "analysis", after: false });
+
+    await vi.waitFor(() => expect(runRegistry().list("jane-doe")[0].steps).toMatchObject([{ step: "analyse", status: "running" }]));
+    expect(await files()).toEqual(["analysis.md", "job.md", "resume.md", "verification.md"]);
+  });
+
+  it("refuses a body that names no step, and an unknown application", async () => {
+    for (const body of [null, {}, { step: "keywords", after: true }, { step: "analysis" }, { step: "analysis", after: "yes" }]) {
+      expect(await redo(SAVED, body)).toEqual({ status: 400, body: { error: "Name the step to redo." } });
+    }
+    expect(await redo("3f2b8c1e-5a7d-4c9e-9b1a-2d6e8f0c4a73", { step: "analysis", after: false })).toEqual({ status: 404, body: { error: "Unknown application." } });
+    expect(runRegistry().list("jane-doe")).toEqual([]);
+  });
+
+  it("refuses a step its application's files can't redo", async () => {
+    // The unfinished application has a resume, and no verification to fix.
+    expect(await redo(UNFINISHED, { step: "fix", after: false })).toEqual({ status: 409, body: { error: "Verification has no open problems to fix." } });
+    await rm(path.join(profileDir, "applications", UNFINISHED, "resume.md"));
+    expect(await redo(UNFINISHED, { step: "review", after: false })).toEqual({ status: 409, body: { error: "This application has no resume yet." } });
+    // With every failure dismissed, the fix has nothing to do.
+    const source = await readFile(folder("verification.md"), "utf8");
+    const parsed = parseFrontmatter(source);
+    if (!parsed.ok) throw new Error(parsed.problem);
+    const failures = (parsed.data.failures as object[]).map((failure) => ({ ...failure, dismissed: true }));
+    await writeFile(folder("verification.md"), patchFrontmatter(source, { failures }));
+    expect(await redo(SAVED, { step: "fix", after: true })).toEqual({ status: 409, body: { error: "Verification has no open problems to fix." } });
+    expect(runRegistry().list("jane-doe")).toEqual([]);
+  });
+
+  it("refuses an application one of whose files has problems", async () => {
+    await writeFile(folder("analysis.md"), "no frontmatter");
+
+    expect(await redo(SAVED, { step: "review", after: false })).toEqual({ status: 409, body: { error: "Fix this application's files first." } });
   });
 });

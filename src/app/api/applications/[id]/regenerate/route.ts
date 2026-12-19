@@ -2,9 +2,9 @@ import { isApplicationId } from "@/domain/job-application/folder";
 import { regenerateApplication } from "@/app/run";
 
 /**
- * "Regenerate": queues a run that archives a done resume's analysis, resume and verification and
- * writes them again from the current profile (Art. VI, F64). 202 with `{ runId }`; 404 for an
- * unknown application; 409 while it can't be regenerated.
+ * "Regenerate": queues a run that writes a done resume and its verification again from the current
+ * profile, keeping the analysis, and archives the earlier ones just before it writes (Art. VI, F64,
+ * F79). 202 with `{ runId }`; 404 for an unknown application; 409 while it can't be regenerated.
  */
 export async function POST(_request: Request, context: RouteContext<"/api/applications/[id]/regenerate">): Promise<Response> {
   const { id } = await context.params;

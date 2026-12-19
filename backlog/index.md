@@ -26,9 +26,7 @@ Added 2026-12-09 (the user), from testing the app, with the priorities in their 
 
 Added 2026-12-17 (the user): F77, F45 and F53 move to the next version, planned with the user the same day. They are built one at a time, in this order: F53, F45, then F77, which builds on F45's extension. All three are implemented.
 
-Added 2026-12-18 (the user): F79, planned with the user the same day. It is built once constitution 18.0.0 is committed.
-
-- [redo-steps.md](redo-steps.md) — Redo a step of a resume, alone or with the steps after it (F79)
+Added 2026-12-18 (the user): F79, planned with the user the same day and built once constitution 18.0.0 was committed. It is implemented.
 
 
 ## Future version
@@ -120,6 +118,7 @@ Finished tasks, by ID and title. Their files are deleted once they are done (con
 - F53 — Push the resume list and the run's progress over a WebSocket instead of polling
 - F45 — Start a resume from the job page you're on, through a browser extension
 - F77 — Fill job application forms through the browser extension
+- F79 — Redo a step of a resume, alone or with the steps after it
 
 ## Out of scope
 

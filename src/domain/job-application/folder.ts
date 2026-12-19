@@ -46,9 +46,6 @@ export function generationFinished(files: readonly ApplicationFile[]): boolean {
   return files.includes("resume.md") && files.includes("verification.md");
 }
 
-/** The files a regenerated resume's run moves into the application's archive first (Art. IV.3, VI; F64). */
-export const ARCHIVED_FILES = ["analysis.md", "resume.md", "verification.md"] as const satisfies readonly ApplicationFile[];
-
 /**
  * The name of an application's next archive folder: two digits, one more than the highest of
  * `existing` (the names in its archive/), from `01` (Art. IV.3, F64). Other names are ignored.

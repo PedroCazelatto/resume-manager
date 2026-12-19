@@ -1,10 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { access, link, lstat, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { ARCHIVED_FILES, isApplicationId, isUuidApplicationId, nextArchiveFolder } from "@/domain/job-application/folder";
+import { isApplicationId, isUuidApplicationId, nextArchiveFolder, type ApplicationFile } from "@/domain/job-application/folder";
 import { assembleProfile, isProfileSlug, isSkippedProfilePath, type SourceFile } from "@/domain/profile/profile";
 import { profileFileKind, type ProfileFileError } from "@/domain/profile/validate";
 import type { ProfileRepository } from "@/ports/profile-repository";
+
+/** The files a redone step may move into the archive (Art. IV.3, VI). */
+const ARCHIVABLE: ReadonlySet<ApplicationFile> = new Set(["analysis.md", "resume.md", "verification.md"]);
 
 export function createFsProfileRepository(profilesDir: string): ProfileRepository {
   function profileFolder(slug: string): string {
@@ -133,7 +136,10 @@ export function createFsProfileRepository(profilesDir: string): ProfileRepositor
       await writeFileAtomic(target, content);
     },
 
-    async archiveApplicationFiles(slug, id) {
+    async archiveApplicationFiles(slug, id, files) {
+      // job.md is the posting, never archived; nothing else is an application's file.
+      const unknown = files.find((file) => !ARCHIVABLE.has(file));
+      if (unknown !== undefined) throw new Error(`${unknown} can't be archived`);
       const folder = await realApplicationFolder(slug, id);
       const archive = path.join(/* turbopackIgnore: true */ folder, "archive");
       const stats = await lstat(archive).catch(() => null);
@@ -143,7 +149,7 @@ export function createFsProfileRepository(profilesDir: string): ProfileRepositor
       const target = path.join(/* turbopackIgnore: true */ archive, name);
       // mkdir without `recursive` fails when the folder exists: nothing archived is overwritten.
       await mkdir(target);
-      for (const file of ARCHIVED_FILES) {
+      for (const file of files) {
         await rename(path.join(/* turbopackIgnore: true */ folder, file), path.join(/* turbopackIgnore: true */ target, file)).catch(
           (error: NodeJS.ErrnoException) => {
             if (error.code !== "ENOENT") throw error;

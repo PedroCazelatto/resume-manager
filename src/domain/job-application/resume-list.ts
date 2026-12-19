@@ -67,9 +67,9 @@ export interface ResumeCard {
   kind?: RunKind;
   /**
    * The run's kind as a small label, while it is in memory: "Try again", "Verify again", "Fix and
-   * verify again" (F68) or "Regenerate".
+   * verify again" (F68), "Regenerate", or the redo of a step (F79).
    */
-  label?: "Try again" | "Verify again" | "Fix and verify again" | "Regenerate";
+  label?: RunLabel;
   title?: string;
   company?: string;
   /** The posting's link, which the card shows while the title isn't known (F46). */
@@ -96,12 +96,24 @@ export interface ResumeCard {
   pasteTo?: "run" | "application";
 }
 
-const KIND_LABELS: Partial<Record<RunKind, ResumeCard["label"]>> = {
+const KIND_LABELS = {
   retry: "Try again",
   verify: "Verify again",
   fix: "Fix and verify again",
   regenerate: "Regenerate",
-};
+  "redo-analysis": "Redo the analysis",
+  "restart-analysis": "Restart from the analysis",
+  "redo-resume": "Redo the resume",
+  "redo-review": "Redo the review",
+  "restart-review": "Restart from the review",
+  "redo-fix": "Redo the fix",
+  "restart-fix": "Restart from the fix",
+} as const satisfies Partial<Record<RunKind, string>>;
+
+/** A run kind's label: every kind but a new application's and an approved skill's has one. */
+export type RunLabel = (typeof KIND_LABELS)[keyof typeof KIND_LABELS];
+
+const kindLabel = (kind: RunKind): RunLabel | undefined => (kind in KIND_LABELS ? KIND_LABELS[kind as keyof typeof KIND_LABELS] : undefined);
 
 /** The order of the actions after the main one. */
 const ACTION_ORDER: CardAction[] = ["remove", "cancel", "try-again", "paste", "view-pdf", "regenerate"];
@@ -147,7 +159,7 @@ function deriveCard(key: string, app: ApplicationSummary | undefined, run: HomeR
 
   const main = mainAction(state, can, finished);
   const actions = [...(main ? [main] : []), ...ACTION_ORDER.filter((action) => can.has(action) && action !== main)];
-  const label = run ? KIND_LABELS[run.kind] : undefined;
+  const label = run ? kindLabel(run.kind) : undefined;
   return {
     key,
     ...(applicationId === undefined ? {} : { applicationId }),
